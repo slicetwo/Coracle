@@ -2365,7 +2365,8 @@ function makeMockDevice(opt = {}) {
     "DLY TIME", "DLY FDBK", "DLY COLR", "DLY MIX", "DLY A", "DLY B", "DLY C", "DLY D", "DLY>REV", "DLY>CHO", "REV SIZE",
     "REV DAMP", "PLT DIFF", "PLT MOD", "CHO RATE", "CHO DPTH", "CHO FDBK",   /* ((mutable-seq) the FX, the MACROs) */
     "MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4", "MACRO 5", "MACRO 6", "MACRO 7", "MACRO 8", "GATE",
-    "ENV1 ATK", "ENV1 DEC", "ENV1 SUS", "ENV1 REL", "ENV2 ATK", "ENV2 DEC", "ENV2 SUS", "ENV2 REL", "ENV3 ATK", "ENV3 DEC", "ENV3 SUS", "ENV3 REL"];   /* ((mutable-seq) LFO B..D, the INSERT) */   /* ((mutable-seq) the generator's values (mod.c mod_gen) */
+    "ENV1 ATK", "ENV1 DEC", "ENV1 SUS", "ENV1 REL", "ENV2 ATK", "ENV2 DEC", "ENV2 SUS", "ENV2 REL", "ENV3 ATK", "ENV3 DEC", "ENV3 SUS", "ENV3 REL",
+    "E9", "E10", "E11", "E12", "E13", "E14", "E15", "E16", "FLT CUT", "FLT RES", "FLT ENV"];   /* ((mutable-seq) LFO B..D, the INSERT; (Coracle 1.2) EDIT 3, 4, the FILTER) */   /* ((mutable-seq) the generator's values (mod.c mod_gen) */
   const TP = [
     D("LEVEL", F.DB, 0, 127, 104),
     D("ATTACK", F.TIME, 0, 127, 10), D("DECAY", F.TIME, 0, 127, 70), D("SUSTAIN", F.PCT, 0, 127, 90), D("RELEASE", F.TIME, 0, 127, 60),
@@ -2377,7 +2378,7 @@ function makeMockDevice(opt = {}) {
     D("ROOT", F.NOTE, 0, 11, 0), E("SCALE", ["CHR", "MAJ", "MIN", "DOR", "MIX", "PEN", "MPEN", "HARM", "PHRY", "LYD", "LOC", "MEL", "BLUES", "WHOLE", "DIMHW", "DIMWH", "HMAJ", "PHDOM", "LYDOM", "ALT", "HUNG", "DBHRM", "NEAP", "BEBOP", "MBLUE", "HIRA", "INSEN", "IWATO", "YO", "PELOG", "EGYPT", "PROM", "MAJ3", "MIN3", "MAJ7", "MIN7", "DOM7", "5TH"], 0), E("QUANTIZE", ["OFF", "SNAP", "WHITE", "SEQ", "SEQ+T", "SOLO"], 0), D("TRANSP", F.SEMI, -24, 24, 0),
     D("LENGTH", F.STEPS, 1, 64, 16), E("DIV", NDIV, 2), D("SWING", F.PCT, 0, 100, 0), D("GATE", F.PCT, 1, 127, 127),   /* ((2.0) 1 STEP) */
     D("DIST", F.PCT, 0, 127, 0), D("CHORUS", F.PCT, 0, 127, 0), D("DELAY", F.PCT, 0, 127, 0), D("REVERB", F.PCT, 0, 127, 0),
-    E("VOICE", ["POLY", "MONO", "LEG", "UNI"], 0), D("GLIDE", F.TIME, 0, 127, 0), D("PAN", F.BIPCT, -64, 63, 0), E("MUTE", NONOFF, 0),
+    E("VOICE", ["POLY", "MONO", "LEG", "UNI", "8", "6", "4", "3", "2"], 0), D("GLIDE", F.TIME, 0, 127, 0), D("PAN", F.BIPCT, -64, 63, 0), E("MUTE", NONOFF, 0),
     E("GL MODE", ["RATE", "TIME"], 0), E("PRIORITY", ["LAST", "LOW", "HIGH"], 0), E("ALLOC", ["ROT", "REUSE"], 0), D("DETUNE", F.INT, 0, 127, 40),
     E("SLICER", ["OFF", "GATE", "STUT"], 0), D("PATTERN", F.INT, 1, 16, 1), E("RATE", ["1/8", "1/16", "1/32", "8T", "16T", "32T"], 1), D("DEPTH", F.PCT, 0, 127, 127),
     ...[1, 2, 3, 4].flatMap((k) => [E("SRC" + k, MSRC, 0), E("DEST" + k, MDST, 0), D("AMT" + k, F.BIPCT, -64, 63, 0)]),   /* the matrix */
@@ -2688,7 +2689,11 @@ function makeMockDevice(opt = {}) {
     TP.push(E("NOTE", DIRS, 0), E("VEL", DIRS, 0), E("CHANCE", DIRS, 0), E("RATCH", DIRS, 0), E("DIR", DIRS, 0),
       D("LENGTH", F.STEPS, 0, 8, 0), D("DIV", F.INT, 1, 16, 1));
     for (let i = 1; i <= 8; i++) TP.push(D(String(i), F.INT, -14, 14, 0)); }
-  const P_COUNT = 220, G_COUNT = 55, NSTEP = 64, P_E0 = 212, G_ENGSEL = 20, P_SLCR = 45;
+  TP.push(E("MODE", ["OFF", "NOTE", "TRACK"], 0), E("TYPE", ["LP", "LP24", "BP", "HP", "NOTCH", "LADDR", "MS20"], 0),
+    D("CUTOFF", F.CUTOFF, 0, 127, 100), D("RES", F.PCT, 0, 127, 0), D("ENV AMT", F.BIPCT, -64, 63, 0),
+    D("KEYTRK", F.PCT, 0, 127, 64));                 /* 212..217: (Coracle 1.2) the FILTER */
+  for (let i = 0; i < 8; i++) TP.push(D("-", F.INT, 0, 127, 0));   /* 218..225: (Coracle 1.2) EDIT 3, 4 (the engine's: engine_t.edit2) */
+  const P_COUNT = 234, G_COUNT = 55, NSTEP = 64, P_E0 = 226, G_ENGSEL = 20, P_SLCR = 45;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const enumOrig = (d, v) => d.fmt === F.ENUM && d.names ? aliasOf(d.names, v - d.min) + d.min : v;   /* params.c enum_orig */
   /* six tracks (firmware v3; Skiff phase 6), a synth part each; engine / preset / p / step below are the selected track's */
@@ -3575,6 +3580,8 @@ function divLength(n) {
 }
 function enumShown(d) {
   const vals = [];
+  if (d.fmt === F.ENUM && d.names && d.names.join() === "POLY,MONO,LEG,UNI,8,6,4,3,2")   /* ((Coracle 1.2) VOICE: POLY, its */
+    return [0, 4, 5, 6, 7, 8, 1, 2, 3];                                               /* caps, MONO LEG UNI (params.c VOICE_ORDER) */
   for (let v = d.min; v <= d.max; v++) vals.push(v);
   const len = d.fmt === F.ENUM && d.names ? d.names.map(divLength) : [null];
   return len.includes(null) ? vals : vals.sort((a, b) => len[b - d.min] - len[a - d.min] || a - b);

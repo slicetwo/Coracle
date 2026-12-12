@@ -52,24 +52,24 @@ async function editorMock() {
   const rq = async (r, o) => link.request(r, o);
   const info = E.parse[E.CMD.INFO](await rq(E.req.info()));
   ok(info.nengines === 17 && info.engines[15] === "TABLE" && info.engines[16] === "WEST" && info.engines[1] === "-" && info.engines[12] === "FM6" && info.engines[13] === "SLICE" && info.engines[14] === "DRUM-X"
- && info.engines[5] === "VOICE" && info.engines[6] === "TRIO" && info.engines[7] === "WHEEL" && info.engines[8] === "GRAIN" && info.engines[9] === "PHYS" && info.engines[10] === "DRUM" && info.engines[11] === "NOISE" && info.pcount === 220 && info.pe0 === 212 && info.engines[4] === "SAMPLE",
-    "editor: INFO ((mutable-seq) P_COUNT 220, P_E0 212 from its wide-ids tag; (ms14) TABLE WEST)");
+ && info.engines[5] === "VOICE" && info.engines[6] === "TRIO" && info.engines[7] === "WHEEL" && info.engines[8] === "GRAIN" && info.engines[9] === "PHYS" && info.engines[10] === "DRUM" && info.engines[11] === "NOISE" && info.pcount === 234 && info.pe0 === 226 && info.engines[4] === "SAMPLE",
+    "editor: INFO ((Coracle 1.2) P_COUNT 234, P_E0 226 from its wide-ids tag; (ms14) TABLE WEST)");
   {
     /* (Skiff 1.3) wide ids: a track id from 128 on ((2.0) E0..E7 since P_E0 135, after the lane pans 127..134; (2.1) P_E0
        138, after the chord follow 135..137; (2.5) P_E0 140, after STRUM DIR 138, 139; (mutable-seq) P_E0 183, after the
        generators 140..166, slots 6..8 167..175, the CURVES and ENV 3 176..182) goes as scope 2 and comes back whole
        (GET, SET, DESC), in TRACK_PARAM's track byte (bit 6) and in a MOTION record's step byte (bit 6); 127 (a lane's PAN)
        is still scope 0. The ids: E3 (SET / GET), E7 (DESC: ANALOG's KEYTRK), E2 (TRACK_PARAM), E4 (MOTION) */
-    const v0 = E.parse[E.CMD.GET](await rq(E.req.get(0, 215))).value;   /* ((ms14) P_E0 186: LFO 2..4's POLARITY 183..185) */
-    const a = E.req.set(0, 215, 10), s = E.parse[E.CMD.SET](await rq(a)), g = E.parse[E.CMD.GET](await rq(E.req.get(0, 215)));
-    const d = E.parse[E.CMD.DESC](await rq(E.req.desc(0, 219)));
-    const tp = E.parse[E.CMD.TRACK_PARAM](await rq(E.req.trackParam(3, 214)));
+    const v0 = E.parse[E.CMD.GET](await rq(E.req.get(0, 229))).value;   /* ((Coracle 1.2) P_E0 226: E3 229 */
+    const a = E.req.set(0, 229, 10), s = E.parse[E.CMD.SET](await rq(a)), g = E.parse[E.CMD.GET](await rq(E.req.get(0, 229)));
+    const d = E.parse[E.CMD.DESC](await rq(E.req.desc(0, 233)));
+    const tp = E.parse[E.CMD.TRACK_PARAM](await rq(E.req.trackParam(3, 228)));
     const e0 = E.req.get(0, 127);
-    const mo = E.parse[E.CMD.MOTION](await rq(E.req.motion(0, 3, { step: 5, param: 216, value: 9 }, info.ntrk)));
-    ok(a[1][0] === 2 && a[1][1] === 87 && s.scope === 0 && s.id === 215 && s.value === 10 && g.id === 215 && g.value === 10 &&
-       d.scope === 0 && d.id === 219 && d.label === "KEYTRK" && tp.track === 3 && tp.id === 214 && e0[1][0] === 0 && e0[1][1] === 127 &&
-       mo.events.some((e) => e.step === 5 && e.param === 216 && e.value === 9),
-       "editor: wide ids: SET / GET 215 and DESC 219 as scope 2, TRACK_PARAM 214 (bit 6), a motion record of 216; 127 scope 0");
+    const mo = E.parse[E.CMD.MOTION](await rq(E.req.motion(0, 3, { step: 5, param: 230, value: 9 }, info.ntrk)));
+    ok(a[1][0] === 2 && a[1][1] === 101 && s.scope === 0 && s.id === 229 && s.value === 10 && g.id === 229 && g.value === 10 &&
+       d.scope === 0 && d.id === 233 && d.label === "KEYTRK" && tp.track === 3 && tp.id === 228 && e0[1][0] === 0 && e0[1][1] === 127 &&
+       mo.events.some((e) => e.step === 5 && e.param === 230 && e.value === 9),
+       "editor: wide ids: SET / GET 229 and DESC 233 as scope 2, TRACK_PARAM 228 (bit 6), a motion record of 230; 127 scope 0");
     await rq(E.req.motion(0, 2, {}, info.ntrk));
     await rq(E.req.set(0, 143, v0));
   }
@@ -97,9 +97,9 @@ async function editorMock() {
     const md = [];
     for (let i = 49; i < 61; i++) md.push(E.parse[E.CMD.DESC](await rq(E.req.desc(0, i))));
     ok(md.map((d) => d.label).join() === "SRC1,DEST1,AMT1,SRC2,DEST2,AMT2,SRC3,DEST3,AMT3,SRC4,DEST4,AMT4"
-      && md[0].names.join() === "OFF,LFO 1,ENV 1,VEL,KEY,RAND,MODW,AT,EXPR,ENV 2,S&H,SLEW,LFO 2,LFO 3,LFO 4,M1,M2,M3,M4,M5,M6,M7,M8,ENV 3" && md[1].names.length === 82
+      && md[0].names.join() === "OFF,LFO 1,ENV 1,VEL,KEY,RAND,MODW,AT,EXPR,ENV 2,S&H,SLEW,LFO 2,LFO 3,LFO 4,M1,M2,M3,M4,M5,M6,M7,M8,ENV 3" && md[1].names.length === 93
       && md[1].names[11] === "VIB" && md[1].names[19] === "E8" && md[1].names[22] === "TIME" && md[1].names[23] === "G1"
-      && md[1].names[30] === "G8" && md[1].names[31] === "2 RATE" && md[1].names[39] === "4 SLOPE" && md[1].names[43] === "INS MIX" && md[1].names[60] === "CHO FDBK" && md[1].names[68] === "MACRO 8" && md[1].names[69] === "GATE" && md[1].names[70] === "ENV1 ATK" && md[1].names[81] === "ENV3 REL" && md[2].min === -64 && md[2].max === 63 && md.every((d) => d.def === 0),
+      && md[1].names[30] === "G8" && md[1].names[31] === "2 RATE" && md[1].names[39] === "4 SLOPE" && md[1].names[43] === "INS MIX" && md[1].names[60] === "CHO FDBK" && md[1].names[68] === "MACRO 8" && md[1].names[69] === "GATE" && md[1].names[70] === "ENV1 ATK" && md[1].names[81] === "ENV3 REL" && md[1].names[82] === "E9" && md[1].names[92] === "FLT ENV" && md[2].min === -64 && md[2].max === 63 && md.every((d) => d.def === 0),
       "editor: matrix parameters 49..60 over DESC (44 DST names: (1.3) DEPTH VEL TIME; (mutable-seq) G1..G8, LFO B..D's, the INSERT's)");
     await rq(E.req.set(0, 52, 1));
     await rq(E.req.set(0, 53, 12));
@@ -1289,7 +1289,7 @@ async function editorLive() {
   const dump = E.parse[C.DUMP](await pend, info);
   const ch = ev.pushes.find((f) => f.cmd === C.CHANGED);
   const cv = ch && E.parse[C.CHANGED](ch.a);
-  ok(dump.p.length === 220 && ch && ch.pending === C.DUMP && cv.scope === 0 && cv.id === 9 && cv.value === kn.value && !ev.unknown.length,
+  ok(dump.p.length === 234 && ch && ch.pending === C.DUMP && cv.scope === 0 && cv.id === 9 && cv.value === kn.value && !ev.unknown.length,
     "live: CHANGED while DUMP waits -> push handler, reply still matched");
   const rl = m.sim.reload();
   m.sim.step(3);
