@@ -1289,7 +1289,7 @@ static void setup(int s)
         str_cpy(take_box.line, "2 OF 8 UNDONE", sizeof take_box.line);
         undo_n = 8; undo_back = 2;
         break;
-    case S_CHANCE_FLAM: go_page(GR_FEEL); my_steps(TSEL); step_set_rflam(&TSEL->step[0], RF_FLAM); nsel.view = 1; ui.hot_col = 1; ui.hot_t = 30; break;
+    case S_CHANCE_FLAM: go_title("RATCHET"); my_steps(TSEL); step_set_rflam(&TSEL->step[0], RF_FLAM); nsel.view = 4; ui.hot_col = 0; ui.hot_t = 30; break;   /* ((Coracle 1.1.2) RATCHET's alone) */
     case S_RATCHET: case S_RATCHET_RHY: {           /* (Coracle 1.1) SEQ > RATCHET: step 1 x6 GALLOP, VEL +5, SPEED -3; the
                                                      * tiles RATCHET's (and RHYTHM's) */
         uint32_t i;

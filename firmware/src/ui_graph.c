@@ -620,7 +620,7 @@ static void graph_tiles(const track_t *t, uint16_t c)
                                                        * one's gold) */
             cv_frame(x + 2, y + 2, TL_W - 4, TL_H - 4, cur ? CR_GOLD : ux_mix(fill, T_INK, 45));
         if (on) {
-            uint32_t fv = (nsel.view >= 4u) == (feel_base() == 4u) ? nsel.view : feel_base();   /* ((Coracle 1.1) a knob of
+            uint32_t fv = (nsel.view >= 4u) == (feel_base() == 4u) && nsel.view != 1u ? nsel.view : feel_base();   /* ((Coracle 1.1) a knob of
                                                        * the page's own, else its first: CHANCE, RATCHET) */
             if (fv == 5u)                             /* (RHYTHM: its short name, the tile's room) */
                 str_cpy(nb, RR_TILE[step_rhythm(st)], sizeof nb);

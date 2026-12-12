@@ -523,6 +523,13 @@ static const page_t *page_over;   /* a quick layer's own four knobs (ui_layer.c)
 static const page_t *cur_page(void) { return page_over ? page_over : &PAGES[ui.page]; }
 /* (Coracle 1.1) FEEL's knobs (ui.c feel_get): 0 on FEEL, 4 on RATCHET (FEEL's tiles, the ratchet's four) */
 static uint32_t feel_base(void) { return cur_page()->graph == GR_FEEL && cur_page()->title[0] == 'R' ? 4u : 0u; }
+/* .. knob c's value there (feel_get): FEEL CHANCE NUDGE TYPE, its fourth none ((Coracle 1.1.2) RATCHET on its own page
+ * alone), 0xFF; RATCHET 4..7 */
+static uint32_t feel_k(uint32_t c)
+{
+    static const uint8_t FK[4] = {0, 2, 3, 0xFF};
+    return feel_base() ? 4u + (c & 3u) : FK[c & 3u];
+}
 
 /* (FM6 LAB) a sheet: a page whose four knobs are a window over a table, SELECT moving it before the pages beside it
  * (DRUM-X's SOUND, FM6's OPERATOR and ALL OPS: ui_input.c SHEETS). sheet_of: the page's, or 0 */

@@ -300,19 +300,19 @@ static int screens(void)
     ui_power_on();
     t = TSEL;
     t->step[0] = (step_t){{60}, 1, ST_NOTE, 0, 100};   /* ((2.0) FEEL: a step with a note) */
-    go_page(GR_FEEL);
+    go_title("RATCHET");                            /* ((Coracle 1.1.2) RATCH there alone, KNOB 1) */
     ui.cursor = 0;
-    turn(EN_K2, 2);
+    turn(EN_K1, 2);
     ok = step_ratchet(&t->step[0]) == 3u && step_ratchet(&t->step[1]) == 1u;
-    turn(EN_K2, 1);
+    turn(EN_K1, 1);
     ok &= step_ratchet(&t->step[0]) == 4u && !(t->step[0].flags & SF_FLAM);
-    turn(EN_K2, 4);                                  /* ((Coracle 1.1) on to x8 */
+    turn(EN_K1, 4);                                  /* ((Coracle 1.1) on to x8 */
     ok &= step_ratchet(&t->step[0]) == 8u && !(t->step[0].flags & SF_FLAM);
-    turn(EN_K2, 100);                                /* (Skiff) past x8: FLAM, on x1, the card says so */
+    turn(EN_K1, 100);                                /* (Skiff) past x8: FLAM, on x1, the card says so */
     frame();
-    ok &= step_rflam(&t->step[0]) == RF_FLAM && step_ratchet(&t->step[0]) == 1u && strstr(ui.col[1], "|FLAM|") != 0;
-    turn(EN_K2, -100);
-    bad += check("SEQ > FEEL KNOB 2: RATCH of the cursor step, x1..x8, then (Skiff) FLAM", ok &&
+    ok &= step_rflam(&t->step[0]) == RF_FLAM && step_ratchet(&t->step[0]) == 1u && strstr(ui.col[0], "|FLAM|") != 0;
+    turn(EN_K1, -100);
+    bad += check("SEQ > RATCHET KNOB 1 ((Coracle 1.1.2) not FEEL): RATCH of the cursor step, x1..x8, then (Skiff) FLAM", ok &&
                  step_rflam(&t->step[0]) == 1u && step_chance(&t->step[0]) == 100u);
     {                                                /* RATCH dimmed where it does nothing: REST, TIE, empty */
         uint32_t dim[4], thm[4], k;
@@ -323,13 +323,13 @@ static int screens(void)
             step_set_ratchet(&t->step[0], 2);
             ui.hot_t = 0;                            /* ((U2) BLOCKS: a hot tile draws its value in INK) */
             memset(host_screen, 0, sizeof host_screen); ui.force = 1; ui_draw();
-            dim[k] = card_px(1, T_DIM); thm[k] = card_px(1, T_THEME);
+            dim[k] = card_px(0, T_DIM); thm[k] = card_px(0, T_THEME);
         }
         t->step[0] = kind[3]; t->step[0].hit = 1u;   /* a NOTE step of lane hits only: it plays */
         step_set_ratchet(&t->step[0], 2);
         ui.hot_t = 0;
         memset(host_screen, 0, sizeof host_screen); ui.force = 1; ui_draw();
-        ok = card_px(1, T_DIM) == dim[0] && card_px(1, T_THEME) == thm[0];
+        ok = card_px(0, T_DIM) == dim[0] && card_px(0, T_THEME) == thm[0];
         for (k = 1; k < 4u; k++)
             ok &= dim[k] > dim[0] && thm[k] < thm[0];
         bad += check("  RATCH shows dimmed on a REST, a TIE or an empty step (a note or a hit: not)", ok);
@@ -530,17 +530,17 @@ static int nudge(void)
         t->step[3] = t->step[1];
         go_page(GR_FEEL);
         ui.cursor = 1; ui.bank = 0;
-        turn(EN_K3, 3);
+        turn(EN_K2, 3);
         ok = t->step[1].nudge == 3;
-        turn(EN_K3, -100);
+        turn(EN_K2, -100);
         ok &= t->step[1].nudge == NUDGE_MIN;
-        turn(EN_K3, 100);
+        turn(EN_K2, 100);
         ok &= t->step[1].nudge == NUDGE_MAX && !t->step[3].nudge;
         frame();
-        ok &= strstr(ui.col[2], "|+31|") != 0;
+        ok &= strstr(ui.col[1], "|+31|") != 0;
         go_page(GR_STEPS);
         turn(EN_PRESET, 2);
-        bad += check("SEQ > FEEL: KNOB 3 the cursor step's NUDGE (-32..31), the card +31 /64; PATTERN's PRESETS DIR",
+        bad += check("SEQ > FEEL: KNOB 2 ((Coracle 1.1.2)) the cursor step's NUDGE (-32..31), the card +31 /64; PATTERN's PRESETS DIR",
                      ok && t->p[P_DIR] == DIR_PING);
         t->step[1].nudge = NUDGE_MIN;
         t->p[P_DIR] = DIR_FWD;

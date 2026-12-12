@@ -1049,11 +1049,15 @@ static void feel_turn(track_t *t, uint32_t k, int32_t steps)
                         HI[8] = {100 + TC_COUNT - 1, RF_FLAM, NUDGE_MAX, 3, RF_FLAM, RR_COUNT - 1, RAMP_MAX, RAMP_MAX};
     uint32_t i, f = sel_first(t);
     int32_t v;
-    k += feel_base();                                     /* ((Coracle 1.1) the RATCHET page: 4..7) */
+    uint32_t role = k == 1u ? EN_K2 : k == 2u ? EN_K3 : k == 3u ? EN_K4 : EN_K1;
+    k = feel_k(k);                                        /* ((Coracle 1.1) the RATCHET page: 4..7; 1.1.2 FEEL CHANCE
+                                                           * NUDGE TYPE, none) */
+    if (k == 0xFFu)
+        return;
     nsel.view = (uint8_t)k;
     if (f == NSTEP)
         return;
-    v = feel_get(&t->step[f], k) + (k == 0u ? accel(EN_K1, steps, 110) : k == 2u ? accel(EN_K3, steps, 63) :
+    v = feel_get(&t->step[f], k) + (k == 0u ? accel(EN_K1, steps, 110) : k == 2u ? accel(role, steps, 63) :
                                     k == 1u || k == 4u || k >= 6u ? steps : steps > 0 ? 1 : -1);   /* (TYPE, RHYTHM: one a turn) */
     v = clamp(v, LO[k], HI[k]);
     run_undo(t, SN_FEEL[k]);

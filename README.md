@@ -223,7 +223,7 @@ too. Switching a track to DRUM-X keeps the kit the project has.
 <td width="33%"><img src="docs/img/drum.png" alt="The drum grid"><br><sub><b>Drum grid</b>: the kit's eight lanes, accents bright, the white keys the steps</sub></td>
 </tr>
 <tr>
-<td><img src="docs/img/step_tiles.png" alt="SEQ › FEEL: sixteen step tiles"><br><sub><b>FEEL</b>: sixteen tiles, each step's chance or condition, ratchet or FLAM, nudge, accent and slide</sub></td>
+<td><img src="docs/img/step_tiles.png" alt="SEQ › FEEL: sixteen step tiles"><br><sub><b>FEEL</b>: sixteen tiles, each step's chance or condition, nudge, accent and slide</sub></td>
 <td><img src="docs/img/auto_list.png" alt="SEQ › AUTOMATION"><br><sub><b>AUTOMATION</b>: every recorded move and lock, to edit, move or delete</sub></td>
 <td><img src="docs/img/layer_seq_tools.png" alt="SEQ TOOLS"><br><sub><b>SEQ TOOLS</b> (hold SEQ): clear, reverse, shift, random, cook</sub></td>
 </tr>
@@ -382,7 +382,7 @@ the page: click or tap the buttons and keys, drag or scroll a knob, Shift-click 
   goes on under the notes after it, a chord's notes can end apart, and REC and TAKE record them so; with REC off a
   key picks one note of a chord. **SHIFT + OCT− / OCT+** copy and paste the selection, **SHIFT + EDIT** deletes it
   (on the drum grid copy and paste follow the LANE: a figure moved from lane to lane). SEQ › FEEL, 16 tiles, sets
-  CHANCE (OFF, 1–100 %, then the trig conditions), RATCHET (×1–8, FLAM), NUDGE and TYPE (accent, slide) on every
+  CHANCE (OFF, 1–100 %, then the trig conditions), NUDGE and TYPE (accent, slide) on every
   selected step. A new note is 1 STEP long (PATTERN's GATE 100 %); PATTERN's PRESETS turns the direction. (2.5) With a
   note in the selection, NOTES' footer says SHIFT + EDIT: DELETE
 - **RATCHET** (Coracle 1.1): SEQ › RATCHET, after FEEL, on the same tiles: RATCHET (×1–8, FLAM), **RHYTHM** (EVEN;

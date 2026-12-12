@@ -880,9 +880,15 @@ static void draw_columns(void)
                                        ICON_X_REPEAT, ICON_SWING, ICON_ACCENT, ICON_TEMPO};   /* ((Coracle 1.1) RATCHET's */
         uint32_t f = sel_first(TSEL), b = feel_base();
         const step_t *cs = &TSEL->step[f < NSTEP ? f : ui.cursor];
+        (void)b;
         for (c = 0; c < 4u; c++) {
-            uint32_t k = b + c;
-            int32_t v = feel_get(cs, k);
+            uint32_t k = feel_k(c);                   /* ((Coracle 1.1.2) FEEL: CHANCE NUDGE TYPE) */
+            int32_t v;
+            if (k == 0xFFu) {
+                draw_column(c, "", "", "", VR_THEME, -1, ICON_AUTO);
+                continue;
+            }
+            v = feel_get(cs, k);
             const char *u = feel_text(val, cs, k);
             if (k == 0u && !step_starts(cs)) {        /* (no note there: no chance to speak of) */
                 str_cpy(val, "--", sizeof val);

@@ -7750,7 +7750,7 @@ static int test_notes_sel(void)
     go_page(GR_FEEL); frame();
     cursor_set(0);
     shift_turn(4);
-    turn(EN_K4, 1);
+    turn(EN_K3, 1);                                    /* ((Coracle 1.1.2) TYPE on KNOB 3) */
     turn(EN_K1, -50);
     ok = (t->step[0].flags & SF_ACCENT) && (t->step[4].flags & SF_ACCENT) && step_chance(&t->step[0]) == 50u &&
          step_chance(&t->step[4]) == 50u && nsel.view == 0u;
