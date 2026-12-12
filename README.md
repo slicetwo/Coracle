@@ -22,13 +22,21 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
   (−7 to +7: slowing down, or speeding up).
 - **Edited sounds kept** (1.1): PRESETS, the ENGINE knobs and the EDIT layer's engine keys first say SOUND EDITED
   when the sound has changed since it was loaded; another turn (or press) after a pause changes it.
+- **FILTER** (1.2, EDIT › FILTER and FILTER 2): a filter after any engine, OFF (no CPU), per NOTE or on the
+  TRACK's sum, in seven TYPEs (LP, LP24, BP, HP, NOTCH, LADDR, MS20), swept by ENV 2 and the key.
+- **EDIT 3 and EDIT 4** (1.2): four or eight more knobs on eleven engines (a second oscillator's interval and wave,
+  cross and ring modulation, folding, drift, filter types, chip arpeggios, formant and rotor controls...), each 0 by
+  default. See [EDIT 3, EDIT 4 and the FILTER](#edit-3-edit-4-and-the-filter-coracle-12).
+- **Voice limits** (1.2): VOICE › VOICE steps POLY, 8, 6, 4, 3, 2, MONO, LEGATO, UNISON: POLY with at most that many
+  notes on the track.
 - **Lanes** after Kria: NOTE, VEL, CHANCE, RATCH and TRANSP, each with its own length, clock division and direction.
 - **Play directions:** six more (CONV, DIVG, PEND, ODEV, WALK, SHUF); trig conditions **1ST** and **!1ST**.
 - **Engines:** **TABLE** (wavetables) and **WEST** (a west-coast complex oscillator with a low-pass gate and filter
   pinging).
 - **Modulation:** LFO 1 to 4 (2 to 4 after Tides' slopes), each with UNI, and slower rates; an 8-slot matrix in order
   (LFOs, envelopes, S&H / SLEW / RAND, macros, then the keys), with envelopes, FX, macros, GATE and the generators as
-  destinations; ENV 3 and envelope curves; S&H and SLEW with their own page; bipolar, MIDI-learnable macros.
+  destinations; ENV 3 and envelope curves; S&H and SLEW with their own page; bipolar, MIDI-learnable macros; (1.2)
+  E9 to E16 (EDIT 3 and 4) and the FILTER's CUT, RES and ENV as destinations.
 - **Effects:** delay modes MONO, STEREO, PING, TAPE, REVERSE and MULTI with DLY TONE (FILTER, COLOR, RES); a PLATE
   reverb; DLY SENDS; an INSERT COMB.
 - **FM-1 Live and other viewer apps** (1.0.4): the FM-1's screen mirrored pixel for pixel (Big Screen), its lit
@@ -696,6 +704,50 @@ Right (**SOFT**): the attack starts slow and swells, the decay and release run c
 The times stay what the knobs say; a curve turned mid-note carries on from where the envelope is (no click). ENV's,
 ENV 2's and ENV 3's pages draw their curve. Projects keep them (the project record grew from 2560 to 2688 bytes;
 records of before load with every CURVE at 0 and ENV 3 at its defaults), user sounds too.
+
+### EDIT 3, EDIT 4 and the FILTER (Coracle 1.2)
+
+**FILTER** (EDIT › FILTER: MODE TYPE CUTOFF RES; FILTER 2: ENV AMT, KEYTRK, ENV 2's ATTACK and DECAY) comes after
+any engine:
+
+- MODE **OFF** runs nothing; **NOTE** gives each note its own filter, swept by its own ENV 2, so a chord's notes and
+  their tails move apart; **TRACK** is one filter on the track's sum, swept by the newest note, the same cost however
+  many notes sound.
+- TYPE: **LP** (12 dB), **LP24**, **BP**, **HP**, **NOTCH**, **LADDR** (four stages with feedback, 24 dB; its
+  resonance thins the bass) and **MS20** (a deep resonance that screams but stays bounded).
+- The cutoff: CUTOFF, the filter routings every engine has (ENV and LFO to FLT, the matrix's CUT), KEYTRK around C4,
+  and ENV AMT × ENV 2 (either way, up to the whole range).
+
+**EDIT 3 and EDIT 4** come after EDIT 2 on the engines that have them. Every knob is 0 by default: a sound plays as
+before until you turn one. DRIFT, wherever it is, sets each note's oscillators a little off tune (up to ±25 cents),
+differently every note.
+
+- **ANALOG**: OSC 2 (**INTVL** OSC 2's interval, ±24 semitones; **WAVE 2** its own wave; **XMOD** OSC 2
+  phase-modulating OSC 1; **SUBOSC** a square an octave down) and COLOR (**RING** OSC 1 × OSC 2; **FOLD** a sine
+  wavefolder; **DRIFT**; **FTYPE** the filter's type, as FILTER's).
+- **TABLE**: OSC 2 (**INTVL**; **WSHIFT** OSC 2 further along the bank; **BANK 2** its own bank; **SUBWAV** SUB's
+  wave) and COLOR (**RING**, **FOLD**, **DRIFT**, **FTYPE**: LP BP HP NOTCH MS20).
+- **WEST**: MOD (**MWAVE** the modulator's wave; **MFINE** it off its RATIO, for beating and bells; **FB** it
+  modulating itself; **FM ENV** the envelope on FM) and COLOR (**FSHAPE** a sine or triangle folder; **GRES** the
+  gate's resonance, 0 as GATE sets it; **STRIKE** a noise burst into the folder at each note; **DRIFT**).
+- **PHASE**: LINE 2 (**INTVL**; **DCW 2** line 2's bend apart from line 1's; **BAL** between the lines; **NOISE** on
+  line 1's phase, the CZ's noise modulation) and DCW (**KEYDCW**, **VELDCW** the key and velocity on DCW; **DRIFT**;
+  **SUBOCT** SUB one or two octaves down).
+- **TRIO**: VOICES (**W1 W2 W3** each oscillator's own wave; **LVL3** osc 3's level) and CHIP (**ARP** the chips'
+  arpeggio through the note, PITCH2 and PITCH3; **BITS**; **DRIFT**; **FDRIVE** into the filter).
+- **NOISE**: SHAPE (**FMODE** MORPH, HP, NOTCH or PEAK; **DRIVE**; **FOLD**; **VELCUT** velocity on the cutoff).
+- **VOICE**: MOUTH (**FMTRK** the formants' key tracking; **F4** the fourth formant; **JITTER** and **SHIMMER**,
+  the small pitch and level wobble of a real voice).
+- **WHEEL**: VOICING (**WARBLE** the wheels a little out of tune with each other; **PDECAY** PERC's decay,
+  20 ms to 2.5 s; **RSPEED**, **RDEPTH** the rotors).
+- **LOFI**: CHIP 2 (**SWPDIR** SWEEP down or up; **ARPRATE**; **ARP2** 5TH, SUS4, MAJ7, MIN7, DIM; **VIBRATE**).
+- **GRAIN**: GRAINS (**REVERSE** the share of reversed grains; **PRAND** the random detune; **OCTAVE** a grain's
+  chance of an octave up; **PQUANT** the detune to semitones, fifths or octaves).
+- **PHYS**: BODY 2 (**KEYDMP** high notes dying sooner; **VELBRT**, **BRTENV** velocity and the envelope on
+  BRIGHT; **DRIVE**).
+
+SAMPLE, FM6 and DRUM-X have none: FM6 edits every operator already, and FILTER works on all three. MOD's DEST lists
+E9 to E16 after E1 to E8 (named as the engine names its knobs), and FLT CUT, FLT RES, FLT ENV.
 
 ### Removed on the unit (mutable-seq)
 

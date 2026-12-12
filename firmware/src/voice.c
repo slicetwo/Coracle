@@ -1000,7 +1000,8 @@ static __attribute__((noinline)) void vf_voice(track_t *t, voice_t *v, int32_t *
     uint32_t i;
     vf_coef_t c;
     n = n > CTL ? CTL : n;
-    spread_clear(vb);
+    for (i = 0; i < CTL; i++)                           /* (not spread_clear: it is RAM's, this XIP's) */
+        vb[i] = 0;
     ENGINES[t->engine]->render(t, v, vb, n, m);
     vf_coef(&c, (uint32_t)t->p[P_VFTYPE], vf_cut(t, m, v->env2), t->p[P_VFRES]);
     vf_run(&c, vb, n, v->vf);
