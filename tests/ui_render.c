@@ -1300,7 +1300,7 @@ static void setup(int s)
         }
         step_set_ratchet(&TSEL->step[0], 6);
         step_set_rhythm(&TSEL->step[0], RR_GALLOP);
-        step_set_rvel(&TSEL->step[0], 5);
+        step_set_rvel(&TSEL->step[0], -127);         /* ((1.1.3) the widest value) */
         step_set_rspeed(&TSEL->step[0], -3);
         nsel.view = s == S_RATCHET ? 4 : 5;
         ui.hot_col = s == S_RATCHET ? 0 : 1; ui.hot_t = 30;

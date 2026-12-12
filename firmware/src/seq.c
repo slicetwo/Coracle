@@ -1612,17 +1612,15 @@ static uint32_t rat_at(const step_t *s, uint32_t i, uint32_t n, uint32_t L)
     }
     return (uint32_t)(((uint64_t)L * p) >> 12);
 }
-/* .. VEL: part i's velocity v of n parts: + up to the step's own from 1 - VEL / 8 of it, - down from it to that */
+/* .. VEL: part i's velocity of n parts ((Coracle 1.1.3)): the first the step's own v, the last v + VEL (-127..+127),
+ * the ones between evenly on the way; 1..127 */
 static uint32_t rat_vel(const step_t *s, uint32_t v, uint32_t i, uint32_t n)
 {
-    int32_t rv = step_rvel(s);
-    uint32_t x, f;
-    if (!rv || n < 2u)
+    int32_t rv = step_rvel(s), x;
+    if (!rv || n < 2u || !i)
         return v;
-    x = rv > 0 ? n - 1u - i : i;                    /* (the parts away from the loudest) */
-    f = 256u - (uint32_t)(rv < 0 ? -rv : rv) * 32u * x / (n - 1u);
-    v = v * f >> 8;
-    return v ? v : 1u;
+    x = (int32_t)v + rv * (int32_t)i / (int32_t)(n - 1u);
+    return (uint32_t)(x < 1 ? 1 : x > 127 ? 127 : x);
 }
 static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint32_t period, uint32_t skip)
 {

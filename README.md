@@ -18,7 +18,7 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
   how often each appears; BOXIES 3 adds random ratchets (RATCH), random gate lengths (GATE RND) and (1.1) chords
   (NOTES, up to 4 a step).
 - **Ratchets** (1.1): ×1–8 or FLAM a step, and SEQ › **RATCHET**, a step's ratchet shaped: RHYTHM (EVEN, SWING,
-  GALLOP, FIRST or LAST long), VEL (−7 to +7: the hits rising to the step's velocity, or falling from it) and SPEED
+  GALLOP, FIRST or LAST long), VEL (−127 to +127: from the step's velocity, how far the last hit lands) and SPEED
   (−7 to +7: slowing down, or speeding up).
 - **Edited sounds kept** (1.1): PRESETS, the ENGINE knobs and the EDIT layer's engine keys first say SOUND EDITED
   when the sound has changed since it was loaded; another turn (or press) after a pause changes it.
@@ -386,8 +386,8 @@ the page: click or tap the buttons and keys, drag or scroll a knob, Shift-click 
   selected step. A new note is 1 STEP long (PATTERN's GATE 100 %); PATTERN's PRESETS turns the direction. (2.5) With a
   note in the selection, NOTES' footer says SHIFT + EDIT: DELETE
 - **RATCHET** (Coracle 1.1): SEQ › RATCHET, after FEEL, on the same tiles: RATCHET (×1–8, FLAM), **RHYTHM** (EVEN;
-  SWING, long-short pairs; GALLOP, short-short-long; FIRST or LAST, that hit as long as all the others), **VEL** (+:
-  the hits rising to the step's velocity from as little as an eighth of it; −: falling from it) and **SPEED** (+: each
+  SWING, long-short pairs; GALLOP, short-short-long; FIRST or LAST, that hit as long as all the others), **VEL** (−127 to +127, in velocity: the first hit at the step's velocity, the last
+  that much above or below it, the ones between evenly on the way; 1 to 127: a step at 20, VEL +10, goes 20 to 30) and **SPEED** (+: each
   hit sooner than the last, speeding up; −: slowing down; ±7 the first gap 16 times the last). Saved with the pattern;
   a pattern of 1.0.x loads as it played (EVEN, flat).
 - **Patterns and songs:** 64 patterns shared by every project; each track has a list of 16 entries (A–P),

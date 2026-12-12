@@ -1266,7 +1266,7 @@ static const char *feel_text(char *b, const step_t *s, uint32_t k)
         str_cpy(b, RR_NAME[v % RR_COUNT], 8);
         return "";
     }
-    if (k == 6u || k == 7u) {                     /* ((Coracle 1.1) VEL, SPEED: -7 .. +7) */
+    if (k == 6u || k == 7u) {                     /* ((Coracle 1.1) VEL -127 .. +127 (1.1.3: velocity), SPEED -7 .. +7) */
         b[0] = v > 0 ? '+' : 0;
         fmt_int(b + (v > 0), v);
         return "";

@@ -627,19 +627,26 @@ static int ratchet_page(void)
         slow &= n == 8u && g[7] > 4u * g[1] && at[7] < step_len(t, 0);
         bad += check("  SPEED +7: speeding up (each gap shorter, the first > 4x the last); -7 slowing down", fast && slow);
     }
-    {                                                /* VEL: + up to the step's velocity, - down from it */
+    {                                                /* VEL ((1.1.3)): velocity steps from the step's own, first to last */
         int up = 1, dn = 1;
         t = one_step(4, 0);
-        step_set_rvel(&t->step[0], 7);
+        step_set_rvel(&t->step[0], 10);                  /* (100 to 110: 100 103 106 110) */
         n = run_vel2(t, passes(t, 1), at, vel, 8);
-        for (k = 1; k < n; k++) up &= vel[k] > vel[k - 1u];
-        up &= n == 4u && vel[3] == 100u && vel[0] <= 100u / 8u + 1u;
+        up &= n == 4u && vel[0] == 100u && vel[1] == 103u && vel[2] == 106u && vel[3] == 110u;
+        t = one_step(4, 0);
+        step_set_rvel(&t->step[0], 100);                 /* (past 127: 127) */
+        n = run_vel2(t, passes(t, 1), at, vel, 8);
+        up &= n == 4u && vel[0] == 100u && vel[3] == 127u;
         t = one_step(4, SF_ACCENT);
-        step_set_rvel(&t->step[0], -4);
+        step_set_rvel(&t->step[0], -60);                 /* (an accent's 127 down to 67) */
         n = run_vel2(t, passes(t, 1), at, vel, 8);
-        for (k = 1; k < n; k++) dn &= vel[k] < vel[k - 1u];
-        dn &= n == 4u && vel[0] == 127u && vel[3] == 127u * 128u / 256u;
-        bad += check("  VEL +7: rising to the step's velocity from 1/8 of it; -4 on an accent: 127 falling to half", up && dn);
+        dn &= n == 4u && vel[0] == 127u && vel[1] == 107u && vel[3] == 67u;
+        t = one_step(4, 0);
+        step_set_rvel(&t->step[0], -127);                /* (never below 1) */
+        n = run_vel2(t, passes(t, 1), at, vel, 8);
+        dn &= n == 4u && vel[0] == 100u && vel[3] == 1u;
+        bad += check("  VEL (1.1.3) in velocity: the first hit the step's, +10 from 100 to 110 evenly; -60 on an accent 127 to"
+                     " 67; 1..127", up && dn);
     }
     {                                                /* the page: RATCHET RHYTHM VEL SPEED of the cursor step */
         ui_power_on();

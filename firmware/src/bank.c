@@ -505,11 +505,11 @@ static void bk_ratch_get(step_t *st, const uint8_t *r)
         uint8_t x = r[BK_X + 2u * i];
         if ((x & RS_HI) && ((st[i].flags & SF_FLAM)))  /* (FLAM: x1 only) */
             x &= (uint8_t)~RS_HI;
-        st[i].rshape = (uint8_t)(x & (RS_HI | 7u));
+        st[i].rshape = (uint8_t)(x & (0xF0u | RS_HI | 7u));   /* ((1.1.3) bits 4..7: VEL's high half) */
         if (step_rhythm(&st[i]) != (x & 7u))
             st[i].rshape &= (uint8_t)~7u;          /* (a rhythm no firmware has: EVEN) */
         st[i].rramp = r[BK_X + 2u * i + 1u];
-        step_set_rvel(&st[i], step_rvel(&st[i]));  /* (-8: -7) */
+        step_set_rvel(&st[i], step_rvel(&st[i]));  /* (-128: -127) */
         step_set_rspeed(&st[i], step_rspeed(&st[i]));
     }
 }

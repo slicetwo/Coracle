@@ -518,24 +518,27 @@ typedef struct {                 /* acid-style step: up to 4 notes (POLY), time,
     int8_t nudge;                /* Skiff: NUDGE, NUDGE_MIN..NUDGE_MAX 64ths of the step later (seq.c seq_enter); 0 =
                                   * on the grid: every older pattern */
     uint8_t rshape;              /* (Coracle 1.1) RATCHET page: bits 0..2 RHYTHM (RR_*), bit 3 RATCH's x5..x8 (step_ratchet);
-                                  * 0: EVEN, as every older pattern */
-    uint8_t rramp;               /* (Coracle 1.1) .. bits 0..3 VEL, bits 4..7 SPEED: -7..+7 each, two's complement (0: flat,
-                                  * even: every older pattern) */
+                                  * (1.1.3) bits 4..7 VEL's high half; 0: EVEN, as every older pattern */
+    uint8_t rramp;               /* (Coracle 1.1) .. bits 0..3 VEL's low half, bits 4..7 SPEED -7..+7: two's complement (0:
+                                  * flat, even: every older pattern). VEL (1.1.3): -127..+127, the last hit's velocity
+                                  * from the first's (the step's own) */
 } step_t;
 /* (Coracle 1.1) a ratchet's parts placed by RHYTHM (seq.c rat_at), then bent by SPEED; VEL ramps their velocities */
 enum { RR_EVEN, RR_SWING, RR_GALLOP, RR_FIRST, RR_LAST, RR_COUNT };
 static const char *const RR_NAME[RR_COUNT] = {"EVEN", "SWING", "GALLOP", "FIRST", "LAST"};
 static const char *const RR_TILE[RR_COUNT] = {"-", "SWG", "GLP", "1ST", "LST"};   /* (a step tile's room) */
 #define RAMP_MAX 7
+#define RVEL_MAX 127
 static uint32_t step_rhythm(const step_t *s) { return (s->rshape & 7u) < RR_COUNT ? s->rshape & 7u : RR_EVEN; }
 static void step_set_rhythm(step_t *s, uint32_t r) { s->rshape = (uint8_t)((s->rshape & ~7u) | (r < RR_COUNT ? r : 0u)); }
 static int32_t nib_s(uint32_t v) { v &= 15u; return v >= 8u ? (int32_t)v - 16 : (int32_t)v; }
-static int32_t step_rvel(const step_t *s) { return nib_s(s->rramp); }
+static int32_t step_rvel(const step_t *s) { return (int8_t)(uint8_t)((s->rshape & 0xF0u) | (s->rramp & 15u)); }
 static int32_t step_rspeed(const step_t *s) { return nib_s(s->rramp >> 4); }
 static void step_set_rvel(step_t *s, int32_t v)
 {
-    v = v < -RAMP_MAX ? -RAMP_MAX : v > RAMP_MAX ? RAMP_MAX : v;
+    v = v < -RVEL_MAX ? -RVEL_MAX : v > RVEL_MAX ? RVEL_MAX : v;
     s->rramp = (uint8_t)((s->rramp & 0xF0u) | ((uint32_t)v & 15u));
+    s->rshape = (uint8_t)((s->rshape & 0x0Fu) | ((uint32_t)v & 0xF0u));
 }
 static void step_set_rspeed(step_t *s, int32_t v)
 {

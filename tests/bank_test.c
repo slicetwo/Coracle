@@ -1396,7 +1396,7 @@ static int migrate(void)
     rich(1, 5);                                   /* T4 8 steps */
     for (k = 0; k < 2u; k++)                      /* ((Coracle 1.1) what those formats hold: x1..x4, no RATCHET page) */
         for (n = 0; n < (int)NSTEP; n++) {
-            trk[k].step[n].rshape &= (uint8_t)~(7u | RS_HI);
+            trk[k].step[n].rshape = 0;
             trk[k].step[n].rramp = 0;
         }
     simple(3, 50, 8, DIR_FWD);
@@ -1667,7 +1667,7 @@ static int old_chunk(void)
     fresh();
     rich(1, 3);
     for (i = 0; i < NSTEP; i++) {                 /* (what 1.0.x could hold) */
-        trk[1].step[i].rshape &= (uint8_t)~(7u | RS_HI);
+        trk[1].step[i].rshape = 0;
         trk[1].step[i].rramp = 0;
     }
     snap(&a, 1);

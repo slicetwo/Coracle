@@ -1045,8 +1045,8 @@ static void feel_set(step_t *s, uint32_t k, int32_t v)
 /* FEEL's KNOB k: every selected step to the first one's value turned (the tiles show this knob's values after) */
 static void feel_turn(track_t *t, uint32_t k, int32_t steps)
 {
-    static const int8_t LO[8] = {0, 1, NUDGE_MIN, 0, 1, 0, -RAMP_MAX, -RAMP_MAX},
-                        HI[8] = {100 + TC_COUNT - 1, RF_FLAM, NUDGE_MAX, 3, RF_FLAM, RR_COUNT - 1, RAMP_MAX, RAMP_MAX};
+    static const int8_t LO[8] = {0, 1, NUDGE_MIN, 0, 1, 0, -RVEL_MAX, -RAMP_MAX},
+                        HI[8] = {100 + TC_COUNT - 1, RF_FLAM, NUDGE_MAX, 3, RF_FLAM, RR_COUNT - 1, RVEL_MAX, RAMP_MAX};
     uint32_t i, f = sel_first(t);
     int32_t v;
     uint32_t role = k == 1u ? EN_K2 : k == 2u ? EN_K3 : k == 3u ? EN_K4 : EN_K1;
@@ -1058,6 +1058,7 @@ static void feel_turn(track_t *t, uint32_t k, int32_t steps)
     if (f == NSTEP)
         return;
     v = feel_get(&t->step[f], k) + (k == 0u ? accel(EN_K1, steps, 110) : k == 2u ? accel(role, steps, 63) :
+                                    k == 6u ? accel(role, steps, 2 * RVEL_MAX) :   /* ((1.1.3) VEL: velocity steps) */
                                     k == 1u || k == 4u || k >= 6u ? steps : steps > 0 ? 1 : -1);   /* (TYPE, RHYTHM: one a turn) */
     v = clamp(v, LO[k], HI[k]);
     run_undo(t, SN_FEEL[k]);
