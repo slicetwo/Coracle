@@ -89,7 +89,7 @@ static __attribute__((noinline)) void vf_run(const vf_coef_t *c, int32_t *x, uin
 
 /* the cutoff of a voice's filter this block: CUTOFF, the voice's filter modulation (m->cutoff), KEYTRK, ENV AMT x its
  * ENV 2 (Q24) */
-static int32_t vf_cut(const track_t *t, const vmod_t *m, int32_t env2)
+static inline __attribute__((always_inline)) int32_t vf_cut(const track_t *t, const vmod_t *m, int32_t env2)
 {
     const int16_t *p = t->p;
     return (p[P_VFCUT] << 8) + m->cutoff + (p[P_VFKEY] * (m->pitch16 - 60 * 16) >> 4) + (((env2 >> 9) * p[P_VFENV]) >> 6);

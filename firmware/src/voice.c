@@ -981,6 +981,17 @@ static void lfo_pitch(int32_t lfo, int32_t d, int32_t *p16, int32_t *fine)
                                                      * nearest (1 is then 0.42 ct, not 0) */
 }
 static void smx_render(track_t *t, voice_t *v, uint32_t k, int32_t *dst, uint32_t n, const vmod_t *m);   /* (fx.c) */
+/* ((Coracle 1.2) FILTER TRACK) the track's sum, SPREAD's and the lanes' pans' share through one filter at cut */
+static __attribute__((noinline)) void vf_track(track_t *t, int32_t *out, int32_t *sb, uint32_t n, int32_t cut)
+{
+    vf_coef_t c;
+    vf_coef(&c, (uint32_t)t->p[P_VFTYPE], cut, t->p[P_VFRES]);
+    vf_run(&c, out, n, t->vft[0]);
+    if (t->spread_on)
+        vf_run(&c, sb, n, t->vft[1]);
+    if (t->lpan_on)
+        vf_run(&c, LPAN_BUF(t), n, t->vft[2]);
+}
 /* ((Coracle 1.2) FILTER NOTE) voice v rendered on its own, through its filter, then where it goes: the lanes' pans'
  * share (lpan_render's), else dst */
 static __attribute__((noinline)) void vf_voice(track_t *t, voice_t *v, int32_t *dst, uint32_t n, const vmod_t *m, int lp)
@@ -1123,8 +1134,8 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             vfcut = vf_cut(t, &m, v->env2);
         }
         if (vfm == VFM_NOTE && !(t->engine == ENGI_SAMPLE && v->s[4] >= 0x8000))   /* ((Coracle 1.2) its own filter */
-            vf_voice(t, v, t->spread_on > v->side ? sb : out, n, &m,
-                     t->lpan_on && t->p[P_LPAN0 + ((uint32_t)v->s[0] & 7u)]);
+            AUDIO_FAR(vf_voice)(t, v, t->spread_on > v->side ? sb : out, n, &m,
+                                t->lpan_on && t->p[P_LPAN0 + ((uint32_t)v->s[0] & 7u)]);   /* (XIP, from RAM) */
         else if (t->lpan_on && t->p[P_LPAN0 + ((uint32_t)v->s[0] & 7u)])   /* ((2.0, #36) a lane off C: its share of the
                                                                       * sides (lpan_render) */
             lpan_render(t, v, out, n, &m);
@@ -1135,15 +1146,8 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
             e->render(t, v, t->spread_on > v->side ? sb : out, n, &m);   /* ((1.3) SPREAD: the left ones) */
         nr++;
     }
-    if (vfm == VFM_TRACK) {                             /* ((Coracle 1.2) FILTER TRACK: the sum's, SPREAD's, the lanes' */
-        vf_coef_t c;                                    /* pans': one cost, however many notes */
-        vf_coef(&c, (uint32_t)p[P_VFTYPE], vfcut, p[P_VFRES]);
-        vf_run(&c, out, n, t->vft[0]);
-        if (t->spread_on)
-            vf_run(&c, sb, n, t->vft[1]);
-        if (t->lpan_on)
-            vf_run(&c, LPAN_BUF(t), n, t->vft[2]);
-    }
+    if (vfm == VFM_TRACK)                               /* ((Coracle 1.2) FILTER TRACK: the sum's, SPREAD's, the lanes' */
+        AUDIO_FAR(vf_track)(t, out, sb, n, vfcut);      /* pans': one cost, however many notes (XIP, from RAM) */
     if (t->spread_on)
         spread_sum(out, sb, n);                         /* (out: every voice; spread_buf: the left ones) */
     if (fade) {
