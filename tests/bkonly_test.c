@@ -127,8 +127,8 @@ int main(void)
         if (o[0] == 0u) len0 = r32(o + 1), crc0 = r32(o + 6);
         if (o[0] >= 32u) smp += r32(o + 1);
     }
-    bad += check("LIST through the frame queue: 29 objects, the runtime 2816 B, the frame freed",
-                 ok && len0 == 2816u && !sx_ready);
+    bad += check("LIST through the frame queue: 29 objects, the runtime 2944 B, the frame freed",
+                 ok && len0 == 2944u && !sx_ready);
     bad += check("the user sample slots (ids 32..34) list empty: no USR on the unit", ok && smp == 0u);
     for (off = 0, ok = 1; ok && off < len0; off += 256u) {
         uint8_t a[8] = {0};

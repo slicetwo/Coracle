@@ -102,6 +102,12 @@ static void formant_note_on(track_t *t, voice_t *v)
     }
 }
 
+/* ((Coracle 1.2) EDIT 3 "MOUTH" (P_X0..P_X3, each 0 by default: the sound as always; once a block, no state):
+ *   FMTRK    the formants' key tracking (FOLOW) up or down from its 30 / 127
+ *   F4       the fourth formant (3300 Hz) up or down, +-32 semitones: the voice's size, a ring
+ *   JITTER   the pitch a little random each block (up to +-3 %): rough, old, frightened
+ *   SHIMMER  the level likewise (up to +-25 %): breathy, unsteady */
+enum { FX_FMTRK, FX_F4, FX_JITTER, FX_SHIMMER };
 static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -129,7 +135,12 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
         vowel_at(v1 + m->cutoff, fb, bb);
     }
     /* SHIFT (semitones) and FOLOW (key tracking around C4, fixed), one ratio for all four */
-    ratio = fmt_ratio(p[P_E3] * 16 + ((FMT_FOLOW * (v->pitch_cur - 60 * 16) * 516) >> 16));   /* FOLOW / 127 */
+    ratio = fmt_ratio(p[P_E3] * 16 + ((clamp(FMT_FOLOW + p[P_X0 + FX_FMTRK], 0, 127) * (v->pitch_cur - 60 * 16) * 516) >> 16));   /*
+                                                         * FOLOW / 127 ((Coracle 1.2) FMTRK's) */
+    if (p[P_X0 + FX_JITTER]) {                          /* ((Coracle 1.2) JITTER: the pitch a little off, each block */
+        int32_t dj = (((int32_t)(noise32(&nst) >> 17) - 16384) * p[P_X0 + FX_JITTER]) >> 7;
+        inc = (uint32_t)((int32_t)inc + (int32_t)(inc >> 19) * dj);   /* (up to +-3 %) */
+    }
     bws = fmt_ratio((64 - p[P_E6]) * 4);                /* Q: bandwidth x2.5 .. x0.4 */
     f0 = (uint32_t)(((uint64_t)inc * 705600u) >> 32);   /* F0 in Hz * 16 */
     for (j = 0; j < 3; j++) {
@@ -146,7 +157,8 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
     fres_coef(&r1, (uint32_t)fa[0], (uint32_t)ba[0]);
     fres_coef(&r2, (uint32_t)fa[1], (uint32_t)ba[1]);
     fres_coef(&r3, (uint32_t)fa[2], (uint32_t)ba[2]);
-    fres_coef(&r4, (uint32_t)clamp((int32_t)((3300u * 16u * (uint64_t)ratio) >> 16), 60 * 16, 7000 * 16),
+    fres_coef(&r4, (uint32_t)clamp((int32_t)((((3300u * 16u * (uint64_t)ratio) >> 16) * fmt_ratio(p[P_X0 + FX_F4] * 8)) >> 16),
+                                   60 * 16, 7000 * 16),   /* ((Coracle 1.2) F4: +-32 semitones) */
               (uint32_t)clamp((int32_t)((((250u * 16u * (uint64_t)ratio) >> 16) * bws) >> 16), 20 * 16, 1500 * 16));
 
     /* source: BUZZ (+ SHP modulation, + velocity) -> open quotient and tilt */
@@ -161,6 +173,10 @@ static void formant_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, con
     gn = p[P_E5] * 258;                                 /* noise: Q15, up to 1.0 */
     og = 13000 - ((p[P_E6] - 64) * 50);                 /* output: narrower bands ring louder */
     og = (int32_t)(((int64_t)og * fmt_ratio((60 * 16 - v->pitch_cur) / 4)) >> 16);   /* 1.5 dB / oct: low notes are sparse pulses */
+    if (p[P_X0 + FX_SHIMMER]) {                         /* ((Coracle 1.2) SHIMMER: the level a little off, each block */
+        int32_t f = (((int32_t)(noise32(&nst) >> 17) - 16384) * p[P_X0 + FX_SHIMMER]) >> 9;   /* (Q14: up to +-25 %) */
+        og += (og * f) >> 14;
+    }
     ogk = (og >> 2) * (4 + (buzz >> 10));               /* presence k = 1 .. 4.9 */
 
     for (i = 0; i < n; i++) {
@@ -235,6 +251,13 @@ static const engine_t ENG_FORMANT = {
         {"BREATH", 0, 0, 127, 10, F_PCT, 0},
         {"Q", 0, 0, 127, 64, F_PCT, 0},
         {"RANDOM", 0, 0, 127, 0, F_PCT, 0},
+    },
+    .page_title2 = {"MOUTH", 0},
+    .edit2 = {                   /* ((Coracle 1.2) formant_render) */
+        {"FMTRK", 0, -64, 63, 0, F_BIPCT, 0},
+        {"F4", 0, -64, 63, 0, F_INT, 0},
+        {"JITTER", 0, 0, 127, 0, F_PCT, 0},
+        {"SHIMMER", 0, 0, 127, 0, F_PCT, 0},
     },
     .presets = FORMANT_PRESETS,
     .npresets = NELEM(FORMANT_PRESETS),

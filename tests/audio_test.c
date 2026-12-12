@@ -100,6 +100,23 @@ static void overload(void)
         check("overload can reclaim stale POLY voices after a MONO / LEGATO change",
               shed_count == 1u && trk[0].v[0].gate && voices_busy() == VOICE_BUDGET - 1u);
     }
+    {                                                    /* (Coracle 1.2) VOICE 3: POLY, at most 3 notes; the 4th takes the
+                                                          * track's own oldest, no other track's */
+        uint32_t k, n;
+        fresh();
+        trk[1].p[P_VOICE] = V_POLY;
+        for (k = 0; k < 2u; k++) trk_note_on(&trk[1], 40u + k, 100);
+        trk[0].p[P_VOICE] = V_POLY3;
+        for (k = 0; k < 4u; k++) trk_note_on(&trk[0], 60u + k, 100);
+        for (n = k = 0; k < NVOICE; k++) n += trk[0].v[k].active && trk[0].v[k].stage != 4u;
+        check("(Coracle 1.2) VOICE 3: 4 notes in, 3 sound, the other track's 2 kept",
+              n == 3u && trk_vmode(&trk[0]) == V_POLY && trk_nvoice(&trk[0]) == 3u && trk[1].v[0].active && trk[1].v[1].active);
+        trk[0].p[P_VOICE] = V_POLY2;
+        check("  VOICE 2 .. 8: their caps, POLY's mode", trk_nvoice(&trk[0]) == 2u && vcap_of(V_POLY8) == 8u &&
+              vmode_of(V_POLY8) == V_POLY && vmode_of(V_LEGATO) == V_LEGATO);
+        trk[0].p[P_VOICE] = V_POLY;
+        fresh();
+    }
 
     fresh();
     trk[0].p[P_VOICE] = V_POLY;

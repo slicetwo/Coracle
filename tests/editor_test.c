@@ -718,7 +718,7 @@ static int user_preset_roundtrip(void)
     for (i = 0; i < 16u; i++) { a[k++] = i & 1u ? 0u : (uint8_t)(48u + i); a[k++] = 0; }
     request(ED_UP_PUT, a, k);
     bad += check("UP_PUT stores a version 7 record (no flash here: kept in RAM)",
-                 host_wire[6] != 1u && up_used(3) && up_rec(3)->ver == UP_VER_MAP && up_rec(3)->np == up_nsound());
+                 host_wire[6] != 1u && up_used(3) && up_rec(3)->ver == UP_VER_MAP && up_rec(3)->np == up_nsound(up_rec(3)->engine));
     up_values(up_rec(3), got);
     for (i = 0; i < P_COUNT; i++)                      /* ((mutable-seq) the sound's alone: LEVEL PAN .. the track's) */
         if (sound_kept(i)) want[i] = param_desc_of(0, i)->def;

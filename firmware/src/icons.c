@@ -288,6 +288,12 @@ static uint32_t mod_dst_icon(const track_t *t, int32_t d)
         return I[d];
     if (d == MD_GATE)                                   /* ((mutable-seq) GATE: the sequencer's */
         return ICON_GATE;
+    if (d >= MD_VF)                                     /* ((Coracle 1.2) the FILTER's */
+        return d == MD_VF ? ICON_CUTOFF : param_icon(&TP[d == MD_VF + 1 ? P_VFRES : P_VFENV], 0);
+    if (d >= MD_X1) {                                   /* ((Coracle 1.2) E9..E16 */
+        id = P_X0 + (uint32_t)(d - MD_X1);
+        return param_icon(track_desc(t, id), t->p[id]);
+    }
     if (d >= MD_ENVP)                                   /* ((ms15) the envelopes' */
         return ICON_ENV;
     if (d >= MD_MAC)                                    /* ((mutable-seq) the MACROs) */

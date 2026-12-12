@@ -34,6 +34,118 @@ static void table_note_on(track_t *t, voice_t *v)
     v->s[4] = -1;                                     /* (the integrals a step back taken again) */
 }
 
+/* ((Coracle 1.2) EDIT 3 "OSC 2", EDIT 4 "COLOR" (P_X0..P_X7, each 0 by default; any set: table_render_c, else the
+ * loop as it always was):
+ *   INTVL   OSC 2 -24..+24 semitones from OSC 1 (DETUNE's cents on top); OSC 2 sounds with any of INTVL WSHIFT BANK 2
+ *           RING set, not only DETUNE
+ *   WSHIFT  OSC 2's WAVE that much from OSC 1's (-64..63)
+ *   BANK 2  OSC 2's own bank (SAME: BANK's)
+ *   SUBWAV  SUB's wave: SINE as always, TRI, SQR, SAW
+ *   RING    OSC 1 x OSC 2 in place of their mix (127: the ring alone)
+ *   FOLD    a sine wavefolder after DRIVE
+ *   DRIFT   each note's oscillators a little off, apart (engx.c)
+ *   FTYPE   the filter's TYPE: LP as always, BP, HP, NOTCH, MS20 (vfilter.c) */
+static const char *const N_TABLE_B2[] = {"SAME", "HARM", "PULSE", "VOWEL", "FOLD", "ORGAN", "SYNC"};
+static const char *const N_TABLE_SUBW[] = {"SINE", "TRI", "SQR", "SAW"};
+_Static_assert(NELEM(N_TABLE_B2) == WT_BANKS + 1, "SAME and a name a bank");
+enum { TX_INTVL, TX_WSHIFT, TX_BANK2, TX_SUBW, TX_RING, TX_FOLD, TX_DRIFT, TX_FTYPE };
+/* a WAVE position (0..127 << 8): its pair of waves and the fraction between them (Q15) */
+static inline void table_pair(int32_t pos, uint32_t *wa, uint32_t *wb, int32_t *f)
+{
+    uint32_t wp = (((uint32_t)clamp(pos, 0, 127 << 8) * 7u) << 8) / 127u;
+    *wa = wp >> 16;
+    *wb = *wa < 7u ? *wa + 1u : 7u;
+    *f = (int32_t)((wp >> 1) & 0x7FFFu);
+    if (*wa >= 7u) {
+        *wa = 7u;
+        *f = 0;
+    }
+}
+static __attribute__((noinline)) void table_render_c(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    uint32_t bank = (uint32_t)p[P_E0] % WT_BANKS, bank2 = p[P_X0 + TX_BANK2] ? (uint32_t)(p[P_X0 + TX_BANK2] - 1) % WT_BANKS : bank;
+    int32_t pos = (p[P_E1] << 8) + m->shape - (64 << 8), f, f2;
+    uint32_t wa, wb, wa2, wb2, i, sw = (uint32_t)clamp(p[P_X0 + TX_SUBW], 0, 3);
+    int32_t det = p[P_E2], sub = p[P_E3] * 258, drv = p[P_E6], drive = 32768 + drv * 512;
+    int32_t cut = (p[P_E4] << 8) + m->cutoff + (p[P_E7] * (v->pitch16 - 60 * 16) >> 4);
+    int32_t iv = clamp(p[P_X0 + TX_INTVL], -24, 24), rg = p[P_X0 + TX_RING] * 258, fd = p[P_X0 + TX_FOLD];
+    int32_t dr = p[P_X0 + TX_DRIFT];
+    int o2 = det || iv || p[P_X0 + TX_WSHIFT] || p[P_X0 + TX_BANK2] || rg;
+    uint32_t inc1 = dr ? cents_inc(m->pitch16, ex_drift(v, dr, 0), m->fine) : m->inc;
+    uint32_t inc2 = o2 ? cents_inc(m->pitch16 + iv * 16, det + ex_drift(v, dr, 1), m->fine) : inc1, inc3 = inc1 >> 1;
+    uint32_t ph0 = v->ph[0], ph1 = v->ph[1], ph2 = v->ph[2];
+    int32_t pa = v->s[2], pb = v->s[3], qa = v->s[5], qb = v->s[6], bf[CTL], key;
+    const int16_t *A, *B, *A2, *B2;
+    int32_t ra, rb, ra2, rb2;
+    if (n > CTL)
+        n = CTL;
+    table_pair(pos, &wa, &wb, &f);
+    table_pair(pos + (p[P_X0 + TX_WSHIFT] << 8), &wa2, &wb2, &f2);
+    A = WT_I[bank * 8u + wa];
+    B = WT_I[bank * 8u + wb];
+    A2 = WT_I[bank2 * 8u + wa2];
+    B2 = WT_I[bank2 * 8u + wb2];
+    ra = (int32_t)wt_gain(WT_G[bank * 8u + wa], inc1);
+    rb = (int32_t)wt_gain(WT_G[bank * 8u + wb], inc1);
+    ra2 = (int32_t)wt_gain(WT_G[bank2 * 8u + wa2], inc2);
+    rb2 = (int32_t)wt_gain(WT_G[bank2 * 8u + wb2], inc2);
+    key = (int32_t)(0x10000u | (bank * 8u + wa) | (bank2 * 8u + wa2) << 8);   /* (both pairs: table_render's keys
+                                                       * are under 0x10000, so a change of path takes them again too) */
+    if (key != v->s[4]) {
+        pa = wt_at(A, ph0 - inc1);
+        pb = wt_at(B, ph0 - inc1);
+        qa = wt_at(A2, ph1 - inc2);
+        qb = wt_at(B2, ph1 - inc2);
+        v->s[4] = key;
+    }
+    for (i = 0; i < n; i++) {
+        int32_t a = wt_at(A, ph0), b = wt_at(B, ph0), s, za, zb;
+        za = ((a - pa) * ra) >> 12;
+        zb = ((b - pb) * rb) >> 12;
+        pa = a;
+        pb = b;
+        s = clamp(za + (((zb - za) * f) >> 15), -65535, 65535);
+        ph0 += inc1;
+        {                                             /* (OSC 2 always on: its integrals current, no jump at a knob) */
+            int32_t c = wt_at(A2, ph1), d = wt_at(B2, ph1), s2;
+            za = ((c - qa) * ra2) >> 12;
+            zb = ((d - qb) * rb2) >> 12;
+            qa = c;
+            qb = d;
+            ph1 += inc2;
+            if (o2) {
+                s2 = clamp(za + (((zb - za) * f2) >> 15), -65535, 65535);
+                if (rg) {
+                    int32_t mx = (s + s2) * 5 >> 3, r = ((s >> 1) * (s2 >> 1)) >> 13;
+                    s = mx + mulq15(r - mx, rg);
+                } else {
+                    s = (s + s2) * 5 >> 3;
+                }
+            }
+        }
+        if (sub) {
+            int32_t w = sw == 1u ? osc_tri(ph2) : sw == 2u ? osc_pulse(ph2, inc3, 0x80000000u) : sw == 3u ? osc_saw(ph2, inc3)
+                                                                                                            : osc_sine(ph2);
+            s += mulq15(w, sub);
+        }
+        ph2 += inc3;
+        if (drv)
+            s = softclip(((s >> 2) * (drive >> 2)) >> 11);
+        if (fd)
+            s = ex_fold(s, fd);
+        bf[i] = clamp(s, -65535, 65535) >> 1;
+    }
+    v->ph[0] = ph0;
+    v->ph[1] = ph1;
+    v->ph[2] = ph2;
+    v->s[2] = pa;
+    v->s[3] = pb;
+    v->s[5] = qa;
+    v->s[6] = qb;
+    ex_filter_out(bf, out, n, m, ex_ftype2(p[P_X0 + TX_FTYPE]), cut, p[P_E5], &v->s[0], 16000, 1);
+}
+
 static void table_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -49,6 +161,10 @@ static void table_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
     const int16_t *A, *B;
     int32_t ra, rb, ra2, rb2;
     tsvf_t flt;
+    if (p[P_X0] | p[P_X1] | p[P_X2] | p[P_X3] | p[P_X4] | p[P_X5] | p[P_X6] | p[P_X7]) {   /* ((Coracle 1.2) EDIT 3, 4 */
+        table_render_c(t, v, out, n, m);
+        return;
+    }
     wp = (wp << 8) / 127u;                            /* 0 .. 7 << 16 */
     wa = wp >> 16;
     wb = wa < 7u ? wa + 1u : 7u;
@@ -142,6 +258,17 @@ static const engine_t ENG_TABLE = {
         {"RES", 0, 0, 127, 10, F_PCT, 0},
         {"DRIVE", 0, 0, 127, 0, F_PCT, 0},
         {"KEYTRK", 0, 0, 127, 64, F_PCT, 0},
+    },
+    .page_title2 = {"OSC 2", "COLOR"},
+    .edit2 = {                   /* ((Coracle 1.2) table_render_c) */
+        {"INTVL", 0, -24, 24, 0, F_INT, U_ST},
+        {"WSHIFT", 0, -64, 63, 0, F_INT, 0},
+        {"BANK 2", N_TABLE_B2, 0, WT_BANKS, 0, F_ENUM, 0},
+        {"SUBWAV", N_TABLE_SUBW, 0, 3, 0, F_ENUM, 0},
+        {"RING", 0, 0, 127, 0, F_PCT, 0},
+        {"FOLD", 0, 0, 127, 0, F_PCT, 0},
+        {"DRIFT", 0, 0, 127, 0, F_PCT, 0},
+        {"FTYPE", N_FTYPE2, 0, 4, 0, F_ENUM, 0},
     },
     .presets = TABLE_PRESETS,
     .npresets = NELEM(TABLE_PRESETS),

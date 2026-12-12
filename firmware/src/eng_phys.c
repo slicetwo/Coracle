@@ -159,6 +159,13 @@ static __attribute__((noinline)) void phys_symp_pitches(const track_t *t, const 
     }
 }
 
+/* ((Coracle 1.2) EDIT 3 "BODY 2" (P_X0..P_X3, each 0 by default: as always; once a block, no state):
+ *   KEYDMP  DAMP follows the key (-64..63 over the keyboard, about C4 the centre): high notes die sooner (63), as a
+ *           real string's, bar's, or later
+ *   VELBRT  velocity opens BRIGHT (-64..63)
+ *   BRTENV  the envelope (ENV) opens BRIGHT (-64..63)
+ *   DRIVE   the body's output into its soft knee (up to 7x): a harder, rawer strike */
+enum { YX_KEYDMP, YX_VELBRT, YX_BRTENV, YX_DRIVE };
 static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -170,6 +177,13 @@ static void phys_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     int32_t bow = p[P_E6] * 206;                         /* BOW: Dust at up to 0.4 (DaisySP's sustain: 1) */
     int32_t acc = clamp(p[P_E5] * v->vel * 4, 0, 65536);   /* ACC at full velocity, Q16 */
     int32_t g = PHYS_GAIN[md];
+    if (p[P_X0] | p[P_X1] | p[P_X2] | p[P_X3]) {       /* ((Coracle 1.2) EDIT 3 */
+        damp = clamp(damp - ((p[P_X0 + YX_KEYDMP] * (m->pitch16 - 60 * 16)) >> 2), 0, 65536);   /* (63: -63 at 4 octaves up) */
+        brit = clamp(brit + p[P_X0 + YX_VELBRT] * ((int32_t)v->vel - 64) * 8 +
+                     ((p[P_X0 + YX_BRTENV] * (clamp(m->envq15, 0, 32767) >> 5)) >> 0), 0, 65536);
+        if (p[P_X0 + YX_DRIVE])
+            g += (g >> 6) * p[P_X0 + YX_DRIVE] * 3;
+    }
     if (!S)
         return;
     if (n > CTL)
@@ -251,6 +265,13 @@ static const engine_t ENG_PHYS = {
         {"ACCENT", 0, 0, 127, 90, F_PCT, 0},
         {"BOW", 0, 0, 127, 0, F_PCT, 0},
         {"EXCITE", 0, 0, 127, 0, F_PCT, 0},
+    },
+    .page_title2 = {"BODY 2", 0},
+    .edit2 = {                   /* ((Coracle 1.2) phys_render) */
+        {"KEYDMP", 0, -64, 63, 0, F_BIPCT, 0},
+        {"VELBRT", 0, -64, 63, 0, F_BIPCT, 0},
+        {"BRTENV", 0, -64, 63, 0, F_BIPCT, 0},
+        {"DRIVE", 0, 0, 127, 0, F_PCT, 0},
     },
     .presets = PHYS_PRESETS,
     .npresets = NELEM(PHYS_PRESETS),

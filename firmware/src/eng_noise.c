@@ -110,11 +110,23 @@ static void noise_note_on(track_t *t, voice_t *v)
     v->ph[2] = 0;
 }
 
-static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+/* ((Coracle 1.2) EDIT 3 "SHAPE" (P_X0..P_X3, each 0 by default; any set: noise_render_c, the loop with x, else
+ * noise_core as it always was, x a constant 0; no state: the voice's is all in use):
+ *   FMODE   the filter's output: MORPH (low-pass to band-pass by RES, as always), HP, NOTCH, PEAK (the low-pass with
+ *           the band boosted: a resonant whistle over the rumble)
+ *   DRIVE   the source into a soft clipper before the filter (1 .. 8x): a denser, rougher noise
+ *   FOLD    a sine wavefolder after the filter: noise into a metallic hiss
+ *   VELCUT  velocity moves CUTOFF (-64..63) */
+static const char *const N_NOISE_FM[] = {"MORPH", "HP", "NOTCH", "PEAK"};
+enum { NX_FMODE, NX_DRIVE, NX_FOLD, NX_VELCUT };
+typedef struct { uint32_t fm; int32_t drv, fold; } nzx_t;
+static inline __attribute__((always_inline)) void noise_core(track_t *t, voice_t *v, int32_t *out, uint32_t n,
+                                                            const vmod_t *m, const nzx_t *x)
 {
     const int16_t *p = t->p;
     uint32_t mode = (uint32_t)p[P_E0] & 3u, sel = ((uint32_t)p[P_E5] >> 4) & 7u, i;
     int32_t res = p[P_E3], drft = p[P_E6], crsh = mode < NZ_LFSR ? p[P_E7] : 0;
+    const nzx_t *xx = x;                              /* (the loop's own x: a sample) */
     int32_t ic1 = v->s[0], ic2 = v->s[1], rng = v->s[2], b0 = v->s[4], b1 = v->s[5], b2 = v->s[6], br = v->s[7];
     uint32_t ph = v->ph[0], reg = v->ph[1];         /* state in locals: out[] may alias v->s[] */
     int32_t drift = (int32_t)v->ph[2], d16 = 0, gain = 32767, gq, colr, cut, k, a1, a2, a3, g, bpg, mix, cf, thr = 0;
@@ -205,6 +217,8 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
             break;
         }
         }
+        if (xx && xx->drv)                            /* ((Coracle 1.2) DRIVE */
+            w = softclip((w * xx->drv) >> 3) >> 1;   /* (at the source's level: the pink poles' range) */
         x = w;
         if (colr) {                                   /* pink: three leaky poles (Kellet), brown: a leaky integrator */
             int32_t pk;
@@ -226,9 +240,16 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
         v2 = ic2 + ((a2 * ic1 + a3 * v3 + 4096) >> 13);
         ic1 = clamp(2 * v1 - ic1, -150000, 150000);
         ic2 = clamp(2 * v2 - ic2, -150000, 150000);
-        v1 = (v1 * bpg * 3) >> 13;
-        y = v2 + (((v1 - v2) * (mix >> 3)) >> 12);
+        if (xx && xx->fm) {                           /* ((Coracle 1.2) FMODE: HP, NOTCH, PEAK */
+            int32_t hp = x - ((k * v1) >> 12) - v2;
+            y = xx->fm == 1u ? hp : xx->fm == 2u ? hp + v2 : v2 + ((v1 * bpg * 3) >> 13);
+        } else {
+            v1 = (v1 * bpg * 3) >> 13;
+            y = v2 + (((v1 - v2) * (mix >> 3)) >> 12);
+        }
         y = soft_knee(((y >> 4) * gq) >> 8, 24000);
+        if (xx && xx->fold)                           /* ((Coracle 1.2) FOLD */
+            y = ex_fold(y, xx->fold);
         if (mode == NZ_META) {                        /* the knee bends a lopsided tone: a DC blocker, ~14 Hz */
             reg += (uint32_t)(((y << 8) - (int32_t)reg) >> 9);
             y -= (int32_t)reg >> 8;
@@ -252,6 +273,26 @@ static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
     v->ph[0] = ph;
     v->ph[1] = reg;
     v->ph[2] = (uint32_t)drift;
+}
+static __attribute__((noinline)) void noise_render_c(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    nzx_t x;
+    vmod_t mc = *m;
+    x.fm = (uint32_t)clamp(p[P_X0 + NX_FMODE], 0, 3);
+    x.drv = p[P_X0 + NX_DRIVE] ? 8 + p[P_X0 + NX_DRIVE] * 56 / 127 : 0;   /* (Q3: 1 .. 8x) */
+    x.fold = p[P_X0 + NX_FOLD];
+    mc.cutoff += (p[P_X0 + NX_VELCUT] * ((int32_t)v->vel - 64)) << 2;
+    noise_core(t, v, out, n, &mc, &x);
+}
+static void noise_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    if (p[P_X0] | p[P_X1] | p[P_X2] | p[P_X3]) {     /* ((Coracle 1.2) EDIT 3 */
+        noise_render_c(t, v, out, n, m);
+        return;
+    }
+    noise_core(t, v, out, n, m, 0);
 }
 
 /* {MODE, COLR, FREQ, RES, TRK, DENS, DRFT, CRSH / CLK} */
@@ -283,6 +324,13 @@ static const engine_t ENG_NOISE = {
         {"DENSITY", 0, 0, 127, 0, F_PCT, 0},           /* LFSR, META: the register (noise_desc) */
         {"DRIFT", 0, 0, 127, 0, F_PCT, 0},
         {"CRUSH", 0, 0, 127, 0, F_PCT, 0},           /* LFSR, META: the clock above the key */
+    },
+    .page_title2 = {"SHAPE", 0},
+    .edit2 = {                   /* ((Coracle 1.2) noise_render_c) */
+        {"FMODE", N_NOISE_FM, 0, 3, 0, F_ENUM, 0},
+        {"DRIVE", 0, 0, 127, 0, F_PCT, 0},
+        {"FOLD", 0, 0, 127, 0, F_PCT, 0},
+        {"VELCUT", 0, -64, 63, 0, F_BIPCT, 0},
     },
     .presets = NOISE_PRESETS,
     .npresets = NELEM(NOISE_PRESETS),

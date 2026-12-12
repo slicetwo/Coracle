@@ -218,6 +218,13 @@ static void gr_fill(const gr_part_t *P, gr_grain_t *g, int16_t *rb, uint32_t zl,
 }
 
 /* start a grain of voice vi (zone zl) */
+/* ((Coracle 1.2) EDIT 3 "GRAINS" (P_X0..P_X3, each 0 by default: as always; at a grain's start, no state):
+ *   REVERSE the share of reversed grains, its own (0: RAND's, up to half); 127 nearly all
+ *   PRAND   the random detune, its own (0: RAND's)
+ *   OCTAVE  a grain's chance of an octave up (the shimmer of a cloud)
+ *   PQUANT  the random detune to whole SEMItones, fifths (5TH), OCTaves (OFF: as it falls) */
+static const char *const N_GR_PQ[] = {"OFF", "SEMI", "5TH", "OCT"};
+enum { GX_REV, GX_PRAND, GX_OCTAVE, GX_PQUANT };
 static void gr_spawn(gr_part_t *P, const track_t *t, uint32_t vi, uint32_t zl, uint32_t iv, const vmod_t *m)
 {
     const int16_t *p = t->p;
@@ -234,10 +241,23 @@ static void gr_spawn(gr_part_t *P, const track_t *t, uint32_t vi, uint32_t zl, u
     len = (441u * pow2_q16(p[P_E2] * 8)) >> 16;
     /* rate: the note against the zone's root, PITCH, the random detune (RAND^2, up to +-1 oct) */
     amt = p[P_E6] * p[P_E6] * 192 / (127 * 127);
-    d16 = m->pitch16 - z->root16 + p[P_E4] * 16 + (((int32_t)(r1 & 0xFFFFu) - 32768) * amt >> 15);
+    if (p[P_X0 + GX_PRAND])                         /* ((Coracle 1.2) PRAND: the detune's own */
+        amt = p[P_X0 + GX_PRAND] * p[P_X0 + GX_PRAND] * 192 / (127 * 127);
+    {
+        int32_t dt = ((int32_t)(r1 & 0xFFFFu) - 32768) * amt >> 15;
+        if (p[P_X0 + GX_PQUANT]) {                  /* ((Coracle 1.2) PQUANT: to semitones, fifths, octaves */
+            static const uint8_t Q[3] = {16, 112, 192};
+            int32_t q = Q[clamp(p[P_X0 + GX_PQUANT], 1, 3) - 1];
+            dt = (dt >= 0 ? dt + q / 2 : dt - q / 2) / q * q;
+        }
+        if (p[P_X0 + GX_OCTAVE] && ((r2 >> 16) & 255u) < (uint32_t)p[P_X0 + GX_OCTAVE] * 2u)   /* ((Coracle 1.2) */
+            dt += 192;                              /* OCTAVE: this one an octave up */
+        d16 = m->pitch16 - z->root16 + p[P_E4] * 16 + dt;
+    }
     step = (pow2_q16(clamp(d16, -1536, 576)) >> 8) * (z->rate >> 8);
     step = step > GR_STEP_MAX ? GR_STEP_MAX : step < 256u ? 256u : step;
-    rev = ((r1 >> 16) & 255u) < (uint32_t)p[P_E6];  /* RAND 127: half of them */
+    rev = ((r1 >> 16) & 255u) < (uint32_t)(p[P_X0 + GX_REV] ? p[P_X0 + GX_REV] * 2 : p[P_E6]);   /* RAND 127: half of
+                                                       * them ((Coracle 1.2) REV 127: all but one in 128) */
     span = (len * step) >> 16;                      /* source samples the grain reads */
     if (span + 3u > n) {                            /* a short zone: shorter grain */
         span = n - 3u;
@@ -463,6 +483,13 @@ static const engine_t ENG_GRAIN = {
         {"SPREAD", 0, 0, 127, 30, F_PCT, 0},
         {"RANDOM", 0, 0, 127, 10, F_PCT, 0},
         {"TONE", 0, 0, 127, 127, F_PCT, 0},
+    },
+    .page_title2 = {"GRAINS", 0},
+    .edit2 = {                   /* ((Coracle 1.2) the grains' start) */
+        {"REVERSE", 0, 0, 127, 0, F_PCT, 0},
+        {"PRAND", 0, 0, 127, 0, F_PCT, 0},
+        {"OCTAVE", 0, 0, 127, 0, F_PCT, 0},
+        {"PQUANT", N_GR_PQ, 0, 3, 0, F_ENUM, 0},
     },
     .presets = GRAIN_PRESETS,
     .npresets = NELEM(GRAIN_PRESETS),

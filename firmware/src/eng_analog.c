@@ -37,8 +37,33 @@ static void analog_note_on(track_t *t, voice_t *v)
     if (!v->s[2])
         v->s[2] = 0x1234567 + (int32_t)v->age;        /* noise state */
     v->s[3] = 0;                                      /* SYNC: no restart pending */
+    v->s[4] = v->s[5] = v->s[6] = v->s[7] = 0;        /* ((Coracle 1.2) FTYPE LP24, LADDR: their filter */
+    v->ph[2] = v->ph[0];                              /* (SUBOSC) */
 }
 
+/* ((Coracle 1.2) EDIT 3 "OSC 2" and EDIT 4 "COLOR" (P_X0..P_X7), each 0 by default; any of them set: analog_render_c
+ * (WAVE 0..4) and analog_render_x's tail (analog_tail), else the loops as they always were (bit for bit, no cost):
+ *   INTVL   OSC 2 -24..+24 semitones from OSC 1 (DETUNE's cents on top)
+ *   WAVE 2  OSC 2's own wave (SAME: WAVE's)
+ *   XMOD    OSC 2 phase-modulates OSC 1 (0..half a cycle): from a growl to FM bells
+ *   SUBOSC  a square an octave below OSC 1
+ *   RING    OSC 1 x OSC 2 in place of their mix (127: the ring alone)
+ *   FOLD    a sine wavefolder before the filter (DRIVE before it)
+ *   DRIFT   each note's oscillators a little off, apart (up to +-25 cents: the note's RAND, mod.c)
+ *   FTYPE   the filter's TYPE (vfilter.c: LP as always, LP24, BP, HP, NOTCH, LADDR, MS20) */
+static const char *const N_ANALOG_W2[] = {"SAME", "SAW", "SQR", "TRI", "SIN"};
+enum { AX_INTVL, AX_WAVE2, AX_XMOD, AX_SUB, AX_RING, AX_FOLD, AX_DRIFT, AX_FTYPE };
+static inline int analog_x_on(const int16_t *p)
+{
+    return (p[P_X0] | p[P_X1] | p[P_X2] | p[P_X3] | p[P_X4] | p[P_X5] | p[P_X6] | p[P_X7]) != 0;
+}
+/* after the oscillators: b[] (the signal before the filter, halved) through the filter of TYPE ft, its soft knee,
+ * the amplitude; LP and the 2-word TYPEs on s[0..1] (LP as analog_osc's), LP24 and LADDR on s[4..7] */
+static void analog_tail(track_t *t, voice_t *v, int32_t *b, int32_t *out, uint32_t n, const vmod_t *m, int32_t cut)
+{
+    uint32_t ft = (uint32_t)clamp(t->p[P_X0 + AX_FTYPE], 0, VFT_N - 1);
+    ex_filter_out(b, out, n, m, ft, cut, t->p[P_E5], ft == VFT_LP24 || ft == VFT_LADDER ? &v->s[4] : &v->s[0], 16000, 1);
+}
 /* WAVE SYNC / SUB: OSC 1 a saw, OSC 2 the synced saw / the sub square; then noise, drive and the filter as
  * analog_render. Its own function: analog_render's loop stays what it was */
 static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, int32_t *out, uint32_t n,
@@ -55,6 +80,12 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1], inc1 = m->inc, inc2;
     int32_t ic1 = v->s[0], ic2 = v->s[1], nst = v->s[2];
     int32_t jl = v->s[3];                             /* SYNC: 1 + the step of a restart a sample ago (16 bits), 0 none */
+    int32_t xo = analog_x_on(p), rg = p[P_X0 + AX_RING] * 258, fd = p[P_X0 + AX_FOLD], dr = p[P_X0 + AX_DRIFT];
+    int32_t bf[CTL];                                  /* ((Coracle 1.2) EDIT 3, 4 set: the signal for analog_tail */
+    if (n > CTL)
+        n = CTL;
+    if (dr)                                           /* ((Coracle 1.2) DRIFT: OSC 1 off a little; OSC 2 follows */
+        inc1 = cents_inc(m->pitch16, ex_drift(v, dr, 0), m->fine);
     if (sub) {                                        /* an octave below OSC 1, DTN as OSC 2 always had it */
         inc2 = (det ? cents_inc(m->pitch16, det, 0) : inc1) >> 1;
     } else {                                          /* DTN and the shape above OSC 1, 3/16 semitone a step */
@@ -86,19 +117,84 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
             ph1 = f * (inc2 >> 16);
         }
         s = mulq15(a, m1) + mulq15(b, m2);
+        if (rg)                                       /* ((Coracle 1.2) RING */
+            s += mulq15(((a * b) >> 15) - s, rg);
         if (nz)
             s += mulq15((int32_t)(noise32(&nst) >> 17) - 16384, nz);
         if (drv)
             s = softclip(((s >> 2) * (drive >> 2)) >> 11);
+        if (xo) {                                     /* ((Coracle 1.2) the rest in analog_tail */
+            bf[i] = (fd ? ex_fold(s, fd) : s) >> 1;
+            continue;
+        }
         s = soft_knee(tsvf_lp(&flt, s >> 1, &ic1, &ic2), 16000) << 1;
         out[i] += voice_amp2(s, m, i);
     }
     v->ph[0] = ph0;
     v->ph[1] = ph1;
-    v->s[0] = ic1;
-    v->s[1] = ic2;
     v->s[2] = nst;
     v->s[3] = jl;
+    if (xo) {
+        analog_tail(t, v, bf, out, n, m, cut);
+        return;
+    }
+    v->s[0] = ic1;
+    v->s[1] = ic2;
+}
+
+/* ((Coracle 1.2) WAVE 0..4 with EDIT 3, 4 set: analog_osc's oscillators, OSC 2 its own interval and wave, XMOD,
+ * SUBOSC, RING, FOLD, DRIFT; the filter of FTYPE (analog_tail) */
+static inline int32_t analog_wave(uint32_t w, uint32_t ph, uint32_t inc, uint32_t pw)
+{
+    switch (w) {
+    case 1: return osc_pulse(ph, inc, 0x80000000u);
+    case 2: return osc_tri(ph);
+    case 3: return osc_sine(ph);
+    case 4: return osc_pulse(ph, inc, pw);
+    default: return osc_saw(ph, inc);
+    }
+}
+static __attribute__((noinline)) void analog_render_c(track_t *t, voice_t *v, int32_t *out, uint32_t n,
+                                                      const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    uint32_t w1 = (uint32_t)p[P_E0], w2 = p[P_X0 + AX_WAVE2] ? (uint32_t)p[P_X0 + AX_WAVE2] - 1u : w1, i;
+    int32_t det = p[P_E1], mix = p[P_E2], noise = p[P_E3], dr = p[P_X0 + AX_DRIFT];
+    int32_t cut = (p[P_E4] << 8) + m->cutoff + (p[P_E7] * (v->pitch16 - 60 * 16) >> 4);
+    int32_t drive = 32768 + p[P_E6] * 512, drv = p[P_E6];
+    int32_t m2 = mix * 258, m1 = 32767 - m2, nz = noise * 200;
+    int32_t xm = p[P_X0 + AX_XMOD], sl = p[P_X0 + AX_SUB] * 200, rg = p[P_X0 + AX_RING] * 258, fd = p[P_X0 + AX_FOLD];
+    int32_t iv = clamp(p[P_X0 + AX_INTVL], -24, 24);
+    uint32_t pw = 0x80000000u + (uint32_t)((m->shape - (64 << 8)) << 15);
+    uint32_t inc1 = dr ? cents_inc(m->pitch16, ex_drift(v, dr, 0), m->fine) : m->inc;
+    uint32_t inc2 = det || dr || iv ? cents_inc(m->pitch16 + iv * 16, det + ex_drift(v, dr, 1), m->fine) : inc1;
+    uint32_t ph0 = v->ph[0], ph1 = v->ph[1], ph2 = v->ph[2], inc3 = inc1 >> 1;
+    int32_t nst = v->s[2], bf[CTL];
+    if (n > CTL)
+        n = CTL;
+    for (i = 0; i < n; i++) {
+        int32_t b = analog_wave(w2, ph1, inc2, pw), a, s;
+        a = analog_wave(w1, xm ? ph0 + ((uint32_t)(b * xm) << 9) : ph0, inc1, pw);   /* (XMOD: up to half a cycle) */
+        ph0 += inc1;
+        ph1 += inc2;
+        s = mulq15(a, m1) + mulq15(b, m2);
+        if (rg)
+            s += mulq15(((a * b) >> 15) - s, rg);
+        if (sl) {
+            s += mulq15(osc_pulse(ph2, inc3, 0x80000000u), sl);
+            ph2 += inc3;
+        }
+        if (nz)
+            s += mulq15((int32_t)(noise32(&nst) >> 17) - 16384, nz);
+        if (drv)
+            s = softclip(((s >> 2) * (drive >> 2)) >> 11);
+        bf[i] = (fd ? ex_fold(s, fd) : s) >> 1;
+    }
+    v->ph[0] = ph0;
+    v->ph[1] = ph1;
+    v->ph[2] = ph2;
+    v->s[2] = nst;
+    analog_tail(t, v, bf, out, n, m, cut);
 }
 
 /* WAVE 0..4: the loop as it always was */
@@ -172,6 +268,8 @@ static void analog_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
 {
     if (t->p[P_E0] >= AW_SYNC)
         analog_render_x(t, v, out, n, m);
+    else if (analog_x_on(t->p))                       /* ((Coracle 1.2) EDIT 3, 4 */
+        analog_render_c(t, v, out, n, m);
     else
         analog_osc(t, v, out, n, m);
 }
@@ -221,11 +319,22 @@ static const engine_t ENG_ANALOG = {
         {"DRIVE", 0, 0, 127, 0, F_PCT, 0},
         {"KEYTRK", 0, 0, 127, 64, F_PCT, 0},
     },
+    .page_title2 = {"OSC 2", "COLOR"},
+    .edit2 = {                   /* ((Coracle 1.2) analog_render_c) */
+        {"INTVL", 0, -24, 24, 0, F_INT, U_ST},
+        {"WAVE 2", N_ANALOG_W2, 0, 4, 0, F_ENUM, 0},
+        {"XMOD", 0, 0, 127, 0, F_PCT, 0},
+        {"SUBOSC", 0, 0, 127, 0, F_PCT, 0},
+        {"RING", 0, 0, 127, 0, F_PCT, 0},
+        {"FOLD", 0, 0, 127, 0, F_PCT, 0},
+        {"DRIFT", 0, 0, 127, 0, F_PCT, 0},
+        {"FTYPE", N_VFTYPE, 0, 6, 0, F_ENUM, 0},
+    },
     .presets = ANALOG_PRESETS,
     .npresets = NELEM(ANALOG_PRESETS),
     .note_on = analog_note_on,
     .render = analog_render,
     .desc = analog_desc,
     .knob = {P_E4, P_E5, P_ATK, P_REL},
-    .keep = 0x03,                /* the filter */
+    .keep = 0xF3,                /* the filter ((Coracle 1.2) FTYPE LP24, LADDR's too) */
 };

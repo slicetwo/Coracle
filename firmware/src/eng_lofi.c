@@ -47,6 +47,16 @@ static const char *const N_DCY[] = {"CONST", "D0", "D1", "D2", "D3", "D4", "D5",
 static const param_desc_t LOFI_WAVNUM = {"WAV#", N_WRAM, 0, 127, 64, F_INT, 0};   /* = edit[2] but the names */
 static const param_desc_t LOFI_DCY = {"DCY", N_DCY, 0, 127, 0, F_INT, 0};        /* = edit[3] but the names */
 
+static uint32_t pow2_q16(int32_t d16);               /* (eng_sample.c) */
+/* ((Coracle 1.2) EDIT 3 "CHIP 2" (P_X0..P_X3, each 0 by default: as always; once a block, no state):
+ *   SWPDIR   SWEEP bends DOWN as always, or UP
+ *   ARPRATE  ARP's speed from its ~50 Hz (-64: a quarter, 63: about seven times)
+ *   ARP2     more arpeggios in place of ARP's (SET: ARP's): 5TH, SUS4, MAJ7, MIN7, DIM
+ *   VIBRATE  VIBRATO's speed (-64: a quarter, 63: four times) */
+static const char *const N_LOFI_SWP[] = {"DOWN", "UP"};
+static const char *const N_LOFI_ARP2[] = {"SET", "5TH", "SUS4", "MAJ7", "MIN7", "DIM"};
+enum { LX_SWPDIR, LX_ARPRATE, LX_ARP2, LX_VIBRATE };
+
 static const param_desc_t *lofi_desc(const track_t *t, uint32_t k)
 {
     if (k == 2u && t->p[P_E1] == RW_WRAM)
@@ -142,11 +152,22 @@ static void lofi_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     if (v->s[3] < 4096)                                 /* past 2047 + an arp step the pitch is 0 anyway */
         v->s[3] += p[P_E4] / 8;
     v->s[5]++;
+    if (p[P_X0] | p[P_X1] | p[P_X2] | p[P_X3]) {       /* ((Coracle 1.2) EDIT 3 */
+        static const int8_t ARP2[5][3] = {{0, 7, 12}, {0, 5, 7}, {0, 4, 11}, {0, 3, 10}, {0, 3, 6}};
+        int32_t x = p[P_X0 + LX_ARPRATE], per = x > 0 ? 28 - x * 24 / 63 : 28 - x * 84 / 64;
+        uint32_t a2 = (uint32_t)clamp(p[P_X0 + LX_ARP2], 0, 5), st = ((uint32_t)v->s[5] / (uint32_t)per) % 3u;
+        pitch = m->pitch16 + (p[P_X0 + LX_SWPDIR] ? v->s[3] : -v->s[3]) + (a2 ? ARP2[a2 - 1u][st] : ARPS[ar & 3][st]) * 16;
+        inc = pitch_inc(clamp(pitch, 0, 2047));
+        if (p[P_E5])
+            inc += (uint32_t)(((int32_t)(inc >> 12) * (((osc_sine(v->ph[1]) >> 8) * p[P_E5]) >> 4)) >> 4);
+        v->ph[1] += 256u * pow2_q16(p[P_X0 + LX_VIBRATE] * 6);   /* (2^(x / 32) of it) */
+    } else {
     pitch = m->pitch16 - v->s[3] + ARPS[ar & 3][(v->s[5] / 28) % 3] * 16;   /* ~50 Hz, chip-style */
     inc = pitch_inc(clamp(pitch, 0, 2047));
     if (p[P_E5])
         inc += (uint32_t)(((int32_t)(inc >> 12) * (((osc_sine(v->ph[1]) >> 8) * p[P_E5]) >> 4)) >> 4);   /* no overflow */
     v->ph[1] += 0x01000000u;
+    }
     if (lpk > 32767)
         lpk = 32767;
     for (i = 0; i < n; i++) {
@@ -230,6 +251,13 @@ static const engine_t ENG_LOFI = {
         {"VIBRATO", 0, 0, 127, 0, F_PCT, 0},
         {"ARP", N_RARP, 0, 3, 0, F_ENUM, 0},
         {"TONE", 0, 0, 127, 127, F_PCT, 0},
+    },
+    .page_title2 = {"CHIP 2", 0},
+    .edit2 = {                   /* ((Coracle 1.2) lofi_render) */
+        {"SWPDIR", N_LOFI_SWP, 0, 1, 0, F_ENUM, 0},
+        {"ARPRATE", 0, -64, 63, 0, F_BIPCT, 0},
+        {"ARP2", N_LOFI_ARP2, 0, 5, 0, F_ENUM, 0},
+        {"VIBRATE", 0, -64, 63, 0, F_BIPCT, 0},
     },
     .presets = LOFI_PRESETS,
     .npresets = NELEM(LOFI_PRESETS),

@@ -1892,7 +1892,7 @@ static void seq_entry(uint32_t pressed)
         if (!ui.entry_open) {
             ui.entry_open = 1;
             follow_hold();                                /* ((1.3) the roll stays on the step entered) */
-            if (!(t->p[P_VOICE] && !ENGINES[t->engine]->oneshot) && (step_tie(st) || step_ties(st) ||
+            if (!(vmode_of(t->p[P_VOICE]) != V_POLY && !ENGINES[t->engine]->oneshot) && (step_tie(st) || step_ties(st) ||
                 (ui.cursor + 1u < (uint32_t)t->p[P_SLEN] && step_ties(&t->step[ui.cursor + 1u]))))
                 entry_open(t, ui.cursor);                 /* ((2.0, #25) POLY, notes going on here or its own: per note) */
             else {
@@ -1903,7 +1903,7 @@ static void seq_entry(uint32_t pressed)
         ch[0] = (uint8_t)note;                          /* (CHRD OFF, a kit, (2.1) a SOLO black key: the note */
         r = (int32_t)note;                              /* alone; MONO: the root) */
         n = kb_solo(t, k) ? 1u : chord_make(t, note, ch, &r, &mask);
-        if (t->p[P_VOICE] && !ENGINES[t->engine]->oneshot) {   /* (drums: hits stack as a chord) */
+        if (vmode_of(t->p[P_VOICE]) != V_POLY && !ENGINES[t->engine]->oneshot) {   /* (drums: hits stack as a chord) */
             st->note[0] = (uint8_t)clamp(r, 0, 127);      /* (the chord's root: (2.0.3) with the ARP on, ch is the chord) */
             st->n = 1;
             if (!st->hit)

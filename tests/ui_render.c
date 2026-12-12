@@ -819,6 +819,7 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_GEN_MARBLES_COIN, S_GEN_PRINT, S_GEN_TOOLS_LOCK,
        S_LFOX_B, S_LFOX_SHOT, S_LFOX_RANDOM, S_LFOX_MODES, S_LFOX_SYNCS, S_MOD_SLOT6, S_SCL_PAGE2, S_SCL_PAGE3, S_DLY2_TAPE, S_DLY2_MULTI, S_DLY_SENDS, S_PLATE, S_MOD_FX, S_MACRO_A, S_MOD_MAC, S_CURVES, S_ENV_CRV, S_ENV3, S_INS_COMB, S_KLANES, S_SHPAGE, S_TRANSP, S_MARBLES3,   /* (mutable-seq) */
        S_RATCHET, S_RATCHET_RHY,   /* (Coracle 1.1) */
+       S_EDIT3, S_EDIT4, S_EDIT3_WEST, S_EDIT3_NOISE, S_FILTER, S_FILTER2, S_VOICE_CAP, S_MOD_E11,   /* (Coracle 1.2) */
        S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU, S_COUNT };
 static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "message_key", "message_nofile", "presets", "presets_nofav", "user",
     "project", "lanes", "step", "pattern", "chance", "motion", "drum",
@@ -856,7 +857,8 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "project_clear", "confirm_clear_song", "confirm_clear_trks", "insert_filter", "insert_filter_hp", "chord_strum",
     "chord_strum_alt", "menu_sync", "menu_sync_r", "menu_ppqn", "menu_syncinv", "shift_song", "hint_free_take", "gen_off", "gen_euclid", "gen_euclid_play", "gen_grids", "gen_density", "gen_marbles",
     "gen_marbles_coin", "gen_print", "gen_tools_lock", "lfox_b", "lfox_shot", "lfox_random", "lfox_modes", "lfox_syncs",
-    "mod_slot6", "scl_page2", "scl_page3", "dly2_tape", "dly2_multi", "dly_sends", "plate", "mod_fx", "macro_a", "mod_mac", "curves", "env_curve", "env3", "insert_comb", "lanes_kria", "sh_page", "lanes_transp", "gen_marbles3", "ratchet", "ratchet_rhythm", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu"};
+    "mod_slot6", "scl_page2", "scl_page3", "dly2_tape", "dly2_multi", "dly_sends", "plate", "mod_fx", "macro_a", "mod_mac", "curves", "env_curve", "env3", "insert_comb", "lanes_kria", "sh_page", "lanes_transp", "gen_marbles3", "ratchet", "ratchet_rhythm",
+    "edit3_analog", "edit4_analog", "edit3_west", "edit3_noise", "filter", "filter_2", "voice_cap", "mod_e11", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu"};
 
 /* the scenes of the UI design screens: the state the UI-redesign
  * prototype drew them from (its setup(): two pattern tracks, the drum pattern on track 4, a synthetic scope),
@@ -1306,6 +1308,30 @@ static void setup(int s)
         ui.hot_col = s == S_RATCHET ? 0 : 1; ui.hot_t = 30;
         break;
     }
+    case S_EDIT3:                                   /* ((Coracle 1.2) ANALOG's EDIT 3 "OSC 2": a fifth up, SQR, some XMOD */
+        TSEL->p[P_X0] = 7; TSEL->p[P_X1] = 2; TSEL->p[P_X2] = 30; go_title("EDIT 3"); ui.hot_col = 2; ui.hot_t = 30; break;
+    case S_EDIT4:                                   /* .. EDIT 4 "COLOR": RING, FOLD, DRIFT, FTYPE LADDR */
+        TSEL->p[P_X4] = 40; TSEL->p[P_X5] = 60; TSEL->p[P_X6] = 20; TSEL->p[P_X7] = VFT_LADDER; go_title("EDIT 4");
+        ui.hot_col = 3; ui.hot_t = 30; break;
+    case S_EDIT3_WEST: case S_EDIT3_NOISE: {        /* .. WEST's "MOD" (TRI, MFINE -12, FB, FM ENV); NOISE's one page */
+        uint32_t e;
+        for (e = 0; e < NENGINES && !str_eq(ENGINES[e]->name, s == S_EDIT3_WEST ? "WEST" : "NOISE"); e++)
+            ;
+        eng(e);
+        TSEL->p[P_X0] = s == S_EDIT3_WEST ? 1 : 3; TSEL->p[P_X1] = s == S_EDIT3_WEST ? -12 : 50;
+        TSEL->p[P_X2] = 40; TSEL->p[P_X3] = 25;
+        go_title("EDIT 3"); ui.hot_col = 1; ui.hot_t = 30; break;
+    }
+    case S_FILTER: case S_FILTER2:                  /* .. EDIT > FILTER: NOTE, LADDR, CUTOFF 70, RES 90; FILTER 2: ENV 2 */
+        TSEL->p[P_VFMODE] = VFM_NOTE; TSEL->p[P_VFTYPE] = VFT_LADDER; TSEL->p[P_VFCUT] = 70; TSEL->p[P_VFRES] = 90;
+        TSEL->p[P_VFENV] = 40; TSEL->p[P_VFKEY] = 100;
+        go_title(s == S_FILTER ? "FILTER" : "FILTER 2"); ui.hot_col = s == S_FILTER ? 1 : 0; ui.hot_t = 30; break;
+    case S_VOICE_CAP:                               /* .. VOICE: at most 4 notes */
+        TSEL->p[P_VOICE] = V_POLY4; go_title("VOICE"); ui.hot_col = 0; ui.hot_t = 30; break;
+    case S_MOD_E11:                                 /* .. MOD: LFO on E11 (ANALOG's XMOD), ENV 2 on FLT CUT */
+        TSEL->p[P_M1SRC] = MS_LFO; TSEL->p[P_M1DST] = MD_X1 + 2; TSEL->p[P_M1AMT] = 30;
+        TSEL->p[P_M2SRC] = MS_ENV2; TSEL->p[P_M2DST] = MD_VF; TSEL->p[P_M2AMT] = -24;
+        mod_ui_route = MOD_SLOT0; go_title("MOD"); break;
     case S_POOL:                                    /* (Skiff phase 5) SAVE > PATTERNS, the pool view, as the mockup:
                                                      * 23 picked (nothing uses it), CLEAR just turned; its dialog */
     case S_CONFIRM_POOL:

@@ -134,15 +134,16 @@ static int32_t pd_wave(const pd_t *b, uint32_t ph, uint32_t i)
 
 /* the block's bends: b[0] WAVE, b[1] WAVE2 (every other cycle) at the block's DCW; (#41) DCW moved since the last block
  * (v->s[7]; -1 on a fresh note): b[2], b[3] at the last one's, as their .old */
-static __attribute__((noinline)) void pd_bends(pd_t *b, const track_t *t, voice_t *v, const vmod_t *m)
+static __attribute__((noinline)) void pd_bends_o(pd_t *b, const track_t *t, int32_t *last, const vmod_t *m, int32_t off)
 {
     const int16_t *p = t->p;
-    uint32_t w1 = (uint32_t)p[P_E0] & 7u, w2 = (uint32_t)p[P_E1], was = (uint32_t)v->s[7], dcw, k;
-    int32_t depth = (p[P_E2] << 8) + m->cutoff + mulq15(m->envq15, p[P_E3] * 256);
+    uint32_t w1 = (uint32_t)p[P_E0] & 7u, w2 = (uint32_t)p[P_E1], was = (uint32_t)*last, dcw, k;
+    int32_t depth = (p[P_E2] << 8) + m->cutoff + mulq15(m->envq15, p[P_E3] * 256) + off;   /* ((Coracle 1.2) off: DCW
+                                                       * 2's, line 2's own bends) */
     depth = clamp(depth + (m->shape - (64 << 8)), 0, 127 << 8);
     dcw = (uint32_t)depth * 65535u / (127u << 8);
     dcw = (dcw * 56000u) >> 16;                              /* the classic range of the bend */
-    v->s[7] = (int32_t)dcw;
+    *last = (int32_t)dcw;
     for (k = 0; k < 2u; k++) {
         uint32_t w = k && w2 ? w2 - 1u : w1;
         pd_setup(&b[k], w, dcw);
@@ -152,6 +153,26 @@ static __attribute__((noinline)) void pd_bends(pd_t *b, const track_t *t, voice_
         }
     }
 }
+static inline void pd_bends(pd_t *b, const track_t *t, voice_t *v, const vmod_t *m) { pd_bends_o(b, t, &v->s[7], m, 0); }
+
+/* ((Coracle 1.2) EDIT 3 "LINE 2", EDIT 4 "DCW" (P_X0..P_X7, each 0 by default; any set: phase_render_c, else the
+ * loops as they always were, phase_loop's x a constant 0):
+ *   INTVL   line 2 -24..+24 semitones from line 1 (DETUNE's cents on top); line 2 sounds with any of INTVL DCW 2 BAL
+ *   DCW 2   line 2's DCW that much from line 1's (-64..63): two timbres at once
+ *   BAL     line 1 .. line 2 (-64..63, 0 even: MIX as always)
+ *   NOISE   noise on line 1's phase (the CZ's noise modulation): breath, grit
+ *   KEYDCW  DCW follows the key (-64..63 over the keyboard, about C3 the centre): bright highs, or dark
+ *   VELDCW  velocity opens DCW (-64..63)
+ *   DRIFT   each note's lines a little off (engx.c)
+ *   SUBOCT  SUB one octave down as always, or two */
+static const char *const N_PD_SUBOCT[] = {"-1", "-2"};
+enum { PX_INTVL, PX_DCW2, PX_BAL, PX_NOISE, PX_KEYDCW, PX_VELDCW, PX_DRIFT, PX_SUBOCT };
+typedef struct {
+    uint32_t inc2;               /* line 2's step */
+    int32_t on2, bal, nz, nst;   /* line 2 on, BAL, NOISE's depth, its noise state (s[3]) */
+    uint32_t subsh;              /* SUB: 1 an octave down, 2 two */
+    pd_t b2[4];                  /* line 2's bends (DCW 2), as pd_bends'; their last DCW in s[2] */
+} pdx_t;
 
 /* s[4] at FOLD 0: the last block had no fold (phase_render: a FOLD going on or off crossfades a block) */
 #define PD_UNFOLDED (-2147483647 - 1)
@@ -166,6 +187,8 @@ static void phase_note_on(track_t *t, voice_t *v)
     v->s[5] = 0;                                   /* retrigger: .keep) */
     v->s[6] = 163;               /* FOLD's last gain (phase_xfade): FOLD 1's, PD_FOLD_G0, until a folded block */
     v->s[7] = -1;                /* (#41) the last block's DCW (pd_bends): none yet (kept on a retrigger: .keep) */
+    v->s[2] = -1;                /* ((Coracle 1.2) DCW 2's, line 2's (phase_render_c) */
+    v->s[3] = 0;                 /* ((Coracle 1.2) NOISE's state: taken from the note */
 }
 
 /* FOLD's gain (Q8) for a block: 0.64x at FOLD 1 (sin(pi/2 x) then has a small-signal gain of 1: a soft saturation),
@@ -183,11 +206,12 @@ static inline uint32_t pd_fold_gain(uint32_t fold, uint32_t inc)
 /* the loop: fg 0 (a constant: phase_render's loop, the code as it always was), fg > 0 the fold gain (phase_render_f's
  * own copy: the loop without FOLD gains nothing) */
 static inline __attribute__((always_inline)) void phase_loop(track_t *t, voice_t *v, int32_t *out, uint32_t n,
-                                                            const vmod_t *m, uint32_t fg)
+                                                            const vmod_t *m, uint32_t fg, pdx_t *x)
 {
     const int16_t *p = t->p;
     uint32_t i, inc = m->inc, inc2;
-    int32_t det = p[P_E4], line2 = det != 0 || p[P_E5], ring = p[P_E5], sub = p[P_E6] * 200;
+    int32_t det = p[P_E4], line2 = det != 0 || p[P_E5] || (x && x->on2), ring = p[P_E5], sub = p[P_E6] * 200;
+    int32_t nst = x ? x->nst : 0;
     int32_t d16 = det * 16 / 100, rem = det * 16 - d16 * 100;   /* (cents_inc(), written out: the host
                                                                  * compiler makes the loop slower with it) */
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1], ph2 = v->ph[2];
@@ -196,21 +220,26 @@ static inline __attribute__((always_inline)) void phase_loop(track_t *t, voice_t
     pd_t b[4];                                               /* WAVE, WAVE2; (#41) at the last block's DCW */
     inc2 = pitch_inc(clamp(m->pitch16 + d16, 0, 2047));
     inc2 += (uint32_t)((int32_t)(inc2 >> 12) * (rem * 2367 / 16000));
+    if (x)
+        inc2 = x->inc2;
     pd_bends(b, t, v, m);
     for (i = 0; i < n; i++) {
         uint32_t old = ph0;
         int32_t s;
         s = pd_wave(tg0 ? &b[1] : &b[0], ph0 >> 16, i);
         ph0 += inc;
+        if (x && x->nz)                               /* ((Coracle 1.2) NOISE: on line 1's phase */
+            ph0 += (uint32_t)(((int32_t)noise32(&nst) >> 16) * x->nz);
         if (ph0 < old)
             tg0 ^= 1;
         if (line2) {
             uint32_t old2 = ph1;
-            int32_t s2 = pd_wave(tg1 ? &b[1] : &b[0], ph1 >> 16, i);
+            int32_t s2 = pd_wave(x ? (tg1 ? &x->b2[1] : &x->b2[0]) : tg1 ? &b[1] : &b[0], ph1 >> 16, i);
             ph1 += inc2;
             if (ph1 < old2)
                 tg1 ^= 1;
-            s = ring ? mulq15(s, s2) : (s + s2) >> 1;     /* both within +-32767 */
+            s = ring ? mulq15(s, s2) : x ? (s * (64 - x->bal) + s2 * (64 + x->bal)) >> 7 : (s + s2) >> 1;   /* both
+                                                       * within +-32767 ((Coracle 1.2) BAL) */
         }
         if (fg) {   /* sin(pi/2 s gain): full scale x1 is a quarter turn; then a DC blocker (~14 Hz): folding a wave
                      * that sits off centre (PLS, RING, the RESO windows) moves its DC around */
@@ -220,7 +249,7 @@ static inline __attribute__((always_inline)) void phase_loop(track_t *t, voice_t
             s = fhp;
         }
         if (sub) {
-            ph2 += inc >> 1;
+            ph2 += inc >> (x ? x->subsh : 1u);
             s += mulq15(osc_sine(ph2), sub);
         }
         if (fg)     /* (the blocker's step of a full-scale swing, +-65534, and SUB's 25400 on it: s x amp would wrap
@@ -233,6 +262,8 @@ static inline __attribute__((always_inline)) void phase_loop(track_t *t, voice_t
     v->ph[2] = ph2;
     v->s[0] = tg0;
     v->s[1] = tg1;
+    if (x)
+        x->nst = nst;
     if (fg) {
         v->s[4] = fx1;
         v->s[5] = fhp;
@@ -241,7 +272,13 @@ static inline __attribute__((always_inline)) void phase_loop(track_t *t, voice_t
 }
 static __attribute__((noinline)) void phase_render_f(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
-    phase_loop(t, v, out, n, m, pd_fold_gain((uint32_t)t->p[P_E7], m->inc));
+    phase_loop(t, v, out, n, m, pd_fold_gain((uint32_t)t->p[P_E7], m->inc), 0);
+}
+/* ((Coracle 1.2) the loop with EDIT 3, 4's x, folded at fg (0: not)) */
+static __attribute__((noinline)) void phase_loop_x(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m,
+                                                   uint32_t fg, pdx_t *x)
+{
+    phase_loop(t, v, out, n, m, fg, x);
 }
 
 /* FOLD going on or off (a knob, LFO / MOD, automation): FOLD 0 has no DC blocker (the sound as before 1.5.5) and the
@@ -250,15 +287,20 @@ static __attribute__((noinline)) void phase_render_f(track_t *t, voice_t *v, int
  * blocker starts afresh as on a note-on (its state from the last FOLD long gone). Once per switch: not the loop's cost */
 static int32_t pd_xa[CTL], pd_xb[CTL];
 static __attribute__((noinline)) void phase_xfade(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m,
-                                                  uint32_t on)
+                                                  uint32_t on, pdx_t *x)
 {
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1], ph2 = v->ph[2], i;
-    int32_t tg0 = v->s[0], tg1 = v->s[1], dw = v->s[7], k;
+    int32_t tg0 = v->s[0], tg1 = v->s[1], dw = v->s[7], k, nst = x ? x->nst : 0;
     if (n > CTL)
         n = CTL;
     for (i = 0; i < n; i++)
         pd_xa[i] = pd_xb[i] = 0;
-    phase_loop(t, v, pd_xa, n, m, 0);                               /* unfolded; then from the same phases: */
+    if (x)                                                          /* ((Coracle 1.2) EDIT 3, 4 set */
+        phase_loop_x(t, v, pd_xa, n, m, 0, x);
+    else
+        phase_loop(t, v, pd_xa, n, m, 0, 0);                        /* unfolded; then from the same phases: */
+    if (x)
+        x->nst = nst;
     v->ph[0] = ph0;
     v->ph[1] = ph1;
     v->ph[2] = ph2;
@@ -267,9 +309,15 @@ static __attribute__((noinline)) void phase_xfade(track_t *t, voice_t *v, int32_
     v->s[7] = dw;                                                   /* ((#41) and the same last DCW) */
     if (on) {
         v->s[4] = v->s[5] = 0;
-        phase_render_f(t, v, pd_xb, n, m);
+        if (x)
+            phase_loop_x(t, v, pd_xb, n, m, pd_fold_gain((uint32_t)t->p[P_E7], m->inc), x);
+        else
+            phase_render_f(t, v, pd_xb, n, m);
     } else {
-        phase_loop(t, v, pd_xb, n, m, (uint32_t)v->s[6]);          /* (s[6]: set with the last folded block) */
+        if (x)
+            phase_loop_x(t, v, pd_xb, n, m, (uint32_t)v->s[6], x);
+        else
+            phase_loop(t, v, pd_xb, n, m, (uint32_t)v->s[6], 0);   /* (s[6]: set with the last folded block) */
         v->s[4] = PD_UNFOLDED;
     }
     for (i = 0; i < n; i++) {
@@ -278,17 +326,54 @@ static __attribute__((noinline)) void phase_xfade(track_t *t, voice_t *v, int32_
     }
 }
 
-static void phase_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+/* ((Coracle 1.2) EDIT 3, 4 set: line 2's step and bends, the DCW of KEYDCW VELDCW (on a copy of m's cutoff, which
+ * pd_bends adds as the filter routings' share), DRIFT on both lines */
+static __attribute__((noinline)) void phase_render_c(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
+    const int16_t *p = t->p;
+    pdx_t x;
+    vmod_t mc = *m;
+    int32_t dr = p[P_X0 + PX_DRIFT], iv = clamp(p[P_X0 + PX_INTVL], -24, 24), d2 = p[P_X0 + PX_DCW2];
+    mc.cutoff += (p[P_X0 + PX_KEYDCW] * (v->pitch16 - 48 * 16)) >> 4;       /* (KEYDCW 63: +63 at 4 octaves up) */
+    mc.cutoff += (p[P_X0 + PX_VELDCW] * ((int32_t)v->vel - 64)) << 2;       /* (63: about +-63 at the velocity's ends) */
+    if (dr)
+        mc.inc = cents_inc(m->pitch16, ex_drift(v, dr, 0), m->fine);
+    x.on2 = iv || d2 || p[P_X0 + PX_BAL];
+    x.inc2 = cents_inc(m->pitch16 + iv * 16, p[P_E4] + ex_drift(v, dr, 1), m->fine);
+    x.bal = clamp(p[P_X0 + PX_BAL], -64, 64);
+    x.nz = p[P_X0 + PX_NOISE] * 6;                   /* (127: noise up to ~1/180 of a cycle a sample) */
+    x.nst = v->s[3] ? v->s[3] : 0x13579BD + (int32_t)v->age;
+    x.subsh = p[P_X0 + PX_SUBOCT] ? 2u : 1u;
+    pd_bends_o(x.b2, t, &v->s[2], &mc, d2 << 8);
     if (t->p[P_E7] > 0) {
         if (v->s[4] == PD_UNFOLDED)
-            phase_xfade(t, v, out, n, m, 1);
+            phase_xfade(t, v, out, n, &mc, 1, &x);
+        else
+            phase_loop_x(t, v, out, n, &mc, pd_fold_gain((uint32_t)t->p[P_E7], mc.inc), &x);
+    } else if (v->s[4] != PD_UNFOLDED) {
+        phase_xfade(t, v, out, n, &mc, 0, &x);
+    } else {
+        phase_loop_x(t, v, out, n, &mc, 0, &x);
+    }
+    v->s[3] = x.nst;
+}
+
+static void phase_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    if (p[P_X0] | p[P_X1] | p[P_X2] | p[P_X3] | p[P_X4] | p[P_X5] | p[P_X6] | p[P_X7]) {   /* ((Coracle 1.2) EDIT 3, 4 */
+        phase_render_c(t, v, out, n, m);
+        return;
+    }
+    if (t->p[P_E7] > 0) {
+        if (v->s[4] == PD_UNFOLDED)
+            phase_xfade(t, v, out, n, m, 1, 0);
         else
             phase_render_f(t, v, out, n, m);
     } else if (v->s[4] != PD_UNFOLDED) {
-        phase_xfade(t, v, out, n, m, 0);
+        phase_xfade(t, v, out, n, m, 0, 0);
     } else {
-        phase_loop(t, v, out, n, m, 0);
+        phase_loop(t, v, out, n, m, 0, 0);
     }
 }
 
@@ -320,10 +405,21 @@ static const engine_t ENG_PHASE = {
         {"SUB", 0, 0, 127, 0, F_PCT, 0},
         {"FOLD", 0, 0, 127, 0, F_PCT, 0},       /* 1.5.5 (#104): 0 = off, the sound as before */
     },
+    .page_title2 = {"LINE 2", "DCW"},
+    .edit2 = {                   /* ((Coracle 1.2) phase_render_c) */
+        {"INTVL", 0, -24, 24, 0, F_INT, U_ST},
+        {"DCW 2", 0, -64, 63, 0, F_BIPCT, 0},
+        {"BAL", 0, -64, 63, 0, F_BIPCT, 0},
+        {"NOISE", 0, 0, 127, 0, F_PCT, 0},
+        {"KEYDCW", 0, -64, 63, 0, F_BIPCT, 0},
+        {"VELDCW", 0, -64, 63, 0, F_BIPCT, 0},
+        {"DRIFT", 0, 0, 127, 0, F_PCT, 0},
+        {"SUBOCT", N_PD_SUBOCT, 0, 1, 0, F_ENUM, 0},
+    },
     .presets = PHASE_PRESETS,
     .npresets = NELEM(PHASE_PRESETS),
     .note_on = phase_note_on,
     .render = phase_render,
-    .keep = 0xB0,                /* FOLD's DC blocker (1.5.5), (#41) the last DCW: a retrigger does not restart them */
+    .keep = 0xBC,                /* ((Coracle 1.2) DCW 2's last, NOISE's state; ) FOLD's DC blocker (1.5.5), (#41) the last DCW: a retrigger does not restart them */
     .knob = {P_E2, P_E3, P_E4, P_REL},
 };

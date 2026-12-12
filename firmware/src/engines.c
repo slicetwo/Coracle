@@ -6,6 +6,8 @@
  * part's area, never in arrays of its own for all the parts */
 static void *eng_part(const track_t *t);
 #include "dsp.c"
+#include "vfilter.c"            /* ((Coracle 1.2) EDIT > FILTER (voice.c), the engines' own TYPE knobs */
+#include "engx.c"               /* ((Coracle 1.2) the EDIT 3, 4 knobs' helpers */
 #include "eng_analog.c"
 #include "eng_phase.c"
 #include "eng_lofi.c"

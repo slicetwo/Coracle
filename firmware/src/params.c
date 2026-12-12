@@ -22,7 +22,10 @@ static const char *const N_QUANT[] = {"OFF", "SNAP", "WHITE", "SEQ", "SEQ+T", "S
 /* chord keys (chord.c): OFF, the diatonic triad / seventh of the track's ROOT and SCALE on the key, fixed shapes */
 static const char *const N_CHRD[] = {"OFF", "DIA3", "DIA7", "MAJ", "MIN", "DOM7", "MAJ7", "MIN7", "SUS4", "POW"};
 static const char *const N_VOIC[] = {"CLOSE", "OPEN", "INV1", "INV2", "+OCT"};   /* VC_CLOSE .. VC_BASS */
-static const char *const N_VOICE[] = {"POLY", "MONO", "LEG", "UNI"};   /* V_POLY .. V_UNISON */
+static const char *const N_VFMODE[] = {"OFF", "NOTE", "TRACK"};   /* ((Coracle 1.2) FILTER's MODE, TYPE: vfilter.c */
+static const char *const N_VOICE[] = {"POLY", "MONO", "LEG", "UNI", "8", "6", "4", "3", "2"};   /* V_POLY .. V_UNISON,
+                                                 * ((Coracle 1.2) V_POLY8 .. V_POLY2: POLY at most that many notes) */
+static const uint8_t VOICE_ORDER[] = {V_POLY, V_POLY8, V_POLY6, V_POLY4, V_POLY3, V_POLY2, V_MONO, V_LEGATO, V_UNISON};
 static const char *const N_GLMODE[] = {"RATE", "TIME"};
 static const char *const N_PRIO[] = {"LAST", "LOW", "HIGH"};
 static const char *const N_ALLOC[] = {"ROT", "REUSE"};
@@ -109,7 +112,9 @@ static const char *const N_MDST[] = {"OFF", "PITCH", "CUT", "SHP", "AMP", "PAN",
                                      "MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4", "MACRO 5", "MACRO 6", "MACRO 7",
                                      "MACRO 8", "GATE",
                                      "ENV1 ATK", "ENV1 DEC", "ENV1 SUS", "ENV1 REL", "ENV2 ATK", "ENV2 DEC", "ENV2 SUS",
-                                     "ENV2 REL", "ENV3 ATK", "ENV3 DEC", "ENV3 SUS", "ENV3 REL"};   /* ((ms15) MD_ENVP) */   /* ((mutable-seq) mod.c MD_MAC; MD_GATE) */   /* ((mutable-seq) the generator's
+                                     "ENV2 REL", "ENV3 ATK", "ENV3 DEC", "ENV3 SUS", "ENV3 REL",
+                                     "E9", "E10", "E11", "E12", "E13", "E14", "E15", "E16",   /* ((Coracle 1.2) EDIT 3, 4) */
+                                     "FLT CUT", "FLT RES", "FLT ENV"};   /* ((Coracle 1.2) the FILTER's) */   /* ((ms15) MD_ENVP) */   /* ((mutable-seq) mod.c MD_MAC; MD_GATE) */   /* ((mutable-seq) the generator's
                                                          * block P_G0..P_G7 at each step (mod.c mod_gen): its names */
 static const char *const N_ENGNAME[] = {"ANALOG", FELUCCA_FM4 ? "DIGITAL" : "-", "PHASE", "LOFI", "SAMPLE", "VOICE", "TRIO", "WHEEL", "GRAIN", "PHYS",
                                              "DRUM", "NOISE", "FM6",
@@ -240,7 +245,17 @@ static const param_desc_t TP[P_COUNT] = {
     [P_TRS3] = PD("4", F_INT, -14, 14, 0), [P_TRS4] = PD("5", F_INT, -14, 14, 0), [P_TRS5] = PD("6", F_INT, -14, 14, 0),
     [P_TRS6] = PD("7", F_INT, -14, 14, 0), [P_TRS7] = PD("8", F_INT, -14, 14, 0),
     [P_XBPOL] = PE("2 POL", N_LPOL, 0), [P_XCPOL] = PE("3 POL", N_LPOL, 0), [P_XDPOL] = PE("4 POL", N_LPOL, 0),   /* ((ms14)) */          /* .. BI: around the value, as before */
-    [P_SPRD] = PD("SPREAD", F_PCT, 0, 127, 0),     /* (1.3) 0: every voice on PAN, as before */
+    [P_SPRD] = PD("SPREAD", F_PCT, 0, 127, 0),
+    [P_VFMODE] = PE("MODE", N_VFMODE, 0),           /* ((Coracle 1.2) EDIT > FILTER, vfilter.c) */
+    [P_VFTYPE] = PE("TYPE", N_VFTYPE, 0),
+    [P_VFCUT] = PD("CUTOFF", F_CUTOFF, 0, 127, 100),
+    [P_VFRES] = PD("RES", F_PCT, 0, 127, 0),
+    [P_VFENV] = PD("ENV AMT", F_BIPCT, -64, 63, 0),
+    [P_VFKEY] = PD("KEYTRK", F_PCT, 0, 127, 64),
+    [P_X0] = PD("-", F_INT, 0, 127, 0), [P_X1] = PD("-", F_INT, 0, 127, 0), [P_X2] = PD("-", F_INT, 0, 127, 0),
+    [P_X3] = PD("-", F_INT, 0, 127, 0), [P_X4] = PD("-", F_INT, 0, 127, 0), [P_X5] = PD("-", F_INT, 0, 127, 0),
+    [P_X6] = PD("-", F_INT, 0, 127, 0), [P_X7] = PD("-", F_INT, 0, 127, 0),   /* ((Coracle 1.2) EDIT 3, 4: the engine's
+                                                     * (track_desc); none: these */     /* (1.3) 0: every voice on PAN, as before */
     [P_ITYPE] = PE("TYPE", N_ITYPE, 0),            /* (1.3) the INSERT: OFF as before */
     [P_IA] = PD("A", F_PCT, 0, 127, 64),
     [P_IB] = PD("B", F_PCT, 0, 127, 96),
@@ -423,6 +438,10 @@ static const param_desc_t *track_desc(const track_t *t, uint32_t id)
         const param_desc_t *d = e->desc ? e->desc(t, id - P_E0) : 0;   /* a mode-dependent label / names */
         return d ? d : &e->edit[id - P_E0];
     }
+    if (id >= P_X0 && id <= P_X7) {                   /* ((Coracle 1.2) EDIT 3, EDIT 4: the engine's eight more */
+        const engine_t *e = ENGINES[eng_idx(t->eng_req)];
+        return e->edit2[id - P_X0].label ? &e->edit2[id - P_X0] : &TP[id];
+    }
     return &TP[id];
 }
 
@@ -442,6 +461,8 @@ static const param_desc_t *param_desc_of(uint32_t e, uint32_t id)
     if (e == ENGI_DIGITAL && P_RECLAIMED(id))
         return id == P_ED_FX ? &EDFX_OLD : &FMOP_OLD[(id - P_FM1_ATK) % 5u];
 #endif
+    if (id >= P_X0 && id <= P_X7 && ENGINES[e]->edit2[id - P_X0].label)   /* ((Coracle 1.2) EDIT 3, 4) */
+        return &ENGINES[e]->edit2[id - P_X0];
     return id >= P_E0 ? &ENGINES[e]->edit[id - P_E0] : &TP[id];
 }
 
@@ -509,7 +530,8 @@ static const uint8_t DTIME_ORDER[13] = {9, 8, 7, 6, 12, 0, 10, 1, 11, 4, 2, 5, 3
                                                                                       * 1/8 1/16D 8T 1/16 16T 1/32 */
 static const uint8_t *enum_order(const param_desc_t *d)
 {
-    return d->names == N_DIV ? DIV_ORDER : d->names == N_SLDIV ? SLDIV_ORDER : d->names == N_DTIME ? DTIME_ORDER : 0;
+    return d->names == N_DIV ? DIV_ORDER : d->names == N_SLDIV ? SLDIV_ORDER : d->names == N_DTIME ? DTIME_ORDER :
+           d->names == N_VOICE ? VOICE_ORDER : 0;   /* ((Coracle 1.2) POLY 8 6 4 3 2 MONO LEG UNI) */
 }
 static int32_t enum_rank(const param_desc_t *d, int32_t v)   /* v's place in the shown order (+ min): the gauges */
 {
@@ -771,6 +793,8 @@ static const page_t PAGES[] = {
     {"FOLLOW", FAM_SCL, SC_TRACK, GR_FOLLOW, {P_FOLLOW, P_FMODE, P_FNOTE, 0xFF}},   /* (2.1) again: the chord follow */
     {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E0, P_E1, P_E2, P_E3}},
     {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E4, P_E5, P_E6, P_E7}},
+    {"EDIT 3", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X0, P_X1, P_X2, P_X3}},   /* ((Coracle 1.2) the engine's eight more: */
+    {"EDIT 4", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X4, P_X5, P_X6, P_X7}},   /* engine_t.edit2 (none: not shown) */
     {"OPERATOR", FAM_EDIT, SC_TRACK, GR_FMOP, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (FM6 LAB) FM6 only: an operator's values */
     {"ALL OPS", FAM_EDIT, SC_TRACK, GR_FMALL, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (FM6 LAB) FM6 only: the voice's (ui_fm6.c) */
     {"LANES", FAM_EDIT, SC_TRACK, GR_LANES, {0xFF, 0xFF, 0xFF, 0xFF}},   /* DRUM only: LANE, its LEVEL TUNE DECAY
@@ -790,6 +814,8 @@ static const page_t PAGES[] = {
     {"OP4 ENV", FAM_EDIT, SC_TRACK, GR_ADSR, {P_FM4_ATK, P_FM4_DEC, P_FM4_SUS, P_FM4_REL}},
     {"OP LEVEL", FAM_EDIT, SC_TRACK, GR_NONE, {P_FM1_LEVEL, P_FM2_LEVEL, P_FM3_LEVEL, P_FM4_LEVEL}},
 #endif
+    {"FILTER", FAM_EDIT, SC_TRACK, GR_NONE, {P_VFMODE, P_VFTYPE, P_VFCUT, P_VFRES}},   /* ((Coracle 1.2) after any engine, its own */
+    {"FILTER 2", FAM_EDIT, SC_TRACK, GR_NONE, {P_VFENV, P_VFKEY, P_EG2_ATK, P_EG2_DEC}},   /* pages before it: vfilter.c; ENV AMT: ENV 2 */
     {"VOICE", FAM_EDIT, SC_TRACK, GR_VOICE, {P_VOICE, P_GLIDE, P_GLMODE, P_PRIO}},
     {"VOICE 2", FAM_EDIT, SC_TRACK, GR_VOICE2, {P_ALLOC, P_DETUNE, P_SPRD, 0xFF}},   /* ((U3, R4) PAN MUTE: MIXER's;
                                                                                      * (1.3) SPREAD) */

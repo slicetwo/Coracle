@@ -64,10 +64,14 @@
 #define UP_VER_SID 6u                            /* ((2.0) by stored id, no pattern: see the top) */
 #define UP_SIDS (UP_PMAX * 2u + 32u)             /* (.. its room: the parameters' and the pattern's bytes) */
 #define UP_VER_MAP7 7u                           /* ((mutable-seq) the sound's ids alone, a bitmap: see the top) */
-#define UP_VER_MAP 8u                            /* ((ms14) the same, its bitmap a byte longer (LFO 2..4's POLARITY past
-                                                  * 192 ids): what is written now; a version 7 one still reads */
-#define UP_MAPB 25u                              /* (its bitmap's bytes: 200 stored ids; version 7's 24) */
-#define UP_MB(r) ((r)->ver >= UP_VER_MAP ? UP_MAPB : 24u)
+#define UP_VER_MAP8 8u                           /* ((ms14) the same, its bitmap a byte longer (LFO 2..4's POLARITY past
+                                                  * 192 ids): 25 bytes, 200 ids; a version 7 one still reads */
+#define UP_VER_MAP 9u                            /* ((Coracle 1.2) the same, its bitmap 30 bytes (240 ids: the FILTER's,
+                                                  * EDIT 3, 4's past 219): what is written now; 7 and 8 still read. Without
+                                                  * the DRUM engine its lanes' TUNE and DECAY are not stored (up_skip): the
+                                                  * room for the new 14 */
+#define UP_MAPB 30u                              /* (its bitmap's bytes; version 8's 25, 7's 24) */
+#define UP_MB(r) ((r)->ver >= UP_VER_MAP ? UP_MAPB : (r)->ver >= UP_VER_MAP8 ? 25u : 24u)
 #define UP_BANK_MAGIC 0x31425055u                /* "UPB1" */
 typedef struct {
     uint8_t used, ver, engine, np;               /* UP_USED, UP_VER, engine, P_COUNT when stored ((2.0) v6: the ids) */
@@ -87,8 +91,7 @@ typedef struct {
     up_rec_t r[UP_PER_BANK];
 } up_bank_t;
 _Static_assert(sizeof(up_rec_t) == 192, "user preset record layout");
-_Static_assert(P_LNNOTE + 8u <= UP_MAPB * 8u, "user preset record v7: the sound's SIDs in the bitmap ((ms17) LANES' and\n"
-               " after: the track's, sound_kept, never in it)");
+_Static_assert(SID_COUNT <= UP_MAPB * 8u, "user preset record v9: every SID in the bitmap");
 /* (Skiff) packed[132..143] held the pattern's NUDGE (see the top); (phase 5) a user preset holds no pattern and nothing
  * reads one, so (1.3) the parameters may pass 132 into it: firmware before maps them by count, as any np. (2.1) Past
  * UP_PMAX * 2 (P_COUNT 146) only version 6 holds them all: SAVE and UP_PUT write nothing else */
@@ -133,19 +136,32 @@ static void up_set_value(up_rec_t *r, uint32_t k, int16_t v)
 }
 /* (mutable-seq) r as a version 7 record of the sound v (today's P_* order, each value inside its range): the sound's ids
  * alone (core.h sound_kept), no pattern */
+#ifdef UP_HOST                                  /* (upreset_test: no engines; every one but DRUM with EDIT 3, 4) */
+#define UP_ENG_X(e) ((e) < NENGINES && (e) != ENGI_DRUM)
+#else
+#define UP_ENG_X(e) ((e) < NENGINES && ENGINES[e]->edit2[0].label)
+#endif
+/* ((Coracle 1.2) a value a record of engine e's sound leaves out: the track's (sound_kept); the lanes' TUNE DECAY but
+ * DRUM's (no other engine reads them, no other page shows them); EDIT 3, 4's of an engine without them. So every sound
+ * fits (DRUM's 146 values, the others' at most 138): up_nsound */
+static int up_skip(uint32_t id, uint32_t e)
+{
+    return sound_kept(id) || (id >= P_LTUNE0 && id <= P_LDECAY7 && !(SKIFF_DRUM && e == ENGI_DRUM)) ||
+           (id >= P_X0 && id <= P_X7 && !UP_ENG_X(e));
+}
 static void up_set_sound(up_rec_t *r, const int16_t *v)
 {
     uint32_t s, n = 0;
     r->ver = UP_VER_MAP;
     memset(r->sid, 0, sizeof r->sid);
     for (s = 0; s < SID_COUNT; s++)
-        if (!sound_kept(sid_p(s))) {
+        if (!up_skip(sid_p(s), r->engine)) {
             r->sid[s >> 3] |= (uint8_t)(1u << (s & 7u));
             r->sid[UP_MAPB + n++] = (uint8_t)(v[sid_p(s)] + 64);
         }
     r->np = (uint8_t)n;
 }
-_Static_assert(UP_MAPB * 8u >= P_LNNOTE + 8u, "v7: the bitmap (the sound's SIDs)");
+
 static int16_t up_param(const up_rec_t *r, uint32_t id)   /* (the stored value of parameter id; -999: none there) */
 {
     uint32_t s = p_sid(id), i, n = 0;
@@ -157,11 +173,11 @@ static int16_t up_param(const up_rec_t *r, uint32_t id)   /* (the stored value o
         n += (r->sid[i >> 3] >> (i & 7u)) & 1u;
     return (int16_t)((int32_t)r->sid[UP_MB(r) + n] - 64);
 }
-static uint32_t up_nsound(void)                  /* (the values a version 7 record holds today) */
+static uint32_t up_nsound(uint32_t e)            /* (the values a record of engine e's sound holds today) */
 {
     uint32_t s, n = 0;
     for (s = 0; s < SID_COUNT; s++)
-        n += !sound_kept(sid_p(s));
+        n += !up_skip(sid_p(s), e);
     return n;
 }
 #if FELUCCA_LEGACY

@@ -198,3 +198,49 @@ ANIM	animation
 LEDS	lights
 EQ	E Q
 KNOB ACCEL	knob acceleration
+# --- (Coracle 1.2) EDIT 3, EDIT 4, the FILTER
+INTVL	interval
+XMOD	cross mod
+SUBOSC	sub oscillator
+SUBWAV	sub wave
+SUBOCT	sub octave
+WSHIFT	wave shift
+FTYPE	filter type
+FMODE	filter mode
+FSHAPE	fold shape
+FDRIVE	filter drive
+MWAVE	mod wave
+MFINE	mod fine
+FM ENV	F M envelope
+GRES	gate resonance
+KEYDCW	key D C W
+VELDCW	velocity D C W
+LVL3	level 3
+W#	wave #
+LADDR	ladder
+MS20	M S 20
+LP24	low-pass 24
+FMTRK	formant tracking
+F4	formant 4
+PDECAY	percussion decay
+RSPEED	rotor speed
+RDEPTH	rotor depth
+SWPDIR	sweep direction
+ARPRATE	arp rate
+ARP2	arp 2
+VIBRATE	vibrato rate
+PRAND	pitch random
+PQUANT	pitch quantize
+KEYDMP	key damping
+VELBRT	velocity brightness
+BRTENV	brightness envelope
+VELCUT	velocity cutoff
+FLT CUT	filter cutoff
+FLT RES	filter resonance
+FLT ENV	filter envelope
+E#	edit #
+5TH	fifth
+DIM	diminished
+SEMI	semitone
+NOI	noise
+DRIFT	drift

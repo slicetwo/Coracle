@@ -479,11 +479,14 @@ static void graph_global(uint16_t c)
 static void graph_voice(const track_t *t, uint16_t c)
 {
     static const char *const SAYS[] = {"POLY: A VOICE A NOTE", "MONO: ONE VOICE, NEW ATTACK",
-                                       "LEG: ONE VOICE, NO NEW ATTACK", "UNI: 8 VOICES, ONE NOTE"};   /* ((2.5) of 16) */
+                                       "LEG: ONE VOICE, NO NEW ATTACK", "UNI: 8 VOICES, ONE NOTE",
+                                       "POLY: AT MOST 8 NOTES", "POLY: AT MOST 6 NOTES", "POLY: AT MOST 4 NOTES",
+                                       "POLY: AT MOST 3 NOTES", "POLY: AT MOST 2 NOTES"};   /* ((2.5) of 16; (Coracle 1.2)
+                                                                                         * the caps) */
     int32_t g = t->p[P_GLIDE], w = g ? 6 + g * 90 / 127 : 0;
     char b[16];
     const char *unit;
-    pg_text(12, 16, SAYS[t->p[P_VOICE] & 3], T_MID);
+    pg_text(12, 16, SAYS[t->p[P_VOICE] >= 0 && t->p[P_VOICE] < V_N ? t->p[P_VOICE] : 0], T_MID);
     if (UX_CRYPT) {                                  /* (Skiff C4) CRYPT: the two notes and the glide as ASCII art, the
                                                       * glide's time a sword as long as it */
         uint8_t L[37];

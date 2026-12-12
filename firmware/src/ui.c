@@ -659,6 +659,13 @@ static uint32_t smx_zone(uint32_t *k)
 }
 static int smx_page_on(void) { return !ui.home && cur_page()->graph == GR_SMIX; }   /* (slice_store.c: saved once left) */
 
+/* ((Coracle 1.2)) an EDIT page's title, the engine's: EDIT 1, 2 its page_title, EDIT 3, 4 its page_title2 */
+static const char *eng_page_title(const engine_t *e, uint32_t id0)
+{
+    if (id0 >= P_X0 && id0 <= P_X7)
+        return e->page_title2[id0 != P_X0] ? e->page_title2[id0 != P_X0] : id0 == P_X0 ? "EDIT 3" : "EDIT 4";
+    return e->page_title[id0 != P_E0];
+}
 static int page_visible(uint32_t i)
 {
     const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
@@ -676,6 +683,8 @@ static int page_visible(uint32_t i)
         return dly_desc((uint32_t)song.g[G_DMODE], 0) != 0;
     if (id == G_RPRE && PAGES[i].scope == SC_GLOBAL)    /* ((mutable-seq) PLATE: the reverb's TYPE) */
         return song.g[G_RTYPE] == RT_PLATE;
+    if (PAGES[i].scope == SC_ENGINE && id >= P_X0 && id <= P_X7)   /* ((Coracle 1.2) EDIT 3, 4: an engine with them */
+        return e->edit2[id - P_X0].label != 0;
     if (PAGES[i].graph == GR_LMIX)                      /* ((2.0, #36) a kit's: DRUM, DRUM-X) */
         return drum_engine(TSEL->eng_req % NENGINES);
     if (PAGES[i].graph == GR_SMIX)                     /* ((#21) a SAMPLE track's on a USR set with samples) */
@@ -1407,7 +1416,7 @@ static const char *page_head(void)
         return sh->title();
     if (pg->scope == SC_ENGINE)                         /* ((Skiff U4, L5) EDIT: the engine's own name (OSC, KIT), the
                                                          * footer only where it is (n/m); the footer said it before) */
-        return ENGINES[TSEL->eng_req % NENGINES]->page_title[pg->id[0] != P_E0];
+        return eng_page_title(ENGINES[TSEL->eng_req % NENGINES], pg->id[0]);
     if (!(step_page(pg->graph) || pg->graph == GR_FEEL))
         return pg->title;
     off = step_off(&all, 1);                            /* ((2.0, #44) a chain's steps counted on: NOTES 69) */
@@ -2078,6 +2087,9 @@ static void preset_fill(int16_t *p, const engine_t *e, uint32_t pi)
             p[i] = TP[i].def;
     for (i = 0; i < 8u; i++)
         p[P_E0 + i] = (int16_t)e->presets[pi].e[i];
+    for (i = 0; i < 8u; i++)                          /* ((Coracle 1.2) EDIT 3, 4: the engine's defaults (a preset's
+                                                       * MORE() may set them, below) */
+        p[P_X0 + i] = e->edit2[i].label ? e->edit2[i].def : 0;
     p[P_ATK] = e->presets[pi].env[0];
     p[P_DEC] = e->presets[pi].env[1];
     p[P_SUS] = e->presets[pi].env[2];
@@ -2189,8 +2201,10 @@ static int engine_init(track_t *t, uint32_t ei)
     for (i = 0; i < P_E0; i++)
         if (!param_kept(i))
             t->p[i] = TP[i].def;
-    for (i = 0; i < 8u; i++)                            /* (the engine's own: its defaults, not preset 0's) */
+    for (i = 0; i < 8u; i++) {                          /* (the engine's own: its defaults, not preset 0's) */
         t->p[P_E0 + i] = ENGINES[t->eng_req % NENGINES]->edit[i].def;
+        t->p[P_X0 + i] = ENGINES[t->eng_req % NENGINES]->edit2[i].label ? ENGINES[t->eng_req % NENGINES]->edit2[i].def : 0;
+    }
     for (i = P_CHOR; i <= P_REV; i++)
         t->p[i] = keep[i];
     for (k = 0; k < NMSLOT; k++)

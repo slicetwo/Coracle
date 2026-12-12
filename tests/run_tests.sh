@@ -284,6 +284,16 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "(ms13) no DRUM, no SLICE: a DRUM track loads as DRUM-X, neither engine offered" "$OUT/nodrum_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/ms14_engines_test" tests/ms14_engines_test.c -lm
     run "(ms14) TABLE and WEST: every preset sounds, a pure sine, low aliasing, no clicks across WAVE, the LPG" "$OUT/ms14_engines_test"
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/vfilter_test" tests/vfilter_test.c -lm
+    run "(Coracle 1.2) EDIT > FILTER: OFF bit for bit, every TYPE as named and bounded, NOTE / TRACK, ENV 2, KEYTRK" "$OUT/vfilter_test"
+    ${CC%% *} -O1 -g -w -fsanitize=address,undefined -fno-sanitize=shift -fno-sanitize-recover=all -Ibuild/gen -Ifirmware/src \
+        -o "$OUT/vfilter_test_asan" tests/vfilter_test.c -lm
+    run "(Coracle 1.2) EDIT > FILTER under ASan and UBSan" "$OUT/vfilter_test_asan"
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/edit34_test" tests/edit34_test.c -lm
+    run "(Coracle 1.2) EDIT 3, 4: every engine's knobs at their defaults, each one heard, bounded at its ends and swept" "$OUT/edit34_test"
+    ${CC%% *} -O1 -g -w -fsanitize=address,undefined -fno-sanitize=shift -fno-sanitize-recover=all -Ibuild/gen -Ifirmware/src \
+        -o "$OUT/edit34_test_asan" tests/edit34_test.c -lm
+    run "(Coracle 1.2) EDIT 3, 4 under ASan and UBSan" "$OUT/edit34_test_asan"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/motion_test" tests/motion_test.c -lm
     run "motion, whole-step chance, FUN7 migration, song restore, ARP repeat and the 1.2 ARP modes (the converter's build)" "$OUT/motion_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/fixes13_test" tests/fixes13_test.c -lm

@@ -262,20 +262,42 @@ static void trio_note_on(track_t *t, voice_t *v)
     v->s[3] = 0;                 /* held noise value */
     v->s[4] = 0;                 /* the sample waiting for its step corrections */
     v->s[5] = 0;                 /* cutoff drift */
+    v->s[6] = 0;                 /* ((Coracle 1.2) ARP: the samples since the note */
 }
 
-static void trio_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+/* ((Coracle 1.2) EDIT 3 "VOICES", EDIT 4 "CHIP" (P_X0..P_X7, each 0 by default; any set: trio_render_c, the loop
+ * with x, else trio_core as it always was, x a constant 0):
+ *   W1 W2 W3  each oscillator's wave in place of WAVE's (SET: WAVE's; TRI SAW PLS NOI S&T P&S, OFF); one WAVE left
+ *             silent sounds at the three-oscillator level. A RING set's osc 1 stays the ring
+ *   LVL3      osc 3's level up or down from WAVE's (-64..63: -64 silent, so a RING set's osc 3 can be heard)
+ *   ARP       the chips' arpeggio: the three oscillators together step through the note, PITCH2, PITCH3 in turn
+ *             (0: off, the chord as always; 1 .. 127: 100 .. 8 ms a step)
+ *   BITS      the output's resolution down (0: as always, 127: 3 bits)
+ *   DRIFT     each note's oscillators a little off (engx.c)
+ *   FDRIVE    the filter's input driven into its saturation (0: as always, 127: 3x) */
+static const char *const N_TRIO_W[] = {"SET", "TRI", "SAW", "PLS", "NOI", "S&T", "P&S", "OFF"};
+static const uint8_t TRIO_WX[8] = {0, TW_TRI, TW_SAW, TW_PLS, TW_NOI, TW_ST, TW_PS, TW_OFF};
+enum { RX_W1, RX_W2, RX_W3, RX_LVL3, RX_ARP, RX_BITS, RX_DRIFT, RX_FDRIVE };
+typedef struct {
+    int32_t semi1, semi2, semi3;     /* each oscillator's interval (ARP: the step's, all three) */
+    int32_t d1, d2, d3;              /* DRIFT's cents */
+    uint32_t bsh;                    /* BITS: the low bits dropped */
+    int32_t drv;                     /* FDRIVE: the input's gain, Q6 */
+} trx_t;
+
+static inline __attribute__((always_inline)) void trio_core(track_t *t, voice_t *v, int32_t *out, uint32_t n,
+                                                           const vmod_t *m, const trio_set_t *ws, const trx_t *xx)
 {
+    const trx_t *x = xx;                                /* (the loop's own x: a sample) */
     const int16_t *p = t->p;
-    const trio_set_t *ws = &TRIO_SETS[(uint32_t)p[P_E0] & 15u];
     uint32_t w1 = ws->w[0], w2 = ws->w[1], w3 = ws->w[2], i;
     uint32_t ring = ws->flags & TRIO_RING, sync = ws->flags & TRIO_SYNC;
     int32_t g1 = ws->g[0], g2 = ws->g[1], g3 = ws->g[2];
     uint32_t base = pitch_inc(m->pitch16);
     int32_t fine = (base >> 12) ? (int32_t)(m->inc - base) / (int32_t)(base >> 12) : 0;
-    uint32_t inc1 = m->inc;
-    uint32_t inc2 = trio_inc(m->pitch16, p[P_E1], p[P_E3], fine);
-    uint32_t inc3 = trio_inc(m->pitch16, p[P_E2], -p[P_E3], fine);
+    uint32_t inc1 = x ? trio_inc(m->pitch16, x->semi1, x->d1, fine) : m->inc;
+    uint32_t inc2 = x ? trio_inc(m->pitch16, x->semi2, p[P_E3] + x->d2, fine) : trio_inc(m->pitch16, p[P_E1], p[P_E3], fine);
+    uint32_t inc3 = x ? trio_inc(m->pitch16, x->semi3, -p[P_E3] + x->d3, fine) : trio_inc(m->pitch16, p[P_E2], -p[P_E3], fine);
     int32_t duty = clamp((p[P_E7] << 8) + m->shape - (64 << 8), 768, 32000);   /* Q15 */
     trio_pw_t q;
     uint32_t mode = (uint32_t)p[P_E4] & 3u;
@@ -319,6 +341,8 @@ static void trio_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     for (i = 0; i < n; i++) {
         int32_t x = cur + cr[i], y, v1, v2, v3, a;     /* one sample late: its corrections are complete */
         cur = mix[i];
+        if (xx && xx->drv)                              /* ((Coracle 1.2) FDRIVE */
+            x = (x * xx->drv) >> 6;
         x = soft_knee(x, 16000) >> 1;                   /* the input saturates above 16000 */
         /* SVF (dsp.c tsvf_lp, with the band-pass out); the band-pass state is compressed */
         v3 = x - ic2;
@@ -329,6 +353,8 @@ static void trio_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         a = clamp(ic1, -49152, 49152);                  /* beyond +-49152 a quarter of the excess */
         ic1 = a + ((ic1 - a) >> 2);
         y = soft_knee((x * ma + v1 * mb + v2 * mc) >> 10, 16000);   /* linear up to half scale */
+        if (xx && xx->bsh)                              /* ((Coracle 1.2) BITS */
+            y = (y >> xx->bsh) << xx->bsh;
         out[i] += voice_amp2(y << 1, m, i);
     }
     prev = cur + cr[n];
@@ -341,6 +367,54 @@ static void trio_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     v->s[3] = nz;
     v->s[4] = prev;
     v->s[5] = drift;
+}
+
+static __attribute__((noinline)) void trio_render_c(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    trio_set_t ws = TRIO_SETS[(uint32_t)p[P_E0] & 15u];
+    trx_t x;
+    uint32_t k;
+    int32_t dr = p[P_X0 + RX_DRIFT], arp = p[P_X0 + RX_ARP];
+    for (k = 0; k < 3u; k++) {                         /* W1 W2 W3 */
+        uint32_t o = (uint32_t)clamp(p[P_X0 + RX_W1 + k], 0, 7);
+        if (!o)
+            continue;
+        ws.w[k] = TRIO_WX[o];
+        if (ws.w[k] == TW_OFF)
+            ws.g[k] = 0;
+        else if (!ws.g[k])
+            ws.g[k] = TRIO_G3;
+    }
+    if (p[P_X0 + RX_LVL3])
+        ws.g[2] = (int16_t)clamp(ws.g[2] + p[P_X0 + RX_LVL3] * 375, 0, TRIO_G1);
+    if (arp) {                                          /* ARP: one interval for all three, in turn */
+        int32_t per = 4410 - (arp - 1) * 4057 / 126, st, semi;   /* (samples a step: 100 .. 8 ms) */
+        st = (v->s[6] / per) % 3;
+        semi = st == 1 ? p[P_E1] : st == 2 ? p[P_E2] : 0;
+        x.semi1 = x.semi2 = x.semi3 = semi;
+        v->s[6] = (v->s[6] + (int32_t)n) % (per * 3);
+    } else {
+        x.semi1 = 0;
+        x.semi2 = p[P_E1];
+        x.semi3 = p[P_E2];
+    }
+    x.d1 = ex_drift(v, dr, 0);
+    x.d2 = ex_drift(v, dr, 1);
+    x.d3 = ex_drift(v, dr, 2);
+    x.bsh = (uint32_t)p[P_X0 + RX_BITS] * 12u / 127u;
+    x.drv = p[P_X0 + RX_FDRIVE] ? 64 + p[P_X0 + RX_FDRIVE] : 0;   /* (Q6: 1 .. 3x) */
+    trio_core(t, v, out, n, m, &ws, &x);
+}
+
+static void trio_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
+{
+    const int16_t *p = t->p;
+    if (p[P_X0] | p[P_X1] | p[P_X2] | p[P_X3] | p[P_X4] | p[P_X5] | p[P_X6] | p[P_X7]) {   /* ((Coracle 1.2) EDIT 3, 4 */
+        trio_render_c(t, v, out, n, m);
+        return;
+    }
+    trio_core(t, v, out, n, m, &TRIO_SETS[(uint32_t)p[P_E0] & 15u], 0);
 }
 
 static const preset_t TRIO_PRESETS[] = {
@@ -370,6 +444,17 @@ static const engine_t ENG_TRIO = {
         {"CUTOFF", 0, 0, 127, 80, F_CUTOFF, 0},
         {"RES", 0, 0, 127, 40, F_PCT, 0},
         {"PW", 0, 0, 127, 64, F_PCT, 0},
+    },
+    .page_title2 = {"VOICES", "CHIP"},
+    .edit2 = {                   /* ((Coracle 1.2) trio_render_c) */
+        {"W1", N_TRIO_W, 0, 7, 0, F_ENUM, 0},
+        {"W2", N_TRIO_W, 0, 7, 0, F_ENUM, 0},
+        {"W3", N_TRIO_W, 0, 7, 0, F_ENUM, 0},
+        {"LVL3", 0, -64, 63, 0, F_BIPCT, 0},
+        {"ARP", 0, 0, 127, 0, F_INT, 0},
+        {"BITS", 0, 0, 127, 0, F_PCT, 0},
+        {"DRIFT", 0, 0, 127, 0, F_PCT, 0},
+        {"FDRIVE", 0, 0, 127, 0, F_PCT, 0},
     },
     .presets = TRIO_PRESETS,
     .npresets = NELEM(TRIO_PRESETS),

@@ -482,7 +482,7 @@ static int test_sound_loads(void)
     trk[0].p[P_SDIV] = 2;
     up_store(3, "MINE");
     bad += check("(Skiff) a user preset is the sound: no pattern in the record ((2.0) version 6: by stored id)",
-                 up_used(3) && !up_pat(up_rec(3)) && up_rec(3)->ver == UP_VER_MAP && up_rec(3)->np == up_nsound());
+                 up_used(3) && !up_pat(up_rec(3)) && up_rec(3)->ver == UP_VER_MAP && up_rec(3)->np == up_nsound(up_rec(3)->engine));
     trk[0].p[P_SDIV] = 0;
     trk[0].user = 0;                              /* ((2.0) a store puts the track on the slot: off it again, so the */
     track_defaults_steps(&trk[0]);                /* load's undo has a slot to take back) */
@@ -2946,6 +2946,8 @@ static int engine_cycle(const char *const *want, uint32_t n)   /* EDIT tapped fr
     for (i = 0; i < n; i++) {
         press(B_EDIT);
         frames(320);                                  /* (taps further apart than a double tap: #83 locks) */
+        if (!str_eq(cur_page()->title, want[i]))
+            printf("  (cycle %u: %s, not %s)\n", (unsigned)i, cur_page()->title, want[i]);
         ok &= str_eq(cur_page()->title, want[i]);
     }
     return ok;
@@ -3072,10 +3074,12 @@ static int test_fm6_lab(void)
 
 static int test_edit_cycle(void)
 {
-    static const char *const CYC_A[] = {"EDIT 1", "EDIT 2", "VOICE", "VOICE 2", "EDIT 1"};
-    static const char *const CYC_F[] = {"EDIT 1", "EDIT 2", "OPERATOR", "ALL OPS", "VOICE", "VOICE 2", "EDIT 1"};
+    static const char *const CYC_A[] = {"EDIT 1", "EDIT 2", "EDIT 3", "EDIT 4", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
+                                        "EDIT 1"};   /* ((Coracle 1.2) EDIT 3, 4, the FILTER) */
+    static const char *const CYC_F[] = {"EDIT 1", "EDIT 2", "OPERATOR", "ALL OPS", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
+                                        "EDIT 1"};
     static const char *const CYC_D[] = {"EDIT 1", "EDIT 2", "OP1 ENV", "OP2 ENV", "OP3 ENV", "OP4 ENV",
-                                        "OP LEVEL", "VOICE", "VOICE 2", "EDIT 1"};
+                                        "OP LEVEL", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
     int bad = 0, ok;
     uint32_t i;
     int16_t *vp;
@@ -3088,22 +3092,22 @@ static int test_edit_cycle(void)
         ok &= !str_eq(PAGES[i].title, "ENGINE");
     bad += check("no ENGINE page (engines are the EDIT layer's)", ok);
     set_engine_of(TSEL, 0);
-    bad += check("EDIT cycle (ANALOG): EDIT 1 EDIT 2 VOICE VOICE 2 EDIT 1", engine_cycle(CYC_A, NELEM(CYC_A)));
+    bad += check("EDIT cycle (ANALOG): EDIT 1..4, FILTER, FILTER 2, VOICE, VOICE 2, EDIT 1", engine_cycle(CYC_A, NELEM(CYC_A)));
 #if FELUCCA_FM4
     set_engine_of(TSEL, 1);
-    bad += check("EDIT cycle (DIGITAL): EDIT 1 EDIT 2 OP1..OP4 ENV OP LEVEL VOICE VOICE 2 EDIT 1",
+    bad += check("EDIT cycle (DIGITAL): EDIT 1 EDIT 2 OP1..OP4 ENV OP LEVEL FILTER FILTER 2 VOICE VOICE 2 EDIT 1",
                  engine_cycle(CYC_D, NELEM(CYC_D)));
 #else
     set_engine_of(TSEL, ENGI_DIGITAL);
-    bad += check("EDIT cycle (engine 1 asked for: FM6, DIGITAL retired): EDIT 1 EDIT 2 OPERATOR ALL OPS VOICE VOICE 2 EDIT 1",
+    bad += check("EDIT cycle (engine 1 asked for: FM6, DIGITAL retired): EDIT 1 EDIT 2 OPERATOR ALL OPS FILTER FILTER 2 VOICE VOICE 2 EDIT 1",
                  TSEL->eng_req == ENGI_FM6 && engine_cycle(CYC_F, NELEM(CYC_F)));
     (void)CYC_D;
 #endif
     {   /* #97: a DRUM track's lane levels on EDIT > LANES ((Skiff U3, R6) one page: KNOB 1 the lane, KNOB 2 its level;
          * N5: VOICE and VOICE 2 change nothing on the hits, not there) */
-        static const char *const CYC_K[] = {"EDIT 1", "EDIT 2", "LANES", "LANE MIX", "EDIT 1"};
+        static const char *const CYC_K[] = {"EDIT 1", "EDIT 2", "LANES", "LANE MIX", "FILTER", "FILTER 2", "EDIT 1"};
         set_engine_of(TSEL, ENGI_DRUM);
-        bad += check("EDIT cycle (DRUM): EDIT 1 EDIT 2 LANES (2.0) LANE MIX, EDIT 1", engine_cycle(CYC_K, NELEM(CYC_K)));
+        bad += check("EDIT cycle (DRUM): EDIT 1 EDIT 2 LANES (2.0) LANE MIX, FILTER, FILTER 2, EDIT 1", engine_cycle(CYC_K, NELEM(CYC_K)));
         go_title("LANES"); frame();
         ok = TSEL->p[P_LN5] == 127;
         turn(EN_K1, 5 - (int32_t)ui.lane);
@@ -3135,7 +3139,7 @@ static int test_edit_cycle(void)
                      str_eq(cur_page()->title, "EDIT 1") && !memcmp(ui.msg, "NO LANES ON ", 12));
     }
     {   /* (Skiff phase 7, 8) DRUM-X: its lane levels, and SOUND, the sheet of a sound of the project's kit (ui_dx.c) */
-        static const char *const CYC_X[] = {"EDIT 1", "EDIT 2", "SOUND", "LANE MIX", "EDIT 1"};   /* ((U3) LANES: the
+        static const char *const CYC_X[] = {"EDIT 1", "EDIT 2", "SOUND", "LANE MIX", "FILTER", "FILTER 2", "EDIT 1"};   /* ((U3) LANES: the
                                                                                                 * sheet's LEVL) */
         static dx_lane_t keep[DV_NLANE];
         uint32_t pr;
@@ -3143,7 +3147,7 @@ static int test_edit_cycle(void)
         memcpy(keep, dx_kit, sizeof keep);
         set_engine_of(TSEL, ENGI_DRUMX);
         go_title("EDIT 1"); ui.fam_last[FAM_EDIT] = ui.page;   /* (EDIT reopens its last page: from the first) */
-        bad += check("EDIT cycle (DRUM-X): EDIT 1 EDIT 2 SOUND (2.0) LANE MIX, EDIT 1", engine_cycle(CYC_X, NELEM(CYC_X)));
+        bad += check("EDIT cycle (DRUM-X): EDIT 1 EDIT 2 SOUND (2.0) LANE MIX, FILTER, FILTER 2, EDIT 1", engine_cycle(CYC_X, NELEM(CYC_X)));
         ui_prefs |= PREF_BPM_LOCK;                    /* (SELECT: the pages, the sheet's rows) */
         dx_ui_lane = DV_KICK; dx_ui_win = 0;
         go_title("SOUND"); frame();
@@ -3170,10 +3174,14 @@ static int test_edit_cycle(void)
         ok &= dx_ui_win == 3u && (dx_kit[DV_SNARE].mode & 3u) == DXW_METAL && ((dx_kit[DV_SNARE].mode >> 2) & 3u) == DXF_HP &&
               (dx_kit[DV_SNARE].mode & 0x10u) && ((dx_kit[DV_SNARE].mode >> 5) & 3u) == DXM_LONG;
         bad += check("SELECT down the sheet: DCAY A; LEVL (the lane's, its own only), DRV ON; WAVE FILT SNAP PSHP the next", ok);
-        turn(EN_SELECT, 1);                           /* ((2.0, #36) past the sheet's foot: LANE MIX, the family's last */
+        turn(EN_SELECT, 1);                           /* ((2.0, #36) past the sheet's foot: LANE MIX */
         ok = str_eq(cur_page()->title, "LANE MIX");   /* ((U3) no VOICE on the hits), its lane the sheet's */
         ok &= page_lane() == DV_SNARE && lock_id(2) == P_LPAN0 + DV_SNARE;
-        turn(EN_SELECT, 1);
+        turn(EN_SELECT, 1);                           /* ((Coracle 1.2) then the FILTER, the family's last */
+        ok &= str_eq(cur_page()->title, "FILTER");
+        turn(EN_SELECT, 2);
+        ok &= str_eq(cur_page()->title, "FILTER 2");
+        turn(EN_SELECT, -2);
         ok &= str_eq(cur_page()->title, "LANE MIX");
         turn(EN_SELECT, -1);
         ok &= str_eq(cur_page()->title, "SOUND") && dx_ui_win == 3u;
@@ -3183,7 +3191,7 @@ static int test_edit_cycle(void)
         ok &= str_eq(cur_page()->title, "EDIT 2");
         turn(EN_SELECT, 1);
         ok &= str_eq(cur_page()->title, "SOUND") && dx_ui_win == 0u;
-        bad += check("SELECT past the sheet's foot: (2.0) LANE MIX on the sheet's sound, nothing after it (U3); back: the "
+        bad += check("SELECT past the sheet's foot: (2.0) LANE MIX on the sheet's sound, then (Coracle 1.2) the FILTER; back: the "
                      "sheet's foot; up past its top: EDIT 2; on: its top", ok);
         key_down(13); frame(); key_up(13); frame();   /* (the first C is key 7: 13 is F#, HAT CL) */
         bad += check("a key struck on the track picks the sound edited (HAT CL)", dx_ui_lane == DV_HATC && str_eq(page_head(), "SOUND CH"));
@@ -3367,12 +3375,12 @@ static void host_slot_make(uint32_t k)                /* USR k + 1: 2 s at 22.05
 }
 static int test_slices(void)
 {
-    static const char *const CYC_S[] = {"EDIT 1", "EDIT 2", "SLICES", "VOICE", "VOICE 2", "EDIT 1"};
+    static const char *const CYC_S[] = {"EDIT 1", "EDIT 2", "SLICES", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
     int bad = 0, ok;
     uint32_t n, j, p0, k, note;
     ui_power_on();
     set_engine_of(TSEL, 13u);                        /* SLICE CHOP: BREAK, 16 */
-    bad += check("SLICES: SLICE's EDIT cycle EDIT 1 EDIT 2 SLICES VOICE VOICE 2 EDIT 1", engine_cycle(CYC_S, NELEM(CYC_S)));
+    bad += check("SLICES: SLICE's EDIT cycle EDIT 1 EDIT 2 SLICES FILTER FILTER 2 VOICE VOICE 2 EDIT 1", engine_cycle(CYC_S, NELEM(CYC_S)));
     go_page(GR_SLICES); frame();
     n = slice_count();
     p0 = TSEL->p[P_E1];
@@ -3511,14 +3519,14 @@ static int test_slices(void)
  * set: the page goes */
 static int test_samples_page(void)
 {
-    static const char *const CYC_B[] = {"EDIT 1", "EDIT 2", "VOICE", "VOICE 2", "EDIT 1"};
-    static const char *const CYC_U[] = {"EDIT 1", "EDIT 2", "SAMPLES", "VOICE", "VOICE 2", "EDIT 1"};
+    static const char *const CYC_B[] = {"EDIT 1", "EDIT 2", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
+    static const char *const CYC_U[] = {"EDIT 1", "EDIT 2", "SAMPLES", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
     smp_user_hdr_t *h = (smp_user_hdr_t *)host_slots;
     int bad = 0, ok;
     uint32_t z;
     ui_power_on();
     set_engine_of(TSEL, ENGI_SAMPLE);                /* SET PIANO */
-    bad += check("SAMPLES: not on a built-in set (EDIT 1 EDIT 2 VOICE VOICE 2)", engine_cycle(CYC_B, NELEM(CYC_B)));
+    bad += check("SAMPLES: not on a built-in set (EDIT 1 EDIT 2 FILTER FILTER 2 VOICE VOICE 2)", engine_cycle(CYC_B, NELEM(CYC_B)));
     host_slot_make(0);                               /* USR1: three sounds on C4 C#4 D4 */
     for (h->nz = 3, z = 0; z < 3u; z++) {
         h->zone[z] = h->zone[0];
@@ -7081,7 +7089,8 @@ static int test_div_order(void)
             const param_desc_t *d;
             ui_power_on();
             ui.home = 0; ui.page = (uint8_t)id; page_entered();
-            if (!page_visible(id) || !(d = page_desc(cur_page(), c, &vp)) || !vp || !enum_order(d))
+            if (!page_visible(id) || !(d = page_desc(cur_page(), c, &vp)) || !vp || !enum_order(d) ||
+                d->names == N_VOICE)                    /* ((Coracle 1.2) VOICE's own order: test_voice_order) */
                 continue;
             found++;
             *vp = d->names == N_DIV || d->names == N_DTIME ? 2 : 1;   /* 1/16 */
@@ -7091,6 +7100,24 @@ static int test_div_order(void)
             ok &= *vp == (d->names == N_DIV || d->names == N_DTIME ? 4 : 3);  /* 8T */
         }
     bad += check("#48 the pages' knobs step the divisions by length (SEQ, ARP, DLY, SLICER)", ok && found >= 4u);
+    {   /* (Coracle 1.2) VOICE: POLY, then at most 8 6 4 3 2 notes, then MONO LEGATO UNISON, a step a click */
+        static const uint8_t W[] = {V_POLY, V_POLY8, V_POLY6, V_POLY4, V_POLY3, V_POLY2, V_MONO, V_LEGATO, V_UNISON};
+        int16_t *vp;
+        uint32_t k;
+        ui_power_on();
+        go_title("VOICE"); frame();
+        ok = page_desc(cur_page(), 0, &vp)->names == N_VOICE && vp == &TSEL->p[P_VOICE];
+        *vp = V_POLY;
+        for (k = 1; k < sizeof W; k++) {
+            turn(EN_K1, 1);
+            ok &= *vp == W[k];
+        }
+        turn(EN_K1, 1);
+        ok &= *vp == V_UNISON;
+        turn(EN_K1, -8);
+        ok &= *vp == V_POLY;
+        bad += check("(Coracle 1.2) VOICE steps POLY 8 6 4 3 2 MONO LEGATO UNISON, the ends hold", ok);
+    }
     return bad;
 }
 
@@ -8651,25 +8678,25 @@ static int test_u4(void)
         ui_power_on();
         go_title("EDIT 1"); frame();
         page_pos(ti);
-        ok = str_eq(page_head(), "OSC") && str_eq(ti, "1/4");
+        ok = str_eq(page_head(), "OSC") && str_eq(ti, "1/8");   /* ((Coracle 1.2) EDIT 3, 4, FILTER, FILTER 2) */
         go_title("ENV"); frame();
         page_pos(ti);
-        bad += check("U4 L5: the header names the page (EDIT 1 on ANALOG: OSC), the footer only where (1/4, ENV 1/4)",
+        bad += check("U4 L5: the header names the page (EDIT 1 on ANALOG: OSC), the footer only where (1/8, ENV 1/4)",
                      ok && str_eq(page_head(), "ENV") && str_eq(ti, "1/4"));   /* ((2.0) ENV ENV 2; (mutable-seq) ENV 3, CURVES) */
         set_engine_of(TSEL, ENGI_FM6);                  /* (#7) a sheet counts as any page (was SELECT: ROWS) */
         TSEL->engine = TSEL->eng_req;
         go_page(GR_FMOP); frame();
         page_pos(ti);
-        ok = str_eq(ti, "3/6");
+        ok = str_eq(ti, "3/8");
         go_page(GR_FMALL); frame();
         page_pos(ti);
-        ok &= str_eq(ti, "4/6");
+        ok &= str_eq(ti, "4/8");
         set_engine_of(TSEL, ENGI_DRUMX);
         TSEL->engine = TSEL->eng_req;
         go_page(GR_DXSND); frame();
         page_pos(ti);
-        bad += check("#7 the sheets show where they are: FM6 OPERATOR 3/6, ALL OPS 4/6, DRUM-X SOUND 3/4 ((2.0) LANE MIX "
-                     "after it)", ok && str_eq(ti, "3/4"));
+        bad += check("#7 the sheets show where they are: FM6 OPERATOR 3/8, ALL OPS 4/8, DRUM-X SOUND 3/6 ((2.0) LANE MIX "
+                     "after it; (Coracle 1.2) the FILTER after the sheets)", ok && str_eq(ti, "3/6"));
     }
     ui_power_on();                                      /* F7: no silent dead ends */
     ui_prefs |= PREF_BPM_LOCK;                          /* (SELECT: the pages) */

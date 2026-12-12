@@ -53,7 +53,8 @@ enum { MS_OFF, MS_LFO, MS_ENV, MS_VEL, MS_KEY, MS_RAND, MS_MODW, MS_AT, MS_EXPR,
        MS_N };   /* (append only) */
 enum { MD_OFF, MD_PITCH, MD_CUT, MD_SHP, MD_AMP, MD_PAN, MD_DIST, MD_CHO, MD_DLY, MD_REV, MD_RATE, MD_VIB, MD_E1,
        MD_DEPTH = MD_E1 + 8, MD_VEL, MD_TIME, MD_G1, MD_LX = MD_G1 + 8, MD_INS = MD_LX + 9, MD_FX = MD_INS + 4, MD_MAC = MD_FX + 17, MD_GATE = MD_MAC + 8,
-       MD_ENVP, MD_N = MD_ENVP + 12 };   /* ((ms15) ENVP: ENV 1..3's ATK DEC SUS REL, per block) */   /*
+       MD_ENVP, MD_X1 = MD_ENVP + 12, MD_VF = MD_X1 + 8, MD_N = MD_VF + 3 };   /* ((Coracle 1.2) X1..X8: E9..E16, the
+                                                         * EDIT 3, 4 knobs; VF: the FILTER's CUTOFF RES ENV AMT) */   /* ((ms15) ENVP: ENV 1..3's ATK DEC SUS REL, per block) */   /*
                                                          * ((mutable-seq) INS: the INSERT's A B C MIX, per block) */   /* ((mutable-seq) LX: LFO
                                                          * B, C, D's RATE SHAPE SLOPE, lfox.c lfox_tick) */   /* (append only: the stored values keep
                                                          * their meaning; (mutable-seq) G1..G8: mod_gen) */
@@ -68,6 +69,7 @@ _Static_assert(P_M2SRC == P_M1SRC + 3 && P_M4AMT == P_M1SRC + 11 && P_M7SRC == P
                            ((s) >= MS_LFOB && (s) <= MS_LFOD && ((t)->p[P_LX((s) - MS_LFOB, LXF_MODE)] == LXM_SHOT || \
                                                                  (t)->p[P_XPOL((s) - MS_LFOB)])))   /* ((ms14) or UNI) */
 #define MD_ENGINE(d) ((d) >= MD_E1 && (d) < MD_E1 + 8)           /* E1..E8: P_E0..P_E7 */
+#define MD_ENGX(d) ((d) >= MD_X1 && (d) < MD_X1 + 8)             /* ((Coracle 1.2) E9..E16: P_X0..P_X7 */
 
 /* ((mutable-seq, ms15) the order MOD's SOURCE and DEST knobs step through (the stored values keep their meaning).
  * Sources: the LFOs, the envelopes, the random ones, the MACROs, the player's. Destinations: PITCH, the engine's (its
@@ -79,7 +81,7 @@ static const uint8_t MSRC_ORDER[MS_N] = {
     MS_KEY, MS_VEL, MS_MODW, MS_AT, MS_EXPR};
 #define MDO8(b) (b), (b) + 1, (b) + 2, (b) + 3, (b) + 4, (b) + 5, (b) + 6, (b) + 7
 static const uint8_t MDST_ORDER[] = {
-    MD_OFF, MD_PITCH, MDO8(MD_E1), MD_CUT, MD_SHP, MD_AMP, MD_PAN,
+    MD_OFF, MD_PITCH, MDO8(MD_E1), MDO8(MD_X1), MD_CUT, MD_SHP, MD_VF, MD_VF + 1, MD_VF + 2, MD_AMP, MD_PAN,
     MD_DIST, MD_CHO, MD_DLY, MD_REV, MD_INS, MD_INS + 1, MD_INS + 2, MD_INS + 3,
     MDO8(MD_FX), MDO8(MD_FX + 8), MD_FX + 16,
     MD_VEL, MD_TIME, MD_GATE, MDO8(MD_G1),
@@ -115,7 +117,19 @@ static uint32_t mod_param(uint32_t d)
                                       [MD_REV] = P_REV, [MD_RATE] = P_LRATE, [MD_VIB] = P_LD_PIT};
     static const uint8_t EP[12] = {P_ATK, P_DEC, P_SUS, P_REL, P_EG2_ATK, P_EG2_DEC, P_EG2_SUS, P_EG2_REL,
                                    P_EG3_ATK, P_EG3_DEC, P_EG3_SUS, P_EG3_REL};   /* ((ms15) MD_ENVP) */
+    if (MD_ENGX(d))                                     /* ((Coracle 1.2) E9..E16, the FILTER's) */
+        return P_X0 + d - MD_X1;
+    if (d >= MD_VF)
+        return d == MD_VF ? P_VFCUT : d == MD_VF + 1u ? P_VFRES : P_VFENV;
     return MD_ENGINE(d) ? P_E0 + d - MD_E1 : d >= MD_ENVP ? EP[d - MD_ENVP] : d >= MD_INS ? P_IA + d - MD_INS : ID[d];
+}
+
+/* ((Coracle 1.2) the range of a per-block destination's parameter: the engine's EDIT 1, 2, its EDIT 3, 4, else TP) */
+static inline const param_desc_t *mod_pd(const track_t *t, uint32_t id)
+{
+    const engine_t *e = ENGINES[t->engine];
+    return id >= P_E0 ? &e->edit[id - P_E0] : id >= P_X0 && id <= P_X7 && e->edit2[id - P_X0].label ? &e->edit2[id - P_X0]
+                                                                                                     : &TP[id];
 }
 
 typedef struct {                 /* a track's, while mix_part renders it ((Skiff 1.3) one per track: two cores render at once,
@@ -183,7 +197,8 @@ static int32_t shx_slew(const track_t *t)
     g = ((s->ph >> 16) * 127u) / sl;                    /* (the glide's part done, Q16) */
     if (g > 65535u)
         g = 65535u;
-    return s->prev + (((int32_t)(s->cur - s->prev) * (int32_t)g) >> 16);
+    return s->prev + (((int32_t)(s->cur - s->prev) * (int32_t)(g >> 1)) >> 15);   /* ((Coracle 1.2) g / 2: the
+                                                        * product inside 32 bits, UBSan) */
 }
 
 /* source s of the track: the per-track ones, the per-voice ones of the latest note-on */
@@ -393,7 +408,7 @@ static __attribute__((noinline)) AUDIO_RAM int mod_begin(track_t *t)
         }
         {                                               /* per block: AMT 64 = the whole range */
             uint32_t id = mod_param(d);
-            const param_desc_t *pd = id >= P_E0 ? &ENGINES[t->engine]->edit[id - P_E0] : &TP[id];
+            const param_desc_t *pd = mod_pd(t, id);
             x = mod_tsrc(t, s, lfo);
             for (j = 0; j < mw->nk && mw->kid[j] != id; j++)
                 ;
@@ -408,7 +423,7 @@ static __attribute__((noinline)) AUDIO_RAM int mod_begin(track_t *t)
     }
     for (j = 0; j < mw->nk; j++) {
         uint32_t id = mw->kid[j];
-        const param_desc_t *pd = id >= P_E0 ? &ENGINES[t->engine]->edit[id - P_E0] : &TP[id];
+        const param_desc_t *pd = mod_pd(t, id);
         t->p[id] = (int16_t)clamp(mw->keep[j] + off[j], pd->min, pd->max);
     }
     return 1;
@@ -567,8 +582,8 @@ static const char *mod_dst_name(const track_t *t, int32_t v)
         return dly_desc((uint32_t)song.g[G_DMODE], (uint32_t)(v - MD_FX - 4))->label;
     if (v >= MD_INS && v < MD_INS + 3 && t->p[P_ITYPE])   /* ((mutable-seq) the INSERT's A B C by its TYPE's labels) */
         return track_desc(t, P_IA + (uint32_t)(v - MD_INS))->label;
-    if (MD_ENGINE(v)) {
-        const char *l = track_desc(t, P_E0 + (uint32_t)(v - MD_E1))->label;
+    if (MD_ENGINE(v) || MD_ENGX(v)) {                  /* ((Coracle 1.2) E9..E16 too) */
+        const char *l = track_desc(t, MD_ENGX(v) ? P_X0 + (uint32_t)(v - MD_X1) : P_E0 + (uint32_t)(v - MD_E1))->label;
         if (l && l[0] && l[0] != '-')
             return l;
     }

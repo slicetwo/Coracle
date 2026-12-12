@@ -210,17 +210,20 @@ static const proj_fmt_t PROJ_SKF3 = {PROJ_MAGIC3, PROJ_STORE3, 6u, PROJ_SCENES, 
 #define PROJ_F_DM6 4u                           /* ((ms21) bit 2: numbered without DIFFUSE; one without: 5 DIFFUSE (STEREO
                                                 * now), 6 MULTI (5) */
 #define PROJ_MAGIC4 0x534B4634u
-#define PROJ_STORE4 2816u                     /* ((mutable-seq) 2560 before ENV 3 and the CURVES: PROJ_SKF4A, read; (ms17)
-                                               * 2688 before LANES: PROJ_SKF4B, read) */
+#define PROJ_STORE4 2944u                     /* ((mutable-seq) 2560 before ENV 3 and the CURVES: PROJ_SKF4A, read; (ms17)
+                                               * 2688 before LANES: PROJ_SKF4B, read; (Coracle 1.2) 2816 before the
+                                               * FILTER and EDIT 3, 4: PROJ_SKF4C, read) */
 #define PROJ_STORE4A 2560u
 #define PROJ_STORE4B 2688u
+#define PROJ_STORE4C 2816u
 #define PROJ_LAYOUT4 1u
 #define PROJ_ENT4 10u
 static const proj_fmt_t PROJ_SKF4 = {PROJ_MAGIC4, PROJ_STORE4, 6u, PROJ_SCENES, 1u};
 static const proj_fmt_t PROJ_SKF4A = {PROJ_MAGIC4, PROJ_STORE4A, 6u, PROJ_SCENES, 1u};   /* ((mutable-seq) its size:
                                                * one of before, read as SKF4 (the counts in it), never written */
 static const proj_fmt_t PROJ_SKF4B = {PROJ_MAGIC4, PROJ_STORE4B, 6u, PROJ_SCENES, 1u};   /* ((ms17) likewise) */
-#define PROJ_IS4(f) ((f) == &PROJ_SKF4 || (f) == &PROJ_SKF4A || (f) == &PROJ_SKF4B)
+static const proj_fmt_t PROJ_SKF4C = {PROJ_MAGIC4, PROJ_STORE4C, 6u, PROJ_SCENES, 1u};   /* ((Coracle 1.2) likewise) */
+#define PROJ_IS4(f) ((f) == &PROJ_SKF4 || (f) == &PROJ_SKF4A || (f) == &PROJ_SKF4B || (f) == &PROJ_SKF4C)
 _Static_assert(PROJ_ENT4 + NTRK * (NENT * 4u + 1u) + PROJ_SCENES + 2u + 1u + DV_NLANE * 11u + NTRK * FM6_PACKED +
                1u + 2u * GSID_COUNT + NTRK * (4u + SID_COUNT) + PROJ_NAME_LEN + 4u <= PROJ_STORE4, "SKF4 holds it all");
 #define PROJ_SKF (&PROJ_SKF4)                  /* the format a save writes */
@@ -721,7 +724,8 @@ static const proj_fmt_t *proj_fmt_of(const void *b, int n)
 {
     const uint32_t *w = (const uint32_t *)b;
     const proj_fmt_t *f = n < 8 ? 0 : w[0] == PROJ_MAGIC4 ? (w[1] == PROJ_STORE4A ? &PROJ_SKF4A :
-                                                                     w[1] == PROJ_STORE4B ? &PROJ_SKF4B : &PROJ_SKF4) : w[0] == PROJ_MAGIC3 ? &PROJ_SKF3 :
+                                                                     w[1] == PROJ_STORE4B ? &PROJ_SKF4B :
+                                                                     w[1] == PROJ_STORE4C ? &PROJ_SKF4C : &PROJ_SKF4) : w[0] == PROJ_MAGIC3 ? &PROJ_SKF3 :
                           FELUCCA_LEGACY && w[0] == PROJ_MAGIC2 ? &PROJ_SKF2 : 0;
     return f && n >= (int)f->size && w[1] == f->size ? f : 0;
 }

@@ -1868,7 +1868,7 @@ static void page_title(char *ti)
     const track_t *t = TSEL;
     const engine_t *e = ENGINES[t->eng_req % NENGINES];
     uint32_t i, n = 0, k = 0;
-    const char *pt = pg->scope == SC_ENGINE ? e->page_title[pg->id[0] != P_E0] : 0;   /* EDIT: the engine's */
+    const char *pt = pg->scope == SC_ENGINE ? eng_page_title(e, pg->id[0]) : 0;   /* EDIT: the engine's */
     for (i = 0; i < NPAGES; i++)                     /* ((Skiff U3, N6) GLO's: MIXER first, then the others) */
         if (page_group(i) == page_group(ui.page) && page_visible(i)) {
             n++;

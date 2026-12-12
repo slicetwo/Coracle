@@ -162,6 +162,11 @@ enum {                          /* per-track parameters */
     P_LNTRN, P_LDTRN,                          /* ((ms18) the TRANSP lane: its LENGTH (OFF, 1..8) and DIV */
     P_TRS0, P_TRS1, P_TRS2, P_TRS3, P_TRS4, P_TRS5, P_TRS6, P_TRS7,   /* .. its eight values, in the scale's steps (-14..14):
                                                 * stored ids 205..219 */
+    P_VFMODE, P_VFTYPE, P_VFCUT, P_VFRES, P_VFENV, P_VFKEY,   /* ((Coracle 1.2) EDIT > FILTER (vfilter.c): OFF, each NOTE's
+                                                * or the TRACK's; its TYPE, CUTOFF, RES, ENV 2's amount, KEYTRK: stored
+                                                * ids 220..225 */
+    P_X0, P_X1, P_X2, P_X3, P_X4, P_X5, P_X6, P_X7,   /* ((Coracle 1.2) EDIT 3, EDIT 4: the engine's eight more
+                                                * (engine_t.edit2): stored ids 226..233 */
     P_E0, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7,
     P_COUNT
 };
@@ -413,7 +418,15 @@ static int drum_from_perc(uint32_t engine, int16_t *e)
 }
 
 /* ------------------------------------------------- voices, engines --- */
-enum { V_POLY, V_MONO, V_LEGATO, V_UNISON };   /* P_VOICE */
+enum { V_POLY, V_MONO, V_LEGATO, V_UNISON, V_POLY8, V_POLY6, V_POLY4, V_POLY3, V_POLY2, V_N };   /* P_VOICE ((Coracle 1.2)
+                                                 * POLY at most 8 .. 2 notes, appended: older firmware clamps them) */
+/* (Coracle 1.2) a VOICE value's mode (a capped POLY: V_POLY) and its cap (0: none, the engine's or every voice) */
+static uint32_t vmode_of(int32_t v) { return v >= V_POLY8 && v < V_N ? V_POLY : v >= 0 && v <= V_UNISON ? (uint32_t)v : V_POLY; }
+static uint32_t vcap_of(int32_t v)
+{
+    static const uint8_t CAP[V_N] = {0, 0, 0, 0, 8, 6, 4, 3, 2};
+    return v >= 0 && v < V_N ? CAP[v] : 0u;
+}
 typedef struct {
     uint8_t note, vel, gate, active;
     uint8_t stage;               /* env: 0 off, 1 attack, 2 decay/sustain, 3 release */
@@ -429,7 +442,9 @@ typedef struct {
     uint8_t mvel;                /* mod.c: the note-on velocity (before UNISON scaling) and RAND of the note */
     uint8_t side;                /* (1.3) SPREAD: 0 the left of PAN, 1 the right (voice.c voice_start, fx.c mix_spread) */
     int16_t mrnd;
-    int32_t env2;                /* (Skiff phase 9) ENV 2, Q24: a MOD source only (mod.c MS_ENV2) */
+    int32_t env2;                /* (Skiff phase 9) ENV 2, Q24: a MOD source only (mod.c MS_ENV2); ((Coracle 1.2) and
+                                  * FILTER's ENV, vfilter.c) */
+    int32_t vf[4];               /* ((Coracle 1.2) FILTER NOTE: this voice's own filter (vfilter.c) */
     int32_t env3;                /* (mutable-seq) ENV 3, Q24: the same (mod.c MS_ENV3) */
     uint8_t stage3;              /* .. its stage, as stage2 */
 } voice_t;
@@ -467,6 +482,8 @@ typedef struct {                 /* an engine (engines.c ENGINES[]; the eng_*.c 
     const char *name;            /* "ANALOG" (PRESETS, the editor) */
     const char *page_title[2];   /* EDIT 1 and EDIT 2 */
     param_desc_t edit[8];        /* P_E0..P_E7 */
+    const char *page_title2[2];  /* ((Coracle 1.2) EDIT 3 and EDIT 4: none, no such pages */
+    param_desc_t edit2[8];       /* .. P_X0..P_X7 (no label: none) */
     const preset_t *presets;
     uint8_t npresets;
     uint8_t knob[4];             /* HOME: the four parameters on KNOB 1..4 */
@@ -730,6 +747,9 @@ typedef struct track {
     /* engine switch (voice.c engine_block): the old engine's voices fade out, then it switches */
     uint8_t xf_on, xf;           /* fading; blocks of the fade still to render */
     int16_t pe_old[8];           /* P_E0..P_E7 of the sounding engine: the fade renders with these */
+    int32_t vft[3][4];           /* ((Coracle 1.2) FILTER TRACK: its filters of the track's out, SPREAD's, the lanes'
+                                  * pans' (vfilter.c) */
+    uint8_t vf_seen;             /* .. MODE + TYPE * 4 the states belong to (a change clears them) */
     uint32_t esync_k[3];         /* (1.3) ATK's step, DEC's and REL's coefficient (Q16) this block (voice.c esync_coef) */
     uint8_t spread_on;           /* (1.3) SPREAD this block (fx.c mix_part, voice.c track_render) */
     uint8_t lpan_on;             /* (2.0, #36) a drum kit with a lane panned, this block (the same, voice.c lpan_render) */

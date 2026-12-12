@@ -125,14 +125,15 @@ static void track_lfo_tick(track_t *t)                  /* (one core: the whole 
 /* voices the engine may use (POLY and UNISON): its cap, else all of them */
 static uint32_t trk_nvoice(const track_t *t)
 {
-    uint32_t c = ENGINES[t->engine]->poly;
-    return c && c < NVOICE ? c : NVOICE;
+    uint32_t c = ENGINES[t->engine]->poly, u = vcap_of(t->p[P_VOICE]);   /* ((Coracle 1.2) VOICE 8 .. 2: POLY's cap) */
+    c = c && c < NVOICE ? c : NVOICE;
+    return u && u < c && !ENGINES[t->engine]->oneshot ? u : c;
 }
 
 /* the part's voice mode: P_VOICE, POLY for an engine of hits (engine_t.oneshot: DRUM) */
 static uint32_t trk_vmode(const track_t *t)
 {
-    return ENGINES[t->engine]->oneshot ? V_POLY : (uint32_t)t->p[P_VOICE];
+    return ENGINES[t->engine]->oneshot ? V_POLY : vmode_of(t->p[P_VOICE]);   /* ((Coracle 1.2) 8 .. 2: POLY) */
 }
 
 /* ------------------------------------------------- the shared voice budget --- */
@@ -339,6 +340,7 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
         v->env_out = 0;
         v->env2 = 0;
         v->env3 = 0;
+        v->vf[0] = v->vf[1] = v->vf[2] = v->vf[3] = 0;   /* ((Coracle 1.2) FILTER NOTE: its own from silence) */
         v->side = t->sp_alt;                            /* ((1.3) SPREAD: left, right, left .. (UNISON: mono_play); a */
         t->sp_alt ^= 1u;                                /* sounding voice keeps its side: no jump) */
     }                                                   /* sounding: the attack starts from the current level */
@@ -372,7 +374,7 @@ static uint32_t uni_nvoice(const track_t *t)            /* ((2.5) UNISON stays a
 }
 static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int glide)
 {
-    uint32_t mode = (uint32_t)t->p[P_VOICE], nv = mode == V_UNISON ? uni_nvoice(t) : 1u, i;
+    uint32_t mode = vmode_of(t->p[P_VOICE]), nv = mode == V_UNISON ? uni_nvoice(t) : 1u, i;
     for (i = 0; i < nv; i++) {
         voice_t *v = &t->v[i];
         int32_t k = 2 * (int32_t)i - (int32_t)(nv - 1u);   /* -7 .. 7 */
@@ -979,6 +981,29 @@ static void lfo_pitch(int32_t lfo, int32_t d, int32_t *p16, int32_t *fine)
                                                      * nearest (1 is then 0.42 ct, not 0) */
 }
 static void smx_render(track_t *t, voice_t *v, uint32_t k, int32_t *dst, uint32_t n, const vmod_t *m);   /* (fx.c) */
+/* ((Coracle 1.2) FILTER NOTE) voice v rendered on its own, through its filter, then where it goes: the lanes' pans'
+ * share (lpan_render's), else dst */
+static __attribute__((noinline)) void vf_voice(track_t *t, voice_t *v, int32_t *dst, uint32_t n, const vmod_t *m, int lp)
+{
+    int32_t vb[CTL];
+    uint32_t i;
+    vf_coef_t c;
+    n = n > CTL ? CTL : n;
+    spread_clear(vb);
+    ENGINES[t->engine]->render(t, v, vb, n, m);
+    vf_coef(&c, (uint32_t)t->p[P_VFTYPE], vf_cut(t, m, v->env2), t->p[P_VFRES]);
+    vf_run(&c, vb, n, v->vf);
+    if (lp) {
+        int32_t pan = t->p[P_LPAN0 + ((uint32_t)v->s[0] & 7u)], w = pan < 0 ? -pan : pan;
+        int32_t *sd = pan > 0 ? SPREAD_BUF(t) : LPAN_BUF(t);
+        for (i = 0; i < n; i++) {
+            dst[i] += vb[i];
+            sd[i] += (vb[i] * w) >> 6;
+        }
+    } else
+        for (i = 0; i < n; i++)
+            dst[i] += vb[i];
+}
 static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
 {
     const engine_t *e = ENGINES[t->engine];
@@ -1005,6 +1030,14 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     uint32_t nr = 0, fade = t->xf_on && t->xf;
     int16_t pe_new[8];
     int32_t *sb = SPREAD_BUF(t);
+    uint32_t vfm = (uint32_t)p[P_VFMODE] < VFM_N ? (uint32_t)p[P_VFMODE] : VFM_OFF, vfa = 0;   /* ((Coracle 1.2) FILTER */
+    int32_t vfcut = p[P_VFCUT] << 8;                    /* .. TRACK: the newest voice's cutoff, vfa its age */
+    if (t->vf_seen != (uint8_t)(vfm | (uint32_t)p[P_VFTYPE] << 2)) {   /* (its MODE or TYPE changed: from silence) */
+        t->vf_seen = (uint8_t)(vfm | (uint32_t)p[P_VFTYPE] << 2);
+        memset(t->vft, 0, sizeof t->vft);
+        for (i = 0; i < NVOICE; i++)
+            t->v[i].vf[0] = t->v[i].vf[1] = t->v[i].vf[2] = t->v[i].vf[3] = 0;
+    }
     for (i = 0; i < n; i++)
         out[i] = 0;
     if (t->spread_on | t->lpan_on)
@@ -1083,7 +1116,16 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
                 eg3_tick(t, v);
             mod_voice(t, v, &m, v->fine + tune_fine + bend_fine);
         }
-        if (t->lpan_on && t->p[P_LPAN0 + ((uint32_t)v->s[0] & 7u)])   /* ((2.0, #36) a lane off C: its share of the
+        if (vfm != VFM_OFF && p[P_VFENV] && !(MOD(t).on && (MOD(t).env2 & 1u)))   /* ((Coracle 1.2) FILTER's ENV 2, */
+            env2_tick(t, v);                            /* where the matrix did not tick it) */
+        if (vfm == VFM_TRACK && v->age >= vfa) {        /* (TRACK: the newest voice's cutoff) */
+            vfa = v->age;
+            vfcut = vf_cut(t, &m, v->env2);
+        }
+        if (vfm == VFM_NOTE && !(t->engine == ENGI_SAMPLE && v->s[4] >= 0x8000))   /* ((Coracle 1.2) its own filter */
+            vf_voice(t, v, t->spread_on > v->side ? sb : out, n, &m,
+                     t->lpan_on && t->p[P_LPAN0 + ((uint32_t)v->s[0] & 7u)]);
+        else if (t->lpan_on && t->p[P_LPAN0 + ((uint32_t)v->s[0] & 7u)])   /* ((2.0, #36) a lane off C: its share of the
                                                                       * sides (lpan_render) */
             lpan_render(t, v, out, n, &m);
         else if (t->engine == ENGI_SAMPLE && v->s[4] >= 0x8000)   /* ((Skiff, #21) a user sample's sound: its LEVEL and
@@ -1092,6 +1134,15 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         else
             e->render(t, v, t->spread_on > v->side ? sb : out, n, &m);   /* ((1.3) SPREAD: the left ones) */
         nr++;
+    }
+    if (vfm == VFM_TRACK) {                             /* ((Coracle 1.2) FILTER TRACK: the sum's, SPREAD's, the lanes' */
+        vf_coef_t c;                                    /* pans': one cost, however many notes */
+        vf_coef(&c, (uint32_t)p[P_VFTYPE], vfcut, p[P_VFRES]);
+        vf_run(&c, out, n, t->vft[0]);
+        if (t->spread_on)
+            vf_run(&c, sb, n, t->vft[1]);
+        if (t->lpan_on)
+            vf_run(&c, LPAN_BUF(t), n, t->vft[2]);
     }
     if (t->spread_on)
         spread_sum(out, sb, n);                         /* (out: every voice; spread_buf: the left ones) */

@@ -26,6 +26,12 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
 }
 #include "../firmware/src/storage.c"
 #include "../firmware/src/upreset.c"
+static uint32_t up_nsound_max(void)                    /* ((Coracle 1.2) the most values any engine's sound stores */
+{
+    uint32_t e, m = 0;
+    for (e = 0; e < NENGINES; e++) m = up_nsound(e) > m ? up_nsound(e) : m;
+    return m;
+}
 
 static int check(const char *what, int ok)
 {
@@ -68,10 +74,10 @@ int main(void)
                                       up_valid(&r) && !memcmp(r.name, "Bass One", 8) && !r.name[8]);
     ok = 1;
     for (i = 0; i < P_COUNT; i++)
-        ok &= up_param(&r, i) == (sound_kept(i) ? -999 : (int16_t)(-40 + (int32_t)(i % 100u)));
+        ok &= up_param(&r, i) == (up_skip(i, r.engine) ? -999 : (int16_t)(-40 + (int32_t)(i % 100u)));
     bad += check("UP_PUT values (negative v14 too); (mutable-seq) the sound's alone", ok);
     bad += check("(mutable-seq) a version 7 record: the bitmap, the sound's values, the pattern passed over",
-                 r.ver == UP_VER_MAP && r.np == up_nsound() && up_nsound() + UP_MAPB <= UP_SIDS && !up_pat(&r) &&
+                 r.ver == UP_VER_MAP && r.np == up_nsound(r.engine) && up_nsound_max() + UP_MAPB <= UP_SIDS && !up_pat(&r) &&
                  !r.sid[UP_MAPB + r.np]);
     bad += check("UP_PUT short frame -> args", up_parse(a, n - 1u, &r, &slot) == 1);
     {
@@ -319,10 +325,10 @@ int main(void)
     ok = P_SLCR == 45 && P_SLDEPTH + 1 == P_M1SRC && P_M4AMT + 1 == P_FM1_ATK && P_FM4_LEVEL + 1 == P_CHRD &&
          P_VOIC + 1 == P_LN0 && P_LN7 + 1 == P_DIR && P_DKREL + 1 == P_DTYPE && P_LDECAY7 + 1 == P_LSYNC &&
          P_ESYNC + 1 == P_LPAN0 && P_LPAN7 + 1 == P_FOLLOW && P_FNOTE + 1 == P_STRUM && P_SDIR + 1 == P_GEN &&
-         P_G23 + 1 == P_M6SRC && P_M8AMT + 1 == P_ECRV && P_EG3CRV + 1 == P_XBPOL && P_XDPOL + 1 == P_SHRATE && P_SHSLEW + 1 == P_LNNOTE && P_TRS7 + 1 == P_E0 && P_E0 == 212 && P_COUNT == 220;  /* ((Skiff) DIR, the ducking; phase 9: DRIVE, ENV 2, the
+         P_G23 + 1 == P_M6SRC && P_M8AMT + 1 == P_ECRV && P_EG3CRV + 1 == P_XBPOL && P_XDPOL + 1 == P_SHRATE && P_SHSLEW + 1 == P_LNNOTE && P_TRS7 + 1 == P_VFMODE && P_VFKEY + 1 == P_X0 && P_X7 + 1 == P_E0 && P_E0 == 226 && P_COUNT == 234;  /* ((Skiff) DIR, the ducking; phase 9: DRIVE, ENV 2, the
                                                               * lanes; 1.3: LFO SYNC TRIG POL, SPREAD, INSERT, ENV SYNC;
                                                               * (2.0, #36) the lane pans; (2.1) the chord follow; (2.5)
-                                                              * STRUM, DIR; (mutable-seq) the generators) */
+                                                              * STRUM, DIR; (mutable-seq) the generators; (Coracle 1.2) the FILTER, EDIT 3, 4) */
     for (i = 0; i < 45u; i++)
         ok &= v[i] == (int16_t)(2000 + i);
     for (i = P_SLCR; i < P_E0; i++)
@@ -385,9 +391,9 @@ int main(void)
         sev.used = UP_USED; sev.engine = 2; memcpy(sev.name, "SEVEN", 5);
         up_set_sound(&sev, s);
         up_params(&sev, v, def);
-        ok = sev.ver == UP_VER_MAP && sev.np == up_nsound() && up_valid(&sev) && !up_pat(&sev) && !up_grid(&sev);
+        ok = sev.ver == UP_VER_MAP && sev.np == up_nsound(sev.engine) && up_valid(&sev) && !up_pat(&sev) && !up_grid(&sev);
         for (i = 0; i < P_COUNT; i++)
-            ok &= v[i] == (sound_kept(i) ? def[i] : s[i]);
+            ok &= v[i] == (up_skip(i, sev.engine) ? def[i] : s[i]);
         for (k = UP_MAPB + sev.np; k < UP_SIDS; k++)
             ok &= !sev.sid[k];
         ok &= !sound_kept(P_SLCR) && !sound_kept(P_XBRATE) && !sound_kept(P_M8AMT) && sound_kept(P_AMODE) &&
@@ -401,7 +407,7 @@ int main(void)
         up_params(&got, v, def);
         ok = up_valid(&got);
         for (i = 0; i < P_COUNT; i++)
-            ok &= v[i] == (sound_kept(i) ? def[i] : s[i]);
+            ok &= v[i] == (up_skip(i, sev.engine) ? def[i] : s[i]);
         got = sev;                                          /* an older one's: an id it lacks */
         got.sid[p_sid(P_XCRATE) >> 3] &= (uint8_t)~(1u << (p_sid(P_XCRATE) & 7u));
         {   /* (its values without that one) */

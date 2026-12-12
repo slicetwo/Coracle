@@ -227,11 +227,11 @@ int main(void)
                  P_SLCR == P_DETUNE + 1 && P_SLDEPTH + 1 == P_M1SRC && P_M4AMT + 1 == P_FM1_ATK && P_FM4_LEVEL + 1 == P_CHRD && P_VOIC + 1 == P_LN0 &&
                  P_LN7 + 1 == P_DIR && P_DIR + 1 == P_DKSRC && P_DKREL + 1 == P_DTYPE && P_LDECAY7 + 1 == P_LSYNC &&
                  P_ESYNC + 1 == P_LPAN0 && P_LPAN7 + 1 == P_FOLLOW && P_FNOTE + 1 == P_STRUM && P_SDIR + 1 == P_GEN &&
-                 P_GOWN + 1 == P_G0 && P_G23 + 1 == P_M6SRC && P_M8AMT + 1 == P_ECRV && P_EG3CRV + 1 == P_XBPOL && P_XDPOL + 1 == P_SHRATE && P_SHSLEW + 1 == P_LNNOTE && P_TRS7 + 1 == P_E0 &&
-                 P_E0 == 212 &&                /* ((1.3) LFO SYNC .. ENV SYNC: P_COUNT past 127; (2.0, #36) the lane pans;
+                 P_GOWN + 1 == P_G0 && P_G23 + 1 == P_M6SRC && P_M8AMT + 1 == P_ECRV && P_EG3CRV + 1 == P_XBPOL && P_XDPOL + 1 == P_SHRATE && P_SHSLEW + 1 == P_LNNOTE && P_TRS7 + 1 == P_VFMODE &&
+                 P_VFKEY + 1 == P_X0 && P_X7 + 1 == P_E0 && P_E0 == 226 &&   /* ((Coracle 1.2) the FILTER, EDIT 3, 4) */                /* ((1.3) LFO SYNC .. ENV SYNC: P_COUNT past 127; (2.0, #36) the lane pans;
                                                * (2.1) the chord follow; (2.5) STRUM, DIR; (mutable-seq) GENERATE RESET,
                                                * the block's owner, its 24 values) */
-                 P_COUNT == PROJ_NP_V3 + 163u && PROJ_NP == 103u && PROJ_NX == 32u && PROJ_NX == PROJ_PX_MAX &&
+                 P_COUNT == PROJ_NP_V3 + 177u && PROJ_NP == 103u && PROJ_NX == 32u && PROJ_NX == PROJ_PX_MAX &&
                  PROJ_NP_V3 == PROJ_NP_V2 + 4u);
     bad += check("SKF1 fits one flash object, the retained cache in NOINIT", sizeof(project_store_t) <= 4096u - 256u &&
                  sizeof(project_store_t) == 3840u && 0xC8u + 4u * sizeof(project_store_t) <= 0x3D50u);
@@ -1018,7 +1018,7 @@ int main(void)
              st.raw[g0] == GSID_COUNT && st.raw[p0] == SID_COUNT && st.raw[p1 - 3u] == a.t[1].engine &&
              st.raw[p1 + 1u + P_LEVEL] == (uint8_t)(a.t[1].p[P_LEVEL] + 64) &&
              p1 + 4u * (1u + SID_COUNT + 3u) + 1u + SID_COUNT <= PROJ_STORE4 - 16u && !memcmp(st.raw + PROJ_STORE4 - 16u, "SKF4 TEST", 9);
-        bad += check("  ((ms17) 2816) bytes: layout 1, the lists at 10 (4 bytes an entry), globals and tracks by count, name at "
+        bad += check("  ((Coracle 1.2) 2944) bytes: layout 1, the lists at 10 (4 bytes an entry), globals and tracks by count, name at "
                      "2800", ok);
         bad += check("  read from a retained 3840-byte slot too; loaded and saved again: byte for byte",
                      proj_import(&c, &st, (int)sizeof st) && proj_pack2(&st2, &c, PROJ_SKF) && !memcmp(&st, &st2, sizeof st));
@@ -1115,12 +1115,33 @@ int main(void)
             ok &= proj_import(&c, &st2, (int)PROJ_STORE4A) && !memcmp(c.name, a.name, sizeof a.name);
             for (k2 = 0; k2 < NTRK; k2++)
                 for (i = 0; i < P_COUNT; i++)
-                    ok &= c.t[k2].p[i] == (i >= P_ECRV && i <= P_TRS7 ? param_desc_of(a.t[k2].engine, i)->def
+                    ok &= c.t[k2].p[i] == (i >= P_ECRV && i < P_E0 ? param_desc_of(a.t[k2].engine, i)->def
                                                                         : a.t[k2].p[i]);
             for (i = G_DSYNC; i <= G_RDUCK; i++)
                 ok &= c.g[i] == GP[i].def;
             bad += check("  (mutable-seq) a 2560-byte record of before (184 ids): ENV 3 and the CURVES at their "
                          "defaults, the rest as it was", ok);
+        }
+        {   /* ((Coracle 1.2) a record of 1.1 (before the FILTER and EDIT 3, 4): 2816 bytes, 220 ids a track) */
+            uint32_t k2, at = p0;
+            st2 = st;
+            for (k2 = 0; k2 < NTRK; k2++) {             /* (each track's ids past 220 out) */
+                skf4_edit(&st2, &st2, at + 1u + 220u, -(int)(SID_COUNT - 220u), at, -(int)(SID_COUNT - 220u));
+                at += 1u + 220u + 3u;
+            }
+            ok = st2.raw[p0] == 220u;
+            memcpy(st2.raw + 4, &(uint32_t){2816u}, 4);
+            memmove(st2.raw + 2800u, st2.raw + PROJ_STORE4 - 16u, 12u);
+            memset(st2.raw + 2812u, 0, sizeof st2.raw - 2812u);
+            memcpy(st2.raw + 2812u, &(uint32_t){proj_hash(st2.raw, 2812u)}, 4);
+            ok &= proj_fmt_of(st2.raw, 2816) == &PROJ_SKF4C && proj_import(&c, &st2, 2816) &&
+                  !memcmp(c.name, a.name, sizeof a.name);
+            for (k2 = 0; k2 < NTRK; k2++)
+                for (i = 0; i < P_COUNT; i++)
+                    ok &= c.t[k2].p[i] == (i >= P_VFMODE && i < P_E0 ? param_desc_of(a.t[k2].engine, i)->def
+                                                                      : a.t[k2].p[i]);
+            bad += check("  (Coracle 1.2) a 2816-byte record of 1.1 (220 ids): the FILTER, EDIT 3, 4 at their defaults, "
+                         "the rest as it was", ok);
         }
 #define SKF4_BAD(off, v) (st2 = st, st2.raw[(off)] = (v), sum = proj_hash(st2.raw, PROJ_STORE4 - 4u), \
                           memcpy(st2.raw + PROJ_STORE4 - 4u, &sum, 4), !proj_import(&c, &st2, (int)PROJ_STORE4))

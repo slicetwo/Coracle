@@ -801,7 +801,9 @@ static void test_ms15(void)
           mod_order_step(MSRC_ORDER, MS_N, MS_ENV3, 1) == MS_SLEW && mod_order_step(MSRC_ORDER, MS_N, MS_SH, 1) == MS_M1 &&
           mod_order_step(MSRC_ORDER, MS_N, MS_M1 + 7, 1) == MS_KEY && mod_order_step(MSRC_ORDER, MS_N, MS_EXPR, 5) == MS_EXPR &&
           mod_order_step(MSRC_ORDER, MS_N, MS_OFF, -3) == MS_OFF;
-    ok &= mod_order_step(MDST_ORDER, MD_N, MD_PITCH, 1) == MD_E1 && mod_order_step(MDST_ORDER, MD_N, MD_E1 + 7, 1) == MD_CUT &&
+    ok &= mod_order_step(MDST_ORDER, MD_N, MD_PITCH, 1) == MD_E1 && mod_order_step(MDST_ORDER, MD_N, MD_E1 + 7, 1) == MD_X1 &&
+          mod_order_step(MDST_ORDER, MD_N, MD_X1 + 7, 1) == MD_CUT && mod_order_step(MDST_ORDER, MD_N, MD_SHP, 1) == MD_VF &&
+          mod_order_step(MDST_ORDER, MD_N, MD_VF + 2, 1) == MD_AMP &&
           mod_order_step(MDST_ORDER, MD_N, MD_INS + 3, 1) == MD_FX && mod_order_step(MDST_ORDER, MD_N, MD_FX + 16, 1) == MD_VEL &&
           mod_order_step(MDST_ORDER, MD_N, MD_G1 + 7, 1) == MD_RATE && mod_order_step(MDST_ORDER, MD_N, MD_LX + 8, 1) == MD_ENVP &&
           mod_order_step(MDST_ORDER, MD_N, MD_ENVP + 11, 1) == MD_MAC && MDST_ORDER[MD_N - 1] == MD_MAC + 7;
@@ -818,6 +820,23 @@ static void test_ms15(void)
     mod_end(t);
     ok &= t->p[P_ATK] == 10 && t->p[P_EG2_SUS] == 100;
     check("(ms15) ENV1 ATK, ENV2 SUS .. as destinations: AMT 32 at a full source half the range, for the block", ok);
+    ok = str_eq(N_MDST[MD_X1], "E9") && str_eq(N_MDST[MD_X1 + 7], "E16") && str_eq(N_MDST[MD_VF], "FLT CUT") &&
+         str_eq(N_MDST[MD_VF + 2], "FLT ENV");
+    fresh(0, 0);                                        /* (Coracle 1.2) MODW on E11 (ANALOG's XMOD) and the FILTER's CUTOFF, ENV AMT */
+    t->p[P_X2] = 20;
+    t->p[P_VFCUT] = 100;
+    t->p[P_VFENV] = 0;
+    t->mw = 127;
+    slot(t, 0, MS_MODW, MD_X1 + 2, 32);
+    slot(t, 1, MS_MODW, MD_VF, -32);
+    slot(t, 2, MS_MODW, MD_VF + 2, 64);
+    ok &= mod_begin(t) && t->p[P_X2] > 75 && t->p[P_X2] < 90 && t->p[P_VFCUT] > 30 && t->p[P_VFCUT] < 45 &&
+          t->p[P_VFENV] > 55;
+    mod_end(t);
+    ok &= t->p[P_X2] == 20 && t->p[P_VFCUT] == 100 && t->p[P_VFENV] == 0;
+    ok &= str_eq(mod_dst_name(t, MD_X1 + 2), "XMOD") && t->engine == 0u;   /* (named as the engine names it) */
+    check("(Coracle 1.2) E9..E16 and FLT CUT, RES, ENV as destinations: moved for the block (in the knob's range), back "
+          "after; E11 on ANALOG: XMOD", ok);
     ok = LFO_INC[0] > 0u && LFO_INC[0] * 50u < LFO_INC[32] && LFO_INC[32] < LFO_INC[33];
     param_format(&TP[P_LRATE], 0, v, &u);
     ok &= str_eq(v, "200") && str_eq(u, "s");

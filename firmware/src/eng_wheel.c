@@ -102,7 +102,15 @@ typedef struct {                 /* per part, once per block (wheel_block) */
     int32_t rwet;                /* rotary amount, Q15 (ramps on / off) */
     int32_t am[2];               /* this block's amplitude, Q15, per rotor */
     int32_t fm[2];               /* this block's pitch offset, Q16 of the increment, per rotor */
+    int32_t wb;                  /* ((Coracle 1.2) WARBLE */
 } drw_trk_t;
+/* ((Coracle 1.2) EDIT 3 "VOICING" (P_X0..P_X3, each 0 by default: the organ as always; once a block, no state):
+ *   WARBLE  each wheel a little off its pitch (its own way, up to ~5 cents): an old, living organ
+ *   PDECAY  PERC's decay, 20 ms .. 2.5 s (0: PERC's own, fast or slow)
+ *   RSPEED  the rotors' speeds, from still (-64) to twice (63)
+ *   RDEPTH  their depth (the level and the Doppler), from none (-64) to twice (63) */
+enum { WX_WARBLE, WX_PDECAY, WX_RSPEED, WX_RDEPTH };
+static const int8_t DRW_WB[DRW_NP] = {3, -5, 2, -4, 6, -2, 5, -6, 4};
 
 typedef struct {                 /* per voice */
     uint32_t ph[DRW_NP];
@@ -147,6 +155,9 @@ static void wheel_block(track_t *t)
     T->pk = perc ? (int32_t)(3u + ((perc - 1u) & 1u)) : DRW_NP;   /* 2ND: 4', 3RD: 2 2/3' */
     T->plev = perc == 3u || perc == 4u ? 12000 : 24000;
     T->pdec = perc >= 5u ? 65457u : 65219u;             /* tau 0.6 s / 0.15 s */
+    if (p[P_X0 + WX_PDECAY])                            /* ((Coracle 1.2) PDECAY: tau 2^(7 x / 127) x 20 ms */
+        T->pdec = 65536u - 152698880u / pow2_q16(p[P_X0 + WX_PDECAY] * 7 * 192 / 127);
+    T->wb = p[P_X0 + WX_WARBLE];
     T->clk = p[P_E5] * 180;
     if (p[P_E6]) {                                      /* y = 6 / (2 + g) tanh(g x / 2) */
         T->dg = 256 + p[P_E6] * 6;                      /* 1 .. 4 */
@@ -157,14 +168,21 @@ static void wheel_block(track_t *t)
     /* rotors: each speed eases to its target (high rotor tau ~0.37 s, low ~1.5 s) */
     for (k = 0; k < 2u; k++) {
         int32_t sp, c, sn, dep;
-        T->rsp[k] += (DRW_ROT_SPD[k][rot] - T->rsp[k]) >> (k ? 11 : 9);
+        int32_t tgt = DRW_ROT_SPD[k][rot];
+        if (p[P_X0 + WX_RSPEED])                        /* ((Coracle 1.2) RSPEED */
+            tgt = (tgt >> 6) * (64 + p[P_X0 + WX_RSPEED]);
+        T->rsp[k] += (tgt - T->rsp[k]) >> (k ? 11 : 9);
         sp = T->rsp[k];
         T->rph[k] += (uint32_t)sp;
         sn = sine_i(T->rph[k]);
         c = sine_i(T->rph[k] + 0x40000000u);
         dep = k ? 7000 : 13000;                         /* AM depth: low rotor 21 %, high 40 % */
+        if (p[P_X0 + WX_RDEPTH])                        /* ((Coracle 1.2) RDEPTH */
+            dep = dep * (64 + p[P_X0 + WX_RDEPTH]) >> 6;
         T->am[k] = 32767 - mulq15(dep, (32767 - c) >> 1);
         T->fm[k] = (sn * (sp >> (k ? 17 : 16))) >> 15;  /* Doppler: +-0.5 % fast (high), +-0.2 % (low) */
+        if (p[P_X0 + WX_RDEPTH])
+            T->fm[k] = T->fm[k] * (64 + p[P_X0 + WX_RDEPTH]) >> 6;
     }
     T->rwet += ((rot ? 32767 : 0) - T->rwet) >> 5;      /* ~25 ms in or out */
     for (k = 0; k < 2u; k++) {
@@ -211,6 +229,8 @@ static void wheel_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
         while (x > DRW_FOLD_LIM[k])                     /* fold back above ~6 kHz */
             x >>= 1;
         inc = drw_ratio(k, x);
+        if (T->wb)                                      /* ((Coracle 1.2) WARBLE */
+            inc += (uint32_t)((int32_t)(inc >> 16) * ((DRW_WB[k] * T->wb) >> 2));
         r = inc < DRW_XOVER;                            /* 1: the low rotor */
         g1 = mulq15(g1, T->am[r]);
         inc += (uint32_t)((int32_t)(inc >> 16) * T->fm[r]);
@@ -291,6 +311,13 @@ static const engine_t ENG_WHEEL = {
         {"CLICK", 0, 0, 127, 40, F_PCT, 0},
         {"DRIVE", 0, 0, 127, 0, F_PCT, 0},
         {"ROTOR", N_DRW_ROTR, 0, 2, 1, F_ENUM, 0},
+    },
+    .page_title2 = {"VOICING", 0},
+    .edit2 = {                   /* ((Coracle 1.2) wheel_block, wheel_render) */
+        {"WARBLE", 0, 0, 127, 0, F_PCT, 0},
+        {"PDECAY", 0, 0, 127, 0, F_PCT, 0},
+        {"RSPEED", 0, -64, 63, 0, F_BIPCT, 0},
+        {"RDEPTH", 0, -64, 63, 0, F_BIPCT, 0},
     },
     .presets = WHEEL_PRESETS,
     .npresets = NELEM(WHEEL_PRESETS),
