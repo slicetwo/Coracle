@@ -90,7 +90,7 @@ static __attribute__((noinline)) void table_render_c(track_t *t, voice_t *v, int
     rb = (int32_t)wt_gain(WT_G[bank * 8u + wb], inc1);
     ra2 = (int32_t)wt_gain(WT_G[bank2 * 8u + wa2], inc2);
     rb2 = (int32_t)wt_gain(WT_G[bank2 * 8u + wb2], inc2);
-    key = (int32_t)(0x10000u | (bank * 8u + wa) | (bank2 * 8u + wa2) << 8);   /* (both pairs: table_render's keys
+    key = (int32_t)((1u << 16) | (bank * 8u + wa) | (bank2 * 8u + wa2) << 8);   /* (both pairs: table_render's keys
                                                        * are under 0x10000, so a change of path takes them again too) */
     if (key != v->s[4]) {
         pa = wt_at(A, ph0 - inc1);
