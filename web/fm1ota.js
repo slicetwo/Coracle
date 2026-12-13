@@ -202,7 +202,8 @@ export class Updater {
   async find(filter) {
     const live = (p) => p.state !== "disconnected";
     // never probe other gear ((2.5, #83) "FMini-1 Update": macOS's name for the SMK-37's update loader)
-    const ours = (p) => /fm-1|fm1|fmini|smk|elite|mke-p37|starry|felucca|coracle|skiff|ota|composite|sinco|usb-midi|m-vave/i.test(p.name || "");
+    // ((Coracle 1.2.2) "Clipper": iPadOS keeps the name it first saw an FM-1 under, and Clipper is an FM-1 firmware)
+    const ours = (p) => /fm-1|fm1|fmini|smk|elite|mke-p37|starry|felucca|coracle|skiff|clipper|ota|composite|sinco|usb-midi|m-vave/i.test(p.name || "");
     const outs = [...this.access.outputs.values()].filter(live);
     const ins = [...this.access.inputs.values()];
     for (const p of ins) this.seen.add(`in: ${p.name || "?"}${live(p) ? "" : " (disconnected)"}`);
