@@ -3074,7 +3074,7 @@ static int test_fm6_lab(void)
 
 static int test_edit_cycle(void)
 {
-    static const char *const CYC_A[] = {"EDIT 1", "EDIT 2", "EDIT 3", "EDIT 4", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
+    static const char *const CYC_A[] = {"EDIT 1", "EDIT 3", "EDIT 4", "EDIT 2", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
                                         "EDIT 1"};   /* ((Coracle 1.2) EDIT 3, 4, the FILTER) */
     static const char *const CYC_F[] = {"EDIT 1", "EDIT 2", "OPERATOR", "ALL OPS", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
                                         "EDIT 1"};
@@ -3092,7 +3092,7 @@ static int test_edit_cycle(void)
         ok &= !str_eq(PAGES[i].title, "ENGINE");
     bad += check("no ENGINE page (engines are the EDIT layer's)", ok);
     set_engine_of(TSEL, 0);
-    bad += check("EDIT cycle (ANALOG): EDIT 1..4, FILTER, FILTER 2, VOICE, VOICE 2, EDIT 1", engine_cycle(CYC_A, NELEM(CYC_A)));
+    bad += check("EDIT cycle (ANALOG): EDIT 1 3 4 2 (OSC, OSC 2, COLOR, FLT), FILTER, FILTER 2, VOICE, VOICE 2, EDIT 1", engine_cycle(CYC_A, NELEM(CYC_A)));
 #if FELUCCA_FM4
     set_engine_of(TSEL, 1);
     bad += check("EDIT cycle (DIGITAL): EDIT 1 EDIT 2 OP1..OP4 ENV OP LEVEL FILTER FILTER 2 VOICE VOICE 2 EDIT 1",

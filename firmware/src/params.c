@@ -792,9 +792,11 @@ static const page_t PAGES[] = {
                                                                           * (2.5) STRUM, its DIR (voice.c) */
     {"FOLLOW", FAM_SCL, SC_TRACK, GR_FOLLOW, {P_FOLLOW, P_FMODE, P_FNOTE, 0xFF}},   /* (2.1) again: the chord follow */
     {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E0, P_E1, P_E2, P_E3}},
+    {"EDIT 3", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X0, P_X1, P_X2, P_X3}},   /* ((Coracle 1.2) the engine's eight more */
+    {"EDIT 4", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X4, P_X5, P_X6, P_X7}},   /* (engine_t.edit2; none: not shown), then
+                                                       * EDIT 2: the sound's pages, then the filters' (ANALOG, TABLE's FLT
+                                                       * by FILTER, FILTER 2), then VOICE */
     {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E4, P_E5, P_E6, P_E7}},
-    {"EDIT 3", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X0, P_X1, P_X2, P_X3}},   /* ((Coracle 1.2) the engine's eight more: */
-    {"EDIT 4", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X4, P_X5, P_X6, P_X7}},   /* engine_t.edit2 (none: not shown) */
     {"OPERATOR", FAM_EDIT, SC_TRACK, GR_FMOP, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (FM6 LAB) FM6 only: an operator's values */
     {"ALL OPS", FAM_EDIT, SC_TRACK, GR_FMALL, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (FM6 LAB) FM6 only: the voice's (ui_fm6.c) */
     {"LANES", FAM_EDIT, SC_TRACK, GR_LANES, {0xFF, 0xFF, 0xFF, 0xFF}},   /* DRUM only: LANE, its LEVEL TUNE DECAY

@@ -155,7 +155,7 @@ static __attribute__((noinline)) void pd_bends_o(pd_t *b, const track_t *t, int3
 }
 static inline void pd_bends(pd_t *b, const track_t *t, voice_t *v, const vmod_t *m) { pd_bends_o(b, t, &v->s[7], m, 0); }
 
-/* ((Coracle 1.2) EDIT 3 "LINE 2", EDIT 4 "DCW" (P_X0..P_X7, each 0 by default; any set: phase_render_c, else the
+/* ((Coracle 1.2) EDIT 3 "PHASE 2" (line 2), EDIT 4 "DCW" (P_X0..P_X7, each 0 by default; any set: phase_render_c, else the
  * loops as they always were, phase_loop's x a constant 0):
  *   INTVL   line 2 -24..+24 semitones from line 1 (DETUNE's cents on top); line 2 sounds with any of INTVL DCW 2 BAL
  *   DCW 2   line 2's DCW that much from line 1's (-64..63): two timbres at once
@@ -405,7 +405,7 @@ static const engine_t ENG_PHASE = {
         {"SUB", 0, 0, 127, 0, F_PCT, 0},
         {"FOLD", 0, 0, 127, 0, F_PCT, 0},       /* 1.5.5 (#104): 0 = off, the sound as before */
     },
-    .page_title2 = {"LINE 2", "DCW"},
+    .page_title2 = {"PHASE 2", "DCW"},   /* ((EDIT 3 after EDIT 1 "PHASE") */
     .edit2 = {                   /* ((Coracle 1.2) phase_render_c) */
         {"INTVL", 0, -24, 24, 0, F_INT, U_ST},
         {"DCW 2", 0, -64, 63, 0, F_BIPCT, 0},

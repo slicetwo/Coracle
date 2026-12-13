@@ -718,7 +718,7 @@ any engine:
 - The cutoff: CUTOFF, the filter routings every engine has (ENV and LFO to FLT, the matrix's CUT), KEYTRK around C4,
   and ENV AMT × ENV 2 (either way, up to the whole range).
 
-**EDIT 3 and EDIT 4** come after EDIT 2 on the engines that have them. Every knob is 0 by default: a sound plays as
+On the engines that have them, **EDIT 3 and EDIT 4** come right after EDIT 1, so the sound's pages come first, then the filters (EDIT 2, which is ANALOG's and TABLE's own FLT, then FILTER and FILTER 2), then VOICE. Every knob is 0 by default: a sound plays as
 before until you turn one. DRIFT, wherever it is, sets each note's oscillators a little off tune (up to ±25 cents),
 differently every note.
 
@@ -730,7 +730,7 @@ differently every note.
 - **WEST**: MOD (**MWAVE** the modulator's wave; **MFINE** it off its RATIO, for beating and bells; **FB** it
   modulating itself; **FM ENV** the envelope on FM) and COLOR (**FSHAPE** a sine or triangle folder; **GRES** the
   gate's resonance, 0 as GATE sets it; **STRIKE** a noise burst into the folder at each note; **DRIFT**).
-- **PHASE**: LINE 2 (**INTVL**; **DCW 2** line 2's bend apart from line 1's; **BAL** between the lines; **NOISE** on
+- **PHASE**: PHASE 2 (**INTVL**; **DCW 2** line 2's bend apart from line 1's; **BAL** between the lines; **NOISE** on
   line 1's phase, the CZ's noise modulation) and DCW (**KEYDCW**, **VELDCW** the key and velocity on DCW; **DRIFT**;
   **SUBOCT** SUB one or two octaves down).
 - **TRIO**: VOICES (**W1 W2 W3** each oscillator's own wave; **LVL3** osc 3's level) and CHIP (**ARP** the chips'
