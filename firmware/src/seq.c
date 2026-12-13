@@ -1384,7 +1384,7 @@ static void seq_start(void)
         t->nud = 0;                                /* (Skiff) no NUDGE pending */
         t->rskip_n = 0;
         t->rh_n = 0;
-        t->rat_left = 0;
+        t->rat_left = t->rat_ties = 0;
         sq[i].alt = 0;                             /* ((2.5) STRUM ALT: DOWN first, every time from PLAY) */
         if (t->p[P_LSYNC] && (t->p[P_LTRIG] || ENGINES[t->engine]->oneshot))   /* (#16) LFO 2 FREE + SYNC: in time */
             t->lfo_ph = (uint32_t)t->p[P_LPHASE] << 25;   /* with the bars from PLAY ((2.2, #94) a kit's too: its LFO
@@ -1486,7 +1486,7 @@ static void seq_stop(void)
     for (i = 0; i < NTRK; i++) {
         seq_release(&trk[i]);
         trk[i].rh_n = 0;                           /* a recorded note held over the stop: as far as it got */
-        trk[i].rat_left = 0;
+        trk[i].rat_left = trk[i].rat_ties = 0;
         trk[i].nud = 0;                            /* (Skiff) no NUDGE pending */
     }
     memset(fol_src, 0, sizeof fol_src);            /* ((2.1) no chords: the followers as written until theirs play) */
@@ -1651,6 +1651,7 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     int32_t qtrn = qseq && t->p[P_QUANT] == QN_SEQT ? t->p[P_TRANS] : 0;
     if (!(skip & SEQ_REP)) {
         t->rat_left = 0;
+        t->rat_ties = 0;
         if ((skip & SEQ_MISS) ||
             (!(skip & SEQ_ROLLED) && step_chance(s) < 100u && rng() % 100u >= step_chance(s))) {
             if (!ties || !held) {
@@ -1683,8 +1684,22 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     }
     if (hits > 1u) {                                /* RATCH: the gate of a part, no slide or tie out */
         uint32_t L = step_samples(t, period, f);
-        if (!(skip & SEQ_REP))
+        if (!(skip & SEQ_REP)) {
+            uint32_t ix = nx, nt = 0;               /* ((Coracle 1.2.2) its parts over the note's whole length: the */
+            const step_t *q = ns;                   /* TIE steps after it too (forward: the steps after it known) */
+            if (t->p[P_DIR] == DIR_FWD)
+                while (q->time == ST_TIE && nt + 1u < len) {
+                    L += step_samples(t, period, ix);
+                    nt++;
+                    ix = (ix + 1u) % len;
+                    q = &t->step[ix];
+                }
             t->rat_left = (uint8_t)(hits - 1u);
+            t->rat_len = L;
+            t->rat_ties = (uint8_t)nt;
+        } else {
+            L = t->rat_len;
+        }
         rpart = hits - 1u - (t->rat_left < hits ? t->rat_left : hits - 1u);   /* ((Coracle 1.1) this part: RHYTHM SPEED */
         gate = (rat_at(s, rpart + 1u, hits, L) - rat_at(s, rpart, hits, L)) * sg / 128u;   /* its length, VEL) */
     } else if (grace) {                           /* (Skiff) FLAM: this hit the grace, short; seq_ratchet the full one */
@@ -1822,7 +1837,7 @@ static __attribute__((noinline)) void seq_ratchet(track_t *t, uint32_t period)
         t->rat_left = 0;
         return;
     }
-    if (t->rat_pos < rat_at(s, hits - t->rat_left, hits, step_samples(t, period, t->fire_idx)))   /* ((Coracle 1.1)) */
+    if (t->rat_pos < rat_at(s, hits - t->rat_left, hits, t->rat_len))   /* ((Coracle 1.1); (1.2.2) its TIEs' too) */
         return;
     t->rat_left--;
     seq_step(t, s, period, SEQ_REP);
@@ -1886,6 +1901,8 @@ static __attribute__((noinline)) void seq_enter(track_t *t, uint32_t period, uin
                                                          * the matrix's TIME: later still; past the step, at its end) */
         t->late_at = h;
         t->nud |= NUD_LATE;
+    } else if (t->rat_ties && t->step[i].time == ST_TIE) {   /* ((Coracle 1.2.2) a TIE a RATCH spreads over: the */
+        t->rat_ties--;                              /* ratcheted step still the one playing, its parts' time going on */
     } else {
         t->rat_pos = t->seq_pos;
         seq_fire(t, i, period, 0u);
@@ -2252,7 +2269,7 @@ static __attribute__((noinline)) void events_block(uint32_t n)
         midi_hint = 0;
         for (i = 0; i < NTRK; i++) {
             trk[i].rh_n = trk[i].rskip_n = 0;
-            trk[i].seq_n = trk[i].seq_hold = trk[i].slide_glide = trk[i].rat_left = 0;
+            trk[i].seq_n = trk[i].seq_hold = trk[i].slide_glide = trk[i].rat_left = trk[i].rat_ties = 0;
         }
         pr |= (1u << NTRK) - 1u;
         fm1_in.virt = 0;                               /* ((2.2) REMOTE's buttons: a lost release lets them go too) */

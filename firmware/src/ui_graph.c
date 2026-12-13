@@ -1950,11 +1950,17 @@ static void graph_names(void)
     }
 }
 
-/* (Skiff U5) an EDIT page of ANALOG (its own graphs: ui_pgraph.c graph_osc, graph_flt) */
+/* (Skiff U5) an EDIT page of ANALOG (its own graphs: ui_pgraph.c graph_osc, graph_tone); ((Coracle 1.2.2) TABLE's TONE,
+ * EDIT > FILTER and FILTER 2 (graph_tone, graph_vfilt): a still graph, not the scope */
 static int analog_page(const page_t *pg, const track_t *t)
 {
     return pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_ANALOG;
 }
+static int table_tone_page(const page_t *pg, const track_t *t)
+{
+    return pg->scope == SC_ENGINE && pg->id[0] == P_E4 && ENGINES[t->eng_req % NENGINES] == &ENG_TABLE;
+}
+static int vfilt_page(const page_t *pg) { return pg->id[0] == P_VFMODE || pg->id[0] == P_VFENV; }
 
 static uint32_t graph_signature(void)
 {
@@ -1967,7 +1973,8 @@ static uint32_t graph_signature(void)
     h ^= (uint32_t)pg->graph * 131u + TSEL->eng_req + song.sel * 7777u + ui.page * 1291u;
     if (strip_kind() == SK_TITLE)                    /* MENU > LARGE: the page's title (its engine, its number) */
         return h ^ 0x5A17u;
-    if ((pg->graph == GR_NONE && !analog_page(pg, t)) || pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
+    if ((pg->graph == GR_NONE && !analog_page(pg, t) && !table_tone_page(pg, t) && !vfilt_page(pg)) ||
+        pg->graph == GR_SMIX) h ^= ui.frame / 2u;   /* the scope; (#21)
                                                       * SAMPLES' waveform as EDIT's */
     for (i = 0; i < P_COUNT; i++)
         h = (h ^ (uint32_t)t->p[i]) * 16777619u;
@@ -2442,7 +2449,7 @@ static void graph_events(void)
             cv_text_on(14, y + CAP_IN(S, 16), &AF_S, lock ? "LOCK" : "AUTO", sel ? T_INK : lock ? T_ACCENT : T_MID, bg);
             GFX_HOOK_ALIGN(0, y, 0, y + 16, AL_V, "list row text centred up/down");
             cv_text_on(54, y + CAP_IN(S, 16), &AF_S, b, sel ? T_INK : T_MID, bg);
-            param_format(d, e->value, b, &unit);
+            param_format(d, MO_VAL(d, e), b, &unit);
             if (unit && unit[0] && str_len(b) + str_len(unit) < sizeof b)
                 str_cpy(b + str_len(b), unit, sizeof b - str_len(b));
             ev_name(t, id, nm);
@@ -3243,10 +3250,16 @@ static void draw_graph(void)
             else if ((pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE &&
                      sample_wave.ready) graph_sample(c);   /* ((#21) SAMPLES: the sample's) */
             else if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6) graph_fm6(t, c);   /* EDIT 1 and 2 */
-            else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's OSC and FLT */
+            else if (analog_page(pg, t)) {           /* (Skiff U5) ANALOG's: ((1.2.2) TONE the curve, the rest the wave */
                 cv_oy = 0;
-                if (pg->id[0] == P_E0) graph_osc(t, c);
-                else graph_flt(t, c);
+                if (pg->id[0] == P_E4) graph_tone(t, c);
+                else graph_osc(t, c);
+            } else if (table_tone_page(pg, t)) {     /* ((Coracle 1.2.2) TABLE's TONE */
+                cv_oy = 0;
+                graph_tone(t, c);
+            } else if (vfilt_page(pg)) {             /* ((Coracle 1.2.2) EDIT > FILTER, FILTER 2 */
+                cv_oy = 0;
+                graph_vfilt(t, c);
             }
 #if FELUCCA_FM4
             else if ((pg->scope == SC_ENGINE || pg->id[0] == P_FM1_LEVEL) && t->eng_req % NENGINES == ENGI_DIGITAL)

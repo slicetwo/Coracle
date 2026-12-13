@@ -1192,7 +1192,8 @@ static void setup(int s)
         } else
             go_title("ARP");
         break;
-    case S_EDIT_FLT: TSEL->p[P_E5] = 100; go_title("EDIT 2"); ui.hot_col = 1; ui.hot_t = 30; break;
+    case S_EDIT_FLT:                                /* ((Coracle 1.2.2) ANALOG's TONE: LADDR, RES up */
+        TSEL->p[P_E4] = VFT_LADDER; TSEL->p[P_E6] = 100; go_title("EDIT 2"); ui.hot_col = 2; ui.hot_t = 30; break;
     case S_GLOBAL_SWING: song.g[G_SWING] = 60; go_title("GLOBAL"); ui.hot_col = 1; ui.hot_t = 30; break;
     case S_VOICE_GLIDE: TSEL->p[P_GLIDE] = 60; go_title("VOICE"); ui.hot_col = 1; ui.hot_t = 30; break;
     case S_LFO_RUN:                                  /* (Skiff) the LFO 1.4 s after a note: FADE's rise, RATE's cycles */
@@ -1244,7 +1245,7 @@ static void setup(int s)
     case S_VOICE: go_title("VOICE"); break;
     case S_GLOBAL: go_title("GLOBAL"); break;
     case S_CHORUS: go_title("CHORUS"); break;   /* ((U3, N4) GLO's; SYSTEM gone, R2) */
-    case S_EDIT_ANALOG: go_title("EDIT 1"); break;
+    case S_EDIT_ANALOG: TSEL->p[P_E2] = 705; go_title("EDIT 1"); break;   /* ((1.2.2) DETUNE +7.05 st */
     case S_EDIT_DIGITAL: eng(E_FM); go_title("EDIT 1"); break;
     case S_OP_ENV: eng(1); go_title("OP1 ENV"); break;
     case S_EDIT_WHEEL: eng(7); go_title("EDIT 1"); ui.hot_col = 1; ui.hot_t = 30; break;
@@ -1308,10 +1309,11 @@ static void setup(int s)
         ui.hot_col = s == S_RATCHET ? 0 : 1; ui.hot_t = 30;
         break;
     }
-    case S_EDIT3:                                   /* ((Coracle 1.2) ANALOG's EDIT 3 "OSC 2": a fifth up, SQR, some XMOD */
-        TSEL->p[P_X0] = 7; TSEL->p[P_X1] = 2; TSEL->p[P_X2] = 30; go_title("EDIT 3"); ui.hot_col = 2; ui.hot_t = 30; break;
-    case S_EDIT4:                                   /* .. EDIT 4 "COLOR": RING, FOLD, DRIFT, FTYPE LADDR */
-        TSEL->p[P_X4] = 40; TSEL->p[P_X5] = 60; TSEL->p[P_X6] = 20; TSEL->p[P_X7] = VFT_LADDER; go_title("EDIT 4");
+    case S_EDIT3:                                   /* ((Coracle 1.2.2) ANALOG's OSC 2: XMOD, RING, NOISE, its TONE */
+        TSEL->p[P_X0] = 30; TSEL->p[P_X1] = 20; TSEL->p[P_X2] = 40; TSEL->p[P_X3] = -30; go_title("EDIT 3");
+        ui.hot_col = 3; ui.hot_t = 30; break;
+    case S_EDIT4:                                   /* .. COLOR: FOLD, DRIFT, SUBOSC, SUB WAVE SIN */
+        TSEL->p[P_X4] = 60; TSEL->p[P_X5] = 20; TSEL->p[P_X6] = 70; TSEL->p[P_X7] = 1; go_title("EDIT 4");
         ui.hot_col = 3; ui.hot_t = 30; break;
     case S_EDIT3_WEST: case S_EDIT3_NOISE: {        /* .. WEST's "MOD" (TRI, MFINE -12, FB, FM ENV); NOISE's one page */
         uint32_t e;
@@ -2167,7 +2169,7 @@ static void sweep_columns(void)
                         }
                         mask |= 1u << sp_face[c];
                     }
-                    if (v - d->min > 300) v = d->max - 1;      /* wide ranges: the ends */
+                    if (v - d->min > 300 && v < d->max - 1) v = d->max - 1;   /* wide ranges: the ends ((1.2.2) once) */
                 }
                 *vp = (int16_t)v0;
                 sp_nknob += mask != 0u;

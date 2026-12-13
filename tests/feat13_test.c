@@ -749,6 +749,7 @@ static int mod_more(void)
     ok &= mod_begin(t) && MOD(t).ldep == 32767;
     mod_end(t);
     bad += check("  DEPTH: MODW 0 closes the LFO, full opens it; no DEPTH slot: the LFO untouched", ok);
+    t->p[P_M8SRC] = t->p[P_M8DST] = t->p[P_M8AMT] = 0;   /* ((Coracle 1.2.2) not the preset's key tracking (slot 8) */
     mslot(t, 0, MS_KEY, MD_VEL, 32);                    /* KEY -> VEL: +12 semitones, AMT 32: +11 */
     ok = !mod_begin(t);                                 /* (no per-block work for it) */
     trk_note_on(t, 72, 100);

@@ -244,3 +244,6 @@ DIM	diminished
 SEMI	semitone
 NOI	noise
 DRIFT	drift
+# --- (Coracle 1.2.2) ANALOG's pages, the matrix's TONE CUT
+NTONE	noise tone
+TONE CUT	tone cutoff

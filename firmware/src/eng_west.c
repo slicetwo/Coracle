@@ -239,7 +239,7 @@ static const engine_t ENG_WEST = {
         {"DEPTH", 0, 0, 127, 80, F_PCT, 0},
         {"TONE", 0, 0, 127, 110, F_CUTOFF, 0},
     },
-    .page_title2 = {"MOD", "COLOR"},
+    .page_title2 = {"MOD", "STRIKE"},   /* ((Coracle 1.2.2) COLOR: after a filter only */
     .edit2 = {                   /* ((Coracle 1.2) west_render_c) */
         {"MWAVE", N_WEST_MW, 0, 3, 0, F_ENUM, 0},
         {"MFINE", 0, -64, 63, 0, F_INT, 0},

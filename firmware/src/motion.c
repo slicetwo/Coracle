@@ -86,13 +86,39 @@ static uint64_t motion_lock_steps(uint32_t k)
             m |= (uint64_t)1 << (motion.event[i].place & 63u);
     return m;
 }
+/* ((Coracle 1.2.2) a wide parameter's value (its range past -64..127: DETUNE's cents, +-1200) as an event holds it:
+ * a code -64..127 (k = code - 32, -95..95): |k| up to 50 the cents themselves, 51..94 quarter tones from 75 to 1150,
+ * 95 the octave. A lock of it plays the nearest of those (every whole semitone, every cent up to +-0.50) */
+static int mo_wide(const param_desc_t *d) { return d->min < -64 || d->max > 127; }
+static int32_t mo_dec(const param_desc_t *d, int32_t c)
+{
+    int32_t k, a;
+    if (!mo_wide(d))
+        return c;
+    k = c - 32;
+    a = k < 0 ? -k : k;
+    a = a <= 50 ? a : a >= 95 ? 1200 : 75 + (a - 51) * 25;
+    return k < 0 ? -a : a;
+}
+static int32_t mo_enc(const param_desc_t *d, int32_t v)
+{
+    int32_t a, k;
+    if (!mo_wide(d))
+        return v;
+    a = v < 0 ? -v : v;
+    k = a <= 50 ? a : a >= 1175 ? 95 : 51 + clamp((a - 75 + 12) / 25, 0, 43);
+    if (a > 50 && a < 63)                             /* (between 50 cents and the first quarter tone: the nearer) */
+        k = 50;
+    return (v < 0 ? -k : k) + 32;
+}
+#define MO_VAL(d, e) mo_dec((d), (e)->value)           /* (an event's value, as the parameter takes it) */
 /* the lock of track t on step / id: 1 and its value in *v, 0 = none */
 static int motion_lock_get(const track_t *t, uint32_t step, uint32_t id, int16_t *v)
 {
     uint32_t i, place = trk_index(t) << 6 | step;
     for (i = 0; i < motion.count; i++)
         if (motion.event[i].place == place && MOTION_ID(&motion.event[i]) == id && motion.event[i].lock) {
-            *v = motion.event[i].value;
+            *v = (int16_t)MO_VAL(param_desc_of(eng_idx(t->eng_req), id), &motion.event[i]);
             return 1;
         }
     return 0;
@@ -183,8 +209,8 @@ static int motion_put(track_t *t, uint32_t step, uint32_t id, int16_t value, uin
     if (k >= NTRK || step >= NSTEP || !motion_param(id)) return 1;
     if ((motion_lost >> k) & 1u) { motion_full = 1; return 2; }   /* (phase 5: the pattern's own did not fit) */
     d = param_desc_of(eng_idx(t->eng_req), id);
-    if (value < d->min || value > d->max || value < -64 || value > 127) return 1;
-    value = (int16_t)param_fit(d, value);                    /* (a retired KIT: the kit it plays) */
+    if (value < d->min || value > d->max || (!mo_wide(d) && (value < -64 || value > 127))) return 1;
+    value = (int16_t)mo_enc(d, param_fit(d, value));         /* (a retired KIT: the kit it plays; (1.2.2) wide: its code) */
     f = motion_guard();
     for (i = 0; i < motion.count; i++)
         if (motion.event[i].place == (k << 6 | step) && MOTION_ID(&motion.event[i]) == id) break;
@@ -192,7 +218,7 @@ static int motion_put(track_t *t, uint32_t step, uint32_t id, int16_t value, uin
     motion.event[i].place = (uint16_t)(k << 6 | step);
     motion.event[i].id = (uint8_t)id;
     motion.event[i].lock = kind != 0u;
-    motion.event[i].value = (int8_t)value;                   /* (-64..127: checked above) */
+    motion.event[i].value = (int8_t)value;                   /* (-64..127: checked above, or a wide one's code) */
     RING_PUBLISH();
     if (i == motion.count) motion.count++;
     motion.on |= (uint8_t)(1u << k);
@@ -273,7 +299,8 @@ static __attribute__((noinline)) void motion_unlock(track_t *t, uint32_t step, c
             if ((e->place >> 6) != k || MOTION_ID(e) != id || e->lock || s > (int32_t)step || s <= best)
                 continue;                               /* (automation only, no lock) */
             best = s;
-            v = (int16_t)param_fit(param_desc_of(eng_idx(t->eng_req), id), e->value);
+            v = (int16_t)param_fit(param_desc_of(eng_idx(t->eng_req), id),
+                                   MO_VAL(param_desc_of(eng_idx(t->eng_req), id), e));
         }
         t->p[id] = v;
     }
@@ -297,7 +324,7 @@ static __attribute__((noinline)) void motion_step(track_t *t, uint32_t step, con
         uint32_t id = MOTION_ID(e);
         if (e->place != (k << 6 | step) || (e->lock && !play)) continue;
         const param_desc_t *d = param_desc_of(eng_idx(t->eng_req), id);
-        t->p[id] = (int16_t)param_fit(d, e->value);
+        t->p[id] = (int16_t)param_fit(d, MO_VAL(d, e));
         motion_active[k][id / 32u] |= 1u << (id % 32u);
         if (e->lock)
             motion_locked[k][id / 32u] |= 1u << (id % 32u);
@@ -372,14 +399,14 @@ static int motion_move(track_t *t, uint32_t i, uint32_t step, uint32_t id, int16
     if (at >= 0 && (uint32_t)at != i)
         return 1;
     d = param_desc_of(eng_idx(t->eng_req), id);
-    if (v < d->min || v > d->max || v < -64 || v > 127)
+    if (v < d->min || v > d->max || (!mo_wide(d) && (v < -64 || v > 127)))
         return 1;
     f = motion_guard();
     if (motion.event[i].place != (trk_index(t) << 6 | step) || MOTION_ID(&motion.event[i]) != id)
         motion_restore(t);                              /* (a value alone: what sounds stays) */
     motion.event[i].place = (uint16_t)(trk_index(t) << 6 | step);
     motion.event[i].id = (uint8_t)id;                  /* (its kind kept) */
-    motion.event[i].value = (int8_t)param_fit(d, v);
+    motion.event[i].value = (int8_t)mo_enc(d, param_fit(d, v));
     motion_unguard(f);
     return 0;
 }

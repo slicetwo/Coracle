@@ -41,8 +41,8 @@ static void notes_on(const uint8_t *n, uint32_t k) { while (k--) trk_note_on(&tr
 static void notes_off(const uint8_t *n, uint32_t k) { while (k--) trk_note_off(&trk[0], n[k]); }
 static int32_t ramp(uint32_t b, uint32_t n, int32_t a, int32_t z) { return a + (z - a) * (int32_t)b / (int32_t)(n - 1u); }
 
-static void xmod_sweep(uint32_t b, uint32_t n) { trk[0].p[P_X2] = (int16_t)ramp(b, n, 0, 90); }
-static void fold_sweep(uint32_t b, uint32_t n) { trk[0].p[P_X5] = (int16_t)ramp(b, n, 0, 110); }
+static void xmod_sweep(uint32_t b, uint32_t n) { trk[0].p[P_X0] = (int16_t)ramp(b, n, 0, 90); }   /* (1.2.2: XMOD) */
+static void fold_sweep(uint32_t b, uint32_t n) { trk[0].p[P_X4] = (int16_t)ramp(b, n, 0, 110); }   /* (FOLD) */
 static void cut_sweep(uint32_t b, uint32_t n)
 {
     trk[0].p[P_VFCUT] = (int16_t)(40 + 50 * sine_i((uint32_t)b * 0x00600000u) / 32768);
@@ -66,13 +66,13 @@ int main(int argc, char **argv)
     if (!wf)
         return 1;
     wav_hdr(wf, 0);
-    /* 1. ANALOG: OSC 2 a fifth up, XMOD swept from 0 */
+    /* 1. ANALOG: OSC 2 a fifth up (DETUNE +7.00), XMOD swept from 0 */
     setup("ANALOG", 1);                               /* (SOFT PAD) */
-    trk[0].p[P_X0] = 7;
+    trk[0].p[P_E2] = 700;
     notes_on(FIFTH, 2); run(SEC(4), xmod_sweep); notes_off(FIFTH, 2); run(SEC(0.8), 0);
-    /* 2. ANALOG: FOLD swept, FTYPE LADDR, SUBOSC */
+    /* 2. ANALOG: FOLD swept after TONE (LADDR), the sub after it */
     setup("ANALOG", 0);                               /* (SAW LEAD) */
-    trk[0].p[P_X3] = 70; trk[0].p[P_X7] = VFT_LADDER;
+    trk[0].p[P_X6] = 70; trk[0].p[P_E4] = VFT_LADDER;
     notes_on(LOW, 1); run(SEC(4), fold_sweep); notes_off(LOW, 1); run(SEC(0.8), 0);
     /* 3. WEST: BONGO LPG with STRIKE, the triangle folder, DRIFT */
     setup("WEST", 0);

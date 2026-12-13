@@ -310,7 +310,7 @@ static int cc_map_test(void)
     queued(0xB0, 10, 64, 1); ok &= trk[0].p[P_PAN] == 0;
     bad += check("CC10 PAN: 0 left, 64 centre, 127 right", ok);
     queued(0xB0, 74, 127, 1); queued(0xB0, 71, 0, 1);
-    bad += check("CC74 / CC71 on ANALOG: CUT / RES", trk[0].p[P_E4] == 127 && trk[0].p[P_E5] == 0);
+    bad += check("CC74 / CC71 on ANALOG: CUT / RES ((1.2.2) E5, E6)", trk[0].p[P_E5] == 127 && trk[0].p[P_E6] == 0);
     queued(0xB1, 74, 64, 1); queued(0xB1, 74, 127, 1);
     bad += check("CC74 on FM6 (channel 2): MLVL, bipolar (127: +63)", trk[1].p[P_E2] == 63);
     memcpy(before, trk[1].p, sizeof before); queued(0xB1, 71, 99, 1);
@@ -348,14 +348,14 @@ static int cc_map_test(void)
     song.rec = 1; seq_start(); events_block(CTL);
     queued(0xB0, 74, 20, 1);
     bad += check("armed and playing: CC74 records a motion event of CUT on the selected track", motion.count == 1u &&
-                 (motion.event[0].id == P_E4 && !motion.event[0].lock) && motion.event[0].value == 20 && (motion.event[0].place >> 6) == 0u);
+                 (motion.event[0].id == P_E5 && !motion.event[0].lock) && motion.event[0].value == 20 && (motion.event[0].place >> 6) == 0u);
     queued(0xB1, 74, 20, 1);
     bad += check("  another track (channel 2, not selected): not recorded", motion.count == 1u && trk[1].p[P_E2] != 0);
     seq_stop(); events_block(CTL);
-    bad += check("  stopped: the patch's own CUT comes back", trk[0].p[P_E4] == ANALOG_PRESETS[trk[0].preset].e[4]);
+    bad += check("  stopped: the patch's own CUT comes back", trk[0].p[P_E5] == ANALOG_PRESETS[trk[0].preset].e[5]);
     song.rec = 0;
     queued(0xB0, 74, 77, 1);
-    bad += check("not armed: the CC is the new value, no event", trk[0].p[P_E4] == 77 && motion.count == 1u);
+    bad += check("not armed: the CC is the new value, no event", trk[0].p[P_E5] == 77 && motion.count == 1u);
     return bad;
 }
 /* (2.5, #111) the tempo a clock shows: steady but jittery (each pulse +-3 ms: the master, USB, a render it waits for),

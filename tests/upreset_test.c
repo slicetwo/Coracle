@@ -426,11 +426,21 @@ int main(void)
         up_params(&got, v, def);
         ok &= up_valid(&got) && v[P_XCRATE] == def[P_XCRATE] && v[P_XCSHAPE] == s[P_XCSHAPE] && v[P_E7] == s[P_E7];
         bad += check("v7: a newer record's ids passed over, an older one's defaults", ok);
-        got = sev; got.sid[UP_MAPB + 3u] = 192u;
+        got = sev; got.ver = 9; got.sid[UP_MAPB + 3u] = 192u;   /* ((Coracle 1.2.2) before version 10: no wide values */
         ok = !up_valid(&got);
+        {                                               /* (version 10: DETUNE's cents in two bytes, back as they were) */
+            int16_t w[P_COUNT], o2[P_COUNT];
+            up_rec_t wr = sev;
+            up_params(&sev, w, def);
+            w[P_E2] = -1150;
+            up_set_sound(&wr, w);
+            up_params(&wr, o2, def);
+            ok &= wr.ver == 10u && up_valid(&wr) && o2[P_E2] == -1150 && o2[P_E7] == w[P_E7] && up_param(&wr, P_E2) == -1150 &&
+                  up_param(&wr, P_E3) == w[P_E3];
+        }
         got = sev; got.np++;
         ok &= !up_valid(&got);
-        bad += check("v7 refused: a byte past 191, a count not the bitmap's", ok);
+        bad += check("v7 refused: a byte past 191 (before v10), a count not the bitmap's; (1.2.2) v10: a wide value", ok);
         memset(&six, 0, sizeof six);                        /* version 6, as 2.0 .. ms4 wrote it: 175 ids by SID */
         six.used = UP_USED; six.engine = 2; six.ver = UP_VER_SID; six.np = 175u; memcpy(six.name, "SIX", 3);
         for (k = 0; k < 175u; k++)

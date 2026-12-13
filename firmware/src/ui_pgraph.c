@@ -577,17 +577,23 @@ static int32_t osc_shape(uint32_t w, uint32_t ph)    /* +-1000 */
 }
 static void graph_osc(const track_t *t, uint16_t c)
 {
+    /* ((Coracle 1.2.2) ANALOG's OSC, OSC 2, COLOR: WAVE, its second one (WAVE 2, DETUNE: its cycle by DETUNE's ratio,
+     * MIX in) under it, NOISE's specks */
     uint32_t w = (uint32_t)t->p[P_E0] % 5u, cyc = 0xFFFFFFFFu / 72u, i;
-    int32_t mix = t->p[P_E2], det = t->p[P_E1], x, py = 0, py2 = 0;
+    uint32_t w2 = t->p[P_E1] > 0 ? (uint32_t)(t->p[P_E1] - 1) % 5u : w;
+    int32_t mix = t->p[P_E3], det = t->p[P_E2], x, py = 0, py2 = 0;
+    uint32_t cyc2 = (uint32_t)(((uint64_t)cyc * pow2_q16(det * 16 / 100)) >> 16);   /* (DETUNE's ratio, 2^(ct / 1200)) */
     char b[40], v[12];
     const char *unit;
+    if (t->p[P_E0] >= 5)                             /* (SYNC, SUB: a saw on the screen) */
+        w = w2 = 0u;
     if (UX_CRYPT) {                                  /* (Skiff C4) CRYPT: the wave as ASCII art (8 lines of 12 px), blood in
                                                       * its teeth; the second one faint */
         uint8_t L[37], L2[37];
         int32_t i;
         for (i = 0; i < 37; i++) {
             L[i] = (uint8_t)(4 - (osc_shape(w, (uint32_t)(i * 6) * cyc) * 4 + (osc_shape(w, (uint32_t)(i * 6) * cyc) < 0 ? -500 : 500)) / 1000);
-            L2[i] = (uint8_t)(4 - osc_shape(w, (uint32_t)(i * 6) * (cyc + cyc / 1000u * (uint32_t)det)) * 4 / 1000);
+            L2[i] = (uint8_t)(4 - osc_shape(w2, (uint32_t)(i * 6) * cyc2) * 4 / 1000);
         }
         for (i = 0; i + 1 < 37; i++)
             if (L[i + 1] <= L[i])
@@ -599,7 +605,7 @@ static void graph_osc(const track_t *t, uint16_t c)
     } else
     for (x = 0; x <= 216; x++) {
         int32_t y = 72 - osc_shape(w, (uint32_t)x * cyc) * 48 / 1000;
-        int32_t y2 = 72 - osc_shape(w, (uint32_t)x * (cyc + cyc / 1000u * (uint32_t)det)) * 48 / 1000;
+        int32_t y2 = 72 - osc_shape(w2, (uint32_t)x * cyc2) * 48 / 1000;
         if (x && mix > 0)
             cv_line_t(12 + x - 1, py2, 12 + x, y2, T_MID, 1);
         if (x && mix < 127)
@@ -607,16 +613,16 @@ static void graph_osc(const track_t *t, uint16_t c)
         py = y;
         py2 = y2;
     }
-    for (i = 0; i < (uint32_t)t->p[P_E3] / 3u; i++) {
+    for (i = 0; i < (uint32_t)t->p[P_X2] / 3u; i++) { /* (NOISE: EDIT 3's) */
         uint32_t h = (i + 1u) * 2654435761u;
         cv_rect(12 + (int32_t)(h % 216u), 24 + (int32_t)((h >> 16) % 96u), 2, 2, T_MID);
     }
-    str_cpy(b, ENG_ANALOG.edit[0].names[w], 8);
-    if (mix > 0 && det > 0) {
-        param_format(&ENG_ANALOG.edit[1], det, v, &unit);
-        str_cpy(b + str_len(b), ", A SECOND ONE ", 16);
-        str_cpy(b + str_len(b), v, 8);
-        str_cpy(b + str_len(b), " CT UP", 7);
+    str_cpy(b, ENG_ANALOG.edit[0].names[t->p[P_E0] % 7], 8);
+    if (mix > 0 && det && t->p[P_E0] != 5) {
+        param_format(&ENG_ANALOG.edit[2], det, v, &unit);
+        str_cpy(b + str_len(b), ", THE SECOND ", 14);
+        str_cpy(b + str_len(b), v, 10);
+        str_cpy(b + str_len(b), " ST", 4);
     }
     pg_text(12, 16, b, T_MID);
 }
@@ -630,6 +636,31 @@ static int32_t flt_off(int32_t w)                   /* a share w / 64 as a level
     static const int16_t OFF[9] = {-1000, -482, -321, -227, -161, -109, -67, -31, 0};
     int32_t i = w >> 3;
     return i >= 8 ? 0 : OFF[i] + (OFF[i + 1] - OFF[i]) * (w & 7) / 8;
+}
+static int32_t flt_level(int32_t d, int32_t res, int32_t shape);
+/* ((Coracle 1.2.2) a filter TYPE's level (vfilter.c VFT_*): LP BP HP as flt_level's shapes; LP24 and LADDR twice as
+ * steep (LADDR's flat part lower as RES rises: its bass thins); NOTCH a dip at the cutoff; MS20 LP's peak higher */
+static int32_t flt_level_t(int32_t d, int32_t res, uint32_t type)
+{
+    int32_t ad = d < 0 ? -d : d, a;
+    switch (type) {
+    case VFT_BP: return flt_level(d, res, 64);
+    case VFT_HP: return flt_level(d, res, 127);
+    case VFT_NOTCH:
+        a = 620 - (ad < 90 ? (90 - ad) * (6 + res / 20) : 0);
+        return a < 0 ? 0 : a;
+    case VFT_LP24: case VFT_LADDER:
+        a = flt_level(d, res, 0);
+        if (d < 0)
+            a -= (-d) * 32 / 10;                     /* (a second -32 a unit: 24 dB) */
+        if (type == VFT_LADDER)
+            a -= res * 120 / 127 * (d > 60 ? 1 : 0); /* (the bass under its flat part as RES rises) */
+        return a < 0 ? 0 : a;
+    case VFT_MS20:
+        a = flt_level(d, res, 0);
+        return a > 620 ? 620 + (a - 620) * 13 / 10 : a;
+    default: return flt_level(d, res, 0);
+    }
 }
 static int32_t flt_level(int32_t d, int32_t res, int32_t shape)
 {
@@ -650,6 +681,8 @@ static int32_t flt_level(int32_t d, int32_t res, int32_t shape)
 /* flt_level's curve across the panel (cut, res, shape: 0..127) in each theme's look (ANALOG's FLT, (2.5) FILTR): CRYPT
  * ASCII art (8 lines of 13 px) over its shade, a skull on its peak, a dagger at the cutoff; else the line over its fill
  * (NEON the sun's bands, QUARK a Monte Carlo fill) and the cutoff's line. *pkx, *pky: its peak (the first highest) */
+/* (a shape below 0: TYPE -1 - shape, flt_level_t's) */
+#define FLT_AT(d, r, sh) ((sh) < 0 ? flt_level_t((d), (r), (uint32_t)(-1 - (sh))) : flt_level((d), (r), (sh)))
 static void flt_curve(int32_t cut, int32_t res, int32_t shape, uint16_t c, int32_t *pkx, int32_t *pky)
 {
     int32_t fc = cut * 1000 / 127, x, py = 0, xc = 12 + fc * 216 / 1000;
@@ -660,7 +693,7 @@ static void flt_curve(int32_t cut, int32_t res, int32_t shape, uint16_t c, int32
         uint8_t L[37];
         int32_t i, pk = 0;
         for (i = 0; i < 37; i++) {
-            L[i] = (uint8_t)(8 - flt_level(fc - i * 1000 / 36, res, shape) * 8 / 1000);
+            L[i] = (uint8_t)(8 - FLT_AT(fc - i * 1000 / 36, res, shape) * 8 / 1000);
             if (L[i] < L[pk])
                 pk = i;
         }
@@ -672,7 +705,7 @@ static void flt_curve(int32_t cut, int32_t res, int32_t shape, uint16_t c, int32
     }
     cv_rect(xc, 8, 1, 114, T_DIM);
     for (x = 0; x <= 216; x++) {
-        int32_t y = 120 - flt_level(fc - x * 1000 / 216, res, shape) * 104 / 1000;
+        int32_t y = 120 - FLT_AT(fc - x * 1000 / 216, res, shape) * 104 / 1000;
         pg_under(12 + x, y, 16, 120, fill);          /* ((Skiff N4, Q4) NEON the sun's bands under it, QUARK a Monte
                                                       * Carlo fill) */
         if (x)
@@ -728,12 +761,13 @@ static void graph_ins_filter(const track_t *t, uint16_t c)
 }
 
 /* ANALOG's FLT: the low pass's curve on a pitch axis (flt_curve): flat, a peak at CUTOFF as high as RES, falling after */
-static void graph_flt(const track_t *t, uint16_t c)
+/* ((Coracle 1.2.2) a filter's curve: cut, res (0..127), its TYPE (vfilter.c); its cutoff's value (d) by its line */
+static void graph_fcurve(uint16_t c, int32_t cut, int32_t res, uint32_t type, const param_desc_t *d)
 {
-    int32_t fc = t->p[P_E4] * 1000 / 127, xc = 12 + fc * 216 / 1000, px, py;
+    int32_t xc = 12 + clamp(cut, 0, 127) * 1000 / 127 * 216 / 1000, px, py;
     char b[16];
-    flt_curve(t->p[P_E4], t->p[P_E5], 0, c, &px, &py);
-    val_unit(b, &ENG_ANALOG.edit[4], t->p[P_E4]);
+    flt_curve(clamp(cut, 0, 127), clamp(res, 0, 127), -1 - (int32_t)type, c, &px, &py);
+    val_unit(b, d, cut);
     if (UX_CRYPT && xc < 170)                        /* (Skiff C4) CRYPT: beside the dagger */
         pg_text(xc + 10, 117, b, CR_GOLD);
     else if (UX_CRYPT)
@@ -744,6 +778,22 @@ static void graph_flt(const track_t *t, uint16_t c)
         pg_text_r(xc - 4, 20, b, T_TEXT);
     pg_text(12, 135, "LOW", T_DIM);
     pg_text_r(228, 135, "HIGH", T_DIM);
+}
+/* TONE: ANALOG's (FTYPE CUTOFF RES: E0.. 4, 5, 6) or TABLE's (CUTOFF RES: E4, E5; its FTYPE EDIT 4's last) */
+static void graph_tone(const track_t *t, uint16_t c)
+{
+    if (ENGINES[t->eng_req % NENGINES] == &ENG_ANALOG)
+        graph_fcurve(c, t->p[P_E5], t->p[P_E6], (uint32_t)clamp(t->p[P_E4], 0, VFT_N - 1), &ENG_ANALOG.edit[5]);
+    else
+        graph_fcurve(c, t->p[P_E4], t->p[P_E5], ex_ftype2(t->p[P_X7]), &TP[P_VFCUT]);
+}
+/* EDIT > FILTER, FILTER 2: its curve (TYPE CUTOFF RES); MODE OFF: OFF over it, faint */
+static void graph_vfilt(const track_t *t, uint16_t c)
+{
+    int on = t->p[P_VFMODE] != VFM_OFF;
+    graph_fcurve(on ? c : T_DIM, t->p[P_VFCUT], t->p[P_VFRES], (uint32_t)clamp(t->p[P_VFTYPE], 0, VFT_N - 1), &TP[P_VFCUT]);
+    if (!on)
+        pg_text(108, 70, "OFF", T_MID);
 }
 
 /* ARP and ARP 2: the arp's notes over 16 of its steps, as arp_step plays them (the held notes, or C E G as an

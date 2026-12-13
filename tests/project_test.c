@@ -1203,14 +1203,23 @@ int main(void)
             r[i] = 99;
         ok &= sid_get(r, b, 101u) == 101u && !memcmp(r, p, 100u * sizeof r[0]) && r[100] == 99 && r[P_COUNT - 1u] == 99;
         ok &= !sid_get(r, b, 100u) && !gsid_get(h, b, 0u);   /* (shorter than its count says) */
-        p[3] = 128;
-        ok &= !sid_put(b, p);                            /* (a value no record holds; nor read: a byte past 191) */
-        p[3] = 0;
+        p[3] = 128;                                      /* ((Coracle 1.2.2) a wide value: two bytes, back as it was */
+        p[P_E2] = -1200;
+        n = sid_put(b, p);
+        for (i = 0; i < P_COUNT; i++)
+            r[i] = 99;
+        ok &= n == 1u + P_COUNT + 2u && sid_get(r, b, n) == n && !memcmp(r, p, sizeof p);
+        p[3] = 8192;
+        ok &= !sid_put(b, p);                            /* (past -8192..8191: no record holds it) */
+        p[3] = p[4] = p[5] = p[6] = 500;
+        ok &= !sid_put(b, p);                            /* (more wide ones than a track's room, SID_WIDE) */
+        p[3] = p[4] = p[5] = p[6] = 0;
+        p[P_E2] = 0;
         (void)sid_put(b, p);
         b[1u + P_COUNT - 1u] = 192u;
-        ok &= !sid_get(r, b, 1u + P_COUNT);
+        ok &= !sid_get(r, b, 1u + P_COUNT);              /* (a wide value's first byte, its second past the end) */
         bad += check("  a newer record's numbers passed over, an older one's missing ones left; too short or out of "
-                     "range refused", ok);
+                     "range refused; (1.2.2) a wide value in two bytes", ok);
     }
     printf("%s\n", bad ? "PROJECT FORMAT TEST FAILED" : "project format test passed");
     return bad != 0;

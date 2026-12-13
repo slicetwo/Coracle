@@ -94,6 +94,8 @@ static void fresh(uint32_t e, uint32_t pi)        /* the boot state (no FX tails
     host_tracks_init();
     for (k = 0; k < NPART; k++)
         host_preset(&trk[k], k ? 0u : e, k ? 0u : pi);
+    for (k = 0; k < NPART; k++)                       /* ((Coracle 1.2.2) no preset key tracking in slot 8: each check */
+        trk[k].p[P_M8SRC] = trk[k].p[P_M8DST] = trk[k].p[P_M8AMT] = 0;   /* its own routing alone */
     sel_set(0);
     hash = 0xCBF29CE484222325ull;
 }
@@ -334,7 +336,7 @@ static void test_math(void)
     mod_end(t);
     check("the engine parameters restored", t->p[P_E0 + k_pw] == 100 && t->p[P_E0 + 1] == 0);
     check("DST names: E1..E8 by the engine's labels", str_eq(mod_dst_name(t, MD_E1 + (int32_t)k_pw), "PW") &&
-                                                          str_eq(mod_dst_name(t, MD_CUT), "CUT"));
+                                                          str_eq(mod_dst_name(t, MD_CUT), "TONE CUT"));
 
     /* per-voice sources on a per-block destination: the latest note-on */
     fresh(0, 0);
@@ -822,7 +824,7 @@ static void test_ms15(void)
     check("(ms15) ENV1 ATK, ENV2 SUS .. as destinations: AMT 32 at a full source half the range, for the block", ok);
     ok = str_eq(N_MDST[MD_X1], "E9") && str_eq(N_MDST[MD_X1 + 7], "E16") && str_eq(N_MDST[MD_VF], "FLT CUT") &&
          str_eq(N_MDST[MD_VF + 2], "FLT ENV");
-    fresh(0, 0);                                        /* (Coracle 1.2) MODW on E11 (ANALOG's XMOD) and the FILTER's CUTOFF, ENV AMT */
+    fresh(0, 0);                                        /* (Coracle 1.2) MODW on E11 (ANALOG's NOISE) and the FILTER's CUTOFF, ENV AMT */
     t->p[P_X2] = 20;
     t->p[P_VFCUT] = 100;
     t->p[P_VFENV] = 0;
@@ -834,9 +836,9 @@ static void test_ms15(void)
           t->p[P_VFENV] > 55;
     mod_end(t);
     ok &= t->p[P_X2] == 20 && t->p[P_VFCUT] == 100 && t->p[P_VFENV] == 0;
-    ok &= str_eq(mod_dst_name(t, MD_X1 + 2), "XMOD") && t->engine == 0u;   /* (named as the engine names it) */
+    ok &= str_eq(mod_dst_name(t, MD_X1 + 2), "NOISE") && t->engine == 0u;   /* (named as the engine names it) */
     check("(Coracle 1.2) E9..E16 and FLT CUT, RES, ENV as destinations: moved for the block (in the knob's range), back "
-          "after; E11 on ANALOG: XMOD", ok);
+          "after; E11 on ANALOG: NOISE ((1.2.2))", ok);
     ok = LFO_INC[0] > 0u && LFO_INC[0] * 50u < LFO_INC[32] && LFO_INC[32] < LFO_INC[33];
     param_format(&TP[P_LRATE], 0, v, &u);
     ok &= str_eq(v, "200") && str_eq(u, "s");

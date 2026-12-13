@@ -167,7 +167,7 @@ static void ev_knob(uint32_t slot, int32_t s)
         if (to == (int32_t)step)
             return;
         motion_undo_take(t, 0x200u | slot | i << 4);   /* (a knob turned on, this record) */
-        (void)motion_move(t, i, (uint32_t)to, id, e->value);
+        (void)motion_move(t, i, (uint32_t)to, id, (int16_t)MO_VAL(track_desc(t, id), e));
     } else if (slot == 2u) {                            /* another parameter, from the sound's own value */
         uint32_t to = id, m = (uint32_t)(s > 0 ? s : -s);
         while (m--)                                     /* a detent each: the next free parameter */
@@ -184,13 +184,13 @@ static void ev_knob(uint32_t slot, int32_t s)
                 ui.ev_del = 0;
             return;
         }
-        if (s < 0 && e->value <= d->min) {
+        if (s < 0 && MO_VAL(d, e) <= d->min) {
             ui.ev_del = 1;
             return;
         }
         s = accel(EN_K1 + slot, s, d->fmt == F_ENUM ? 0 : d->max - d->min);
         motion_undo_take(t, 0x200u | slot | i << 4);   /* (a knob turned on, this record) */
-        (void)motion_move(t, i, step, id, (int16_t)param_turn(d, e->value, s));
+        (void)motion_move(t, i, step, id, (int16_t)param_turn(d, MO_VAL(d, e), s));
     }
     motion_undo_done(t);
     ev_follow(i);
@@ -240,7 +240,8 @@ static void ev_oct(void)
         const motion_event_t e = motion.event[idx[r]];
         uint32_t lock = !e.lock;
         motion_undo_take(t, 0);
-        (void)motion_put(t, e.place & 63u, MOTION_ID(&e), e.value, lock ? MOTION_LOCK : 0u);
+        (void)motion_put(t, e.place & 63u, MOTION_ID(&e), (int16_t)MO_VAL(track_desc(t, MOTION_ID(&e)), &e),
+                         lock ? MOTION_LOCK : 0u);
         motion_undo_done(t);
         ui_message(lock ? "NOW A LOCK" : "NOW AUTOMATION");
     }

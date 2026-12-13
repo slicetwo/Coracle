@@ -55,6 +55,8 @@ static double diff(void)                               /* how far out is from re
 /* knobs that act on another's sound: tried with that one up */
 static const struct { const char *eng, *knob; uint8_t id; int16_t v; } NEEDS[] = {
     {"TABLE", "SUBWAV", P_E3, 100},
+    {"ANALOG", "NTONE", P_X2, 90},                        /* ((1.2.2) NOISE up) */
+    {"ANALOG", "SUBWAV", P_X6, 90},                       /* (SUBOSC up) */
     {"PHASE", "SUBOCT", P_E6, 100},
     {"PHASE", "BAL", P_X0, 12},
     {"TRIO", "ARP", P_E1, 7},

@@ -248,7 +248,7 @@ static const preset_t TABLE_PRESETS[] = {
 
 static const engine_t ENG_TABLE = {
     .name = "TABLE",
-    .page_title = {"WAVE", "FLT"},
+    .page_title = {"WAVE", "TONE"},   /* ((Coracle 1.2.2) FLT: TONE, the built-in filter */
     .edit = {
         {"BANK", N_TABLE_BANK, 0, WT_BANKS - 1, 0, F_ENUM, 0},
         {"WAVE", 0, 0, 127, 0, F_INT, 0},

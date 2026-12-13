@@ -67,7 +67,7 @@ async function editorMock() {
     const e0 = E.req.get(0, 127);
     const mo = E.parse[E.CMD.MOTION](await rq(E.req.motion(0, 3, { step: 5, param: 230, value: 9 }, info.ntrk)));
     ok(a[1][0] === 2 && a[1][1] === 101 && s.scope === 0 && s.id === 229 && s.value === 10 && g.id === 229 && g.value === 10 &&
-       d.scope === 0 && d.id === 233 && d.label === "KEYTRK" && tp.track === 3 && tp.id === 228 && e0[1][0] === 0 && e0[1][1] === 127 &&
+       d.scope === 0 && d.id === 233 && d.label === "DRIVE" && tp.track === 3 && tp.id === 228 && e0[1][0] === 0 && e0[1][1] === 127 &&
        mo.events.some((e) => e.step === 5 && e.param === 230 && e.value === 9),
        "editor: wide ids: SET / GET 229 and DESC 233 as scope 2, TRACK_PARAM 228 (bit 6), a motion record of 230; 127 scope 0");
     await rq(E.req.motion(0, 2, {}, info.ntrk));

@@ -2087,9 +2087,13 @@ static void preset_fill(int16_t *p, const engine_t *e, uint32_t pi)
             p[i] = TP[i].def;
     for (i = 0; i < 8u; i++)
         p[P_E0 + i] = (int16_t)e->presets[pi].e[i];
-    for (i = 0; i < 8u; i++)                          /* ((Coracle 1.2) EDIT 3, 4: the engine's defaults (a preset's
-                                                       * MORE() may set them, below) */
-        p[P_X0 + i] = e->edit2[i].label ? e->edit2[i].def : 0;
+    for (i = 0; i < 8u; i++)                          /* ((Coracle 1.2) EDIT 3, 4: the preset's (1.2.2), else 0 */
+        p[P_X0 + i] = e->edit2[i].label ? (int16_t)clamp(e->presets[pi].x[i], e->edit2[i].min, e->edit2[i].max) : 0;
+    if (e->presets[pi].ktrk && !param_kept(P_M8SRC)) {   /* ((Coracle 1.2.2) its key tracking: KEY -> TONE CUT, slot 8 */
+        p[P_M8SRC] = MS_KEY;
+        p[P_M8DST] = MD_CUT;
+        p[P_M8AMT] = e->presets[pi].ktrk;
+    }
     p[P_ATK] = e->presets[pi].env[0];
     p[P_DEC] = e->presets[pi].env[1];
     p[P_SUS] = e->presets[pi].env[2];

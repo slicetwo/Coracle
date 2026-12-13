@@ -530,7 +530,7 @@ int main(int argc, char **argv)
         ok &= trk[0].eng_req == 0u && trk[0].p[P_LSYNC] == 3 && trk[0].p[P_LTRIG] == 1 && trk[0].p[P_LPOL] == 1 &&
               motion_base_value(&trk[0], P_SPRD) == 40 && trk[0].p[P_ITYPE] == 2 && trk[0].p[P_IA] == 80 &&
               trk[0].p[P_IMIX] == 100 && trk[0].p[P_ESYNC] == 1 && trk[0].p[P_M1SRC] == 10 &&
-              motion_base_value(&trk[0], P_E0 + 4) == 50 && trk[0].p[P_SGATE] == 64 && trk[1].eng_req == ENGI_FM6 &&
+              motion_base_value(&trk[0], P_E5) == 50 && !trk[0].p[P_E4] && trk[0].p[P_SGATE] == 64 && trk[1].eng_req == ENGI_FM6 &&
               trk[1].p[P_E7] == FM6_OWN && song.g[G_BPM] == 133 && song.g[G_SWING] == 10 && song.g[G_RTYPE] == 1 &&
               song.g[G_DTIME] == 3;
         fm6_pack(fm6_patch[1], pk);
@@ -545,7 +545,7 @@ int main(int argc, char **argv)
         for (i = n = 0; i < motion.count; i++) {
             const motion_event_t *e = &motion.event[i];
             n += e->place == 4u && e->id == P_SPRD && e->value == 100 && e->lock;
-            n += e->place == 0u && e->id == P_E0 + 4 && e->value == 30 && !e->lock;
+            n += e->place == 0u && e->id == P_E5 && e->value == 30 && !e->lock;
             n += e->place == 64u && e->id == P_IA && e->value == 20 && !e->lock;
         }
         bad += check("  its steps: NUDGE x4 (none where it did not play), RATCH, conditions; locks, automation",
@@ -571,13 +571,13 @@ int main(int argc, char **argv)
         for (k = 0; k < 5u; k++)
             ok &= up_used(k) && up_rec(k)->ver == UP_VER_MAP && !memcmp(up_rec(k)->name, b.r[k].name, 12);
         up_values(up_rec(0), v);
-        ok &= v[P_LSYNC] == 4 && v[P_SPRD] == 30 && v[P_M1SRC] == 11 && v[P_E0 + 1] == 20 && !v[P_ITYPE];
+        ok &= v[P_LSYNC] == 4 && v[P_SPRD] == 30 && v[P_M1SRC] == 11 && v[P_E2] == 20 && !v[P_E1] && !v[P_ITYPE];
         up_values(up_rec(1), v);
         ok &= v[P_ITYPE] == 5 && v[P_IA] == 70 && v[P_ESYNC] == 1 && v[P_E7] == FM6_OWN;
         up_values(up_rec(2), v);
         ok &= up_rec(2)->engine == ENGI_DRUM && v[P_E0] == 7 && v[P_LN0] == 100;
         up_values(up_rec(4), v);
-        ok &= v[P_LSYNC] == 1 && v[P_LTRIG] == 1 && v[P_LPOL] == 1 && v[P_E0 + 5] == 77 && !v[P_SPRD];
+        ok &= v[P_LSYNC] == 1 && v[P_LTRIG] == 1 && v[P_LPOL] == 1 && v[P_E6] == 77 && !v[P_SPRD];
         ok &= !upf_get(1, pk) && !memcmp(pk, fpk, sizeof pk);
         bad += check("  presets of np 104, 111 (a grid), 103 -> v7 by name; the FM6 one keeps its patch", ok);
     }

@@ -66,14 +66,17 @@
 #define UP_VER_MAP7 7u                           /* ((mutable-seq) the sound's ids alone, a bitmap: see the top) */
 #define UP_VER_MAP8 8u                           /* ((ms14) the same, its bitmap a byte longer (LFO 2..4's POLARITY past
                                                   * 192 ids): 25 bytes, 200 ids; a version 7 one still reads */
-#define UP_VER_MAP 9u                            /* ((Coracle 1.2) the same, its bitmap 30 bytes (240 ids: the FILTER's,
+#define UP_VER_MAP9 9u                           /* ((Coracle 1.2) the same, its bitmap 30 bytes (240 ids: the FILTER's,
                                                   * EDIT 3, 4's past 219): what is written now; 7 and 8 still read. Without
                                                   * the DRUM engine its lanes' TUNE and DECAY are not stored (up_skip): the
                                                   * room for the new 14 */
+#define UP_VER_MAP 10u                           /* ((Coracle 1.2.2) the same, a value outside -64..127 (DETUNE's
+                                                  * cents) in two bytes (core.h val_put): what is written now */
 #define UP_MAPB 30u                              /* (its bitmap's bytes; version 8's 25, 7's 24) */
-#define UP_MB(r) ((r)->ver >= UP_VER_MAP ? UP_MAPB : (r)->ver >= UP_VER_MAP8 ? 25u : 24u)
+#define UP_MB(r) ((r)->ver >= UP_VER_MAP9 ? UP_MAPB : (r)->ver >= UP_VER_MAP8 ? 25u : 24u)
+
 #define UP_BANK_MAGIC 0x31425055u                /* "UPB1" */
-typedef struct {
+typedef struct up_rec_s {
     uint8_t used, ver, engine, np;               /* UP_USED, UP_VER, engine, P_COUNT when stored ((2.0) v6: the ids) */
     char name[12];                               /* ASCII 32..126, 0-padded (no 0 when 12 long) */
     union {
@@ -85,6 +88,9 @@ typedef struct {
         uint8_t sid[UP_SIDS];                    /* (v4, v5: packed; (2.0) v6: by stored id, value + 64) */
     };
 } up_rec_t;
+/* ((Coracle 1.2.2) a bitmap record's value n: where it starts (its values one byte each before version 10; from it,
+ * val_get's); past its room: UP_SIDS */
+static uint32_t up_vat(const up_rec_t *r, uint32_t n);
 typedef struct {
     uint32_t magic;
     uint16_t rsize, nslot;
@@ -111,8 +117,9 @@ static int up_valid(const up_rec_t *r)
         uint32_t n = 0;
         for (uint32_t i = 0; i < UP_MB(r) * 8u; i++) n += (r->sid[i >> 3] >> (i & 7u)) & 1u;
         if (n != r->np) return 0;
-        for (uint32_t i = 0; i < r->np; i++) if (r->sid[UP_MB(r) + i] > 191u) return 0;
-        return 1;
+        if (r->ver < UP_VER_MAP)
+            for (uint32_t i = 0; i < r->np; i++) if (r->sid[UP_MB(r) + i] > 191u) return 0;
+        return up_vat(r, r->np) <= UP_SIDS;            /* ((1.2.2) its values, wide ones too, inside its room */
     }
     if (r->ver >= 4u) for (uint32_t i = 0; i < r->np; i++) if (r->sid[i] > 191u) return 0;
     return 1;
@@ -151,15 +158,41 @@ static int up_skip(uint32_t id, uint32_t e)
 }
 static void up_set_sound(up_rec_t *r, const int16_t *v)
 {
-    uint32_t s, n = 0;
+    uint32_t s, n = 0, at = UP_MAPB;
     r->ver = UP_VER_MAP;
     memset(r->sid, 0, sizeof r->sid);
     for (s = 0; s < SID_COUNT; s++)
         if (!up_skip(sid_p(s), r->engine)) {
+            uint8_t b[2];
+            uint32_t k = val_put(b, v[sid_p(s)]);
+            if (!k || at + k > UP_SIDS)                /* (never: up_nsound's sounds fit, wide values and all) */
+                break;
             r->sid[s >> 3] |= (uint8_t)(1u << (s & 7u));
-            r->sid[UP_MAPB + n++] = (uint8_t)(v[sid_p(s)] + 64);
+            memcpy(r->sid + at, b, k);
+            at += k;
+            n++;
         }
     r->np = (uint8_t)n;
+}
+static uint32_t up_vat(const up_rec_t *r, uint32_t n)
+{
+    uint32_t at = UP_MB(r), i;
+    int16_t v;
+    for (i = 0; i < n; i++) {
+        uint32_t k = r->ver >= UP_VER_MAP ? (at < UP_SIDS ? val_get(r->sid + at, UP_SIDS - at, &v) : 0u) : 1u;
+        if (!k)
+            return UP_SIDS + 1u;
+        at += k;
+    }
+    return at;
+}
+static int16_t up_vget(const up_rec_t *r, uint32_t n)   /* (value n of a bitmap record) */
+{
+    uint32_t at = up_vat(r, n);
+    int16_t v = 0;
+    if (at < UP_SIDS)
+        val_get(r->sid + at, UP_SIDS - at, &v);
+    return v;
 }
 
 static int16_t up_param(const up_rec_t *r, uint32_t id)   /* (the stored value of parameter id; -999: none there) */
@@ -171,7 +204,7 @@ static int16_t up_param(const up_rec_t *r, uint32_t id)   /* (the stored value o
         return -999;
     for (i = 0; i < s; i++)
         n += (r->sid[i >> 3] >> (i & 7u)) & 1u;
-    return (int16_t)((int32_t)r->sid[UP_MB(r) + n] - 64);
+    return up_vget(r, n);
 }
 static uint32_t up_nsound(uint32_t e)            /* (the values a record of engine e's sound holds today) */
 {
@@ -231,7 +264,7 @@ static void up_params(const up_rec_t *r, int16_t *out, const int16_t *def)
         for (i = 0; i < UP_MB(r) * 8u && n < r->np; i++)
             if ((r->sid[i >> 3] >> (i & 7u)) & 1u) {
                 if (sid_p(i) < P_COUNT && !sound_kept(sid_p(i)))   /* ((ms17) the track's never: a newer one's id) */
-                    out[sid_p(i)] = (int16_t)((int32_t)r->sid[UP_MB(r) + n] - 64);
+                    out[sid_p(i)] = up_vget(r, n);
                 n++;
             }
         return;

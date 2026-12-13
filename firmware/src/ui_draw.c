@@ -918,7 +918,7 @@ static void draw_columns(void)
             fmt_kn(val, (int32_t)r + 1, (int32_t)n);
             step = e->place & 63u;
             id = MOTION_ID(e);
-            v = e->value;
+            v = (int16_t)MO_VAL(track_desc(t, id), e);   /* ((Coracle 1.2.2) a wide one's code: its value */
         } else {
             ev_fix();
             str_cpy(val, "ADD", sizeof val);

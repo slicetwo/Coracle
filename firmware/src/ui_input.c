@@ -484,6 +484,8 @@ static int32_t accel(uint32_t role, int32_t s, int32_t range)
         m = ACC_RATE / (i > pi ? i : pi ? pi : 1u);
         a = range > 64 ? 8u : 4u;                       /* (the cap) */
         m = m < 1u ? 1u : m > a ? a : m;
+        if (range > 255)                                /* ((Coracle 1.2.2) a wide range (DETUNE's 2400 cents): the */
+            m *= m;                                     /* square, up to 64 a detent; slow, still 1 */
     }
     ui.enc_t[role] = now | up << 24 | (i ? i : 1u) << 25;
     return s * (int32_t)m;

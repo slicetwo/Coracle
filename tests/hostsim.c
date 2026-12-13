@@ -104,6 +104,13 @@ static void host_preset_values(track_t *t, uint32_t e, uint32_t pi, const preset
     t->preset = (uint8_t)pi;
     for (i = 0; i < 8u; i++)
         t->p[P_E0 + i] = p->e[i];
+    for (i = 0; i < 8u; i++)                      /* ((Coracle 1.2.2) EDIT 3, 4, the key tracking: ui.c preset_fill */
+        t->p[P_X0 + i] = ENGINES[e]->edit2[i].label ? p->x[i] : 0;
+    if (p->ktrk) {
+        t->p[P_M8SRC] = MS_KEY;
+        t->p[P_M8DST] = MD_CUT;
+        t->p[P_M8AMT] = p->ktrk;
+    }
     t->p[P_ATK] = p->env[0];
     t->p[P_DEC] = p->env[1];
     t->p[P_SUS] = p->env[2];
@@ -418,8 +425,8 @@ static int steal_test(const char *dir)
     for (p = 0; p < NPART; p++) {
         track_t *t = &trk[p];
         host_preset(t, 0, 5);                      /* ANALOG SINE KEY, as a plain held sine: */
-        t->p[P_E4] = 127;                          /* filter open, no resonance, no drive */
-        t->p[P_E5] = t->p[P_E6] = 0;
+        t->p[P_E5] = 127;                          /* ((1.2.2) TONE CUT, RES, DRIVE) filter open, no resonance, */
+        t->p[P_E6] = t->p[P_E7] = 0;               /* no drive */
         t->p[P_ED_FLT] = 0;
         t->p[P_ATK] = 40;                          /* slow attack, full sustain, no sends */
         t->p[P_SUS] = 127;
@@ -482,8 +489,8 @@ static int steal_test(const char *dir)
 static void xfade_sine(track_t *t)
 {
     host_preset(t, 0, 5);                          /* ANALOG SINE KEY, as a plain held sine */
-    t->p[P_E4] = 127;
-    t->p[P_E5] = t->p[P_E6] = 0;
+    t->p[P_E5] = 127;                              /* ((Coracle 1.2.2) CUTOFF; RES, DRIVE */
+    t->p[P_E6] = t->p[P_E7] = 0;
     t->p[P_ED_FLT] = 0;
     t->p[P_ATK] = 40;
     t->p[P_SUS] = 127;
@@ -1075,8 +1082,8 @@ int main(int argc, char **argv)
             inst.p[P_LEVEL] = (int16_t)atoi(getenv("LEVEL"));
         if (getenv("SWEEP")) {          /* cutoff and resonance sweeps while a note is held */
             uint32_t t = f * 1000 / FS;  /* ms */
-            inst.p[P_E4] = (int16_t)((t / 4) % 256 < 128 ? (t / 4) % 128 : 127 - (t / 4) % 128);
-            inst.p[P_E5] = (int16_t)((t / 7) % 256 < 128 ? (t / 7) % 128 : 127 - (t / 7) % 128);
+            inst.p[P_E5] = (int16_t)((t / 4) % 256 < 128 ? (t / 4) % 128 : 127 - (t / 4) % 128);
+            inst.p[P_E6] = (int16_t)((t / 7) % 256 < 128 ? (t / 7) % 128 : 127 - (t / 7) % 128);
             fm1_in.notes = (f > FS / 20) ? (1u << 7) : 0;
         }
         if (getenv("NOTE"))             /* NOTE=k: one key (7 = C4, see OCT) held to 0.5 s before the end */

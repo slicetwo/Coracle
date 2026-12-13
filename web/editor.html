@@ -648,7 +648,7 @@ const PUSH = new Set([CMD.CHANGED, CMD.RELOAD, CMD.STEP_CHANGED, CMD.TRACK_CHANG
 /* user preset bank: name 1..12 printable ASCII, a 16-step pattern of (note, flags 1 acc 2 slide 4 tie) */
 const UP = { NAME_MAX: 12, PAT: 16, LIST_MAX: 16 };
 const PAT_REST = 65;                              /* (#28) LIST: an entry that is a REST (patterns 1..64, 0 empty) */
-const F = { INT: 0, PCT: 1, BIPCT: 2, TIME: 3, LFOHZ: 4, CUTOFF: 5, DB: 6, SEMI: 7, ENUM: 8, BPM: 9, NOTE: 10, ONOFF: 11, OCT: 12, STEPS: 13, ST16: 14 };
+const F = { INT: 0, PCT: 1, BIPCT: 2, TIME: 3, LFOHZ: 4, CUTOFF: 5, DB: 6, SEMI: 7, ENUM: 8, BPM: 9, NOTE: 10, ONOFF: 11, OCT: 12, STEPS: 13, ST16: 14, SHAPE: 15, CENT: 16 };
 /* (Skiff #27) THEME CUSTOM: the colours a set holds (COLORS, cmd 39), each theme's own to start from (tools/gen_ui_palettes.py:
    BG SURF TEXT THEME ACCENT, then the six tracks', RGB565; test_web.mjs checks them against build/gen/ui_palettes.h), the
    tokens the editor wears while CUSTOM is in use, and the contrast it warns by (WCAG; below the generator's minimums, so
@@ -1433,6 +1433,7 @@ function fmtValue(d, v) {
     case F.CUTOFF: { const h = 30 * Math.pow(16000 / 30, (v & 127) / 127); return h < 1000 ? [String(Math.round(h)), "Hz"] : [(h / 1000).toFixed(1), "kHz"]; }
     case F.DB: return v <= 0 ? ["OFF", ""] : [((v - 112) / 2).toFixed(1), "dB"];
     case F.SEMI: return [sign(v), "st"];
+    case F.CENT: return [v ? (v > 0 ? "+" : "-") + (Math.abs(v) / 100).toFixed(2) : "0.00", "st"];   /* ((Coracle 1.2.2) DETUNE's cents */
     case F.ENUM: return [d.names[v - d.min] ?? String(v), d.unit || ""];
     case F.BPM: return [String(v), "BPM"];
     case F.NOTE: return [NOTE_NAMES[((v % 12) + 12) % 12], ""];
@@ -2358,7 +2359,7 @@ function makeMockDevice(opt = {}) {
   const E = (label, names, def) => D(label, F.ENUM, 0, names.length - 1, def, names);
   const MSRC = ["OFF", "LFO 1", "ENV 1", "VEL", "KEY", "RAND", "MODW", "AT", "EXPR", "ENV 2", "S&H", "SLEW", "LFO 2", "LFO 3", "LFO 4", "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "ENV 3"];   /* ((Skiff phase 9) ENV2;
                                                        (1.3) S&H SLEW) */
-  const MDST = ["OFF", "PITCH", "CUT", "SHP", "AMP", "PAN", "DIST", "CHO", "DLY", "REV", "1 RATE", "VIB", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8",
+  const MDST = ["OFF", "PITCH", "TONE CUT", "SHP", "AMP", "PAN", "DIST", "CHO", "DLY", "REV", "1 RATE", "VIB", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8",
     "1 DEPTH", "VEL", "TIME",                        /* ((1.3) the LFO's depth; at a note: VEL, TIME) */
     "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8",
     "2 RATE", "2 SHAPE", "2 SLOPE", "3 RATE", "3 SHAPE", "3 SLOPE", "4 RATE", "4 SHAPE", "4 SLOPE", "INS A", "INS B", "INS C", "INS MIX",
@@ -2412,30 +2413,31 @@ function makeMockDevice(opt = {}) {
   const RATIO = [".5", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "14", "16"];
   const P = (name, e, env = [10, 70, 90, 60], mono = 0, pat = 0, more = []) => ({ name, e, env, mono, pat, more });
   const ENG = [
-    { name: "ANALOG", titles: ["OSC", "FLT"], edit: [E("WAVE", ["SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "SUB"], 0), D("DETUNE", F.INT, 0, 127, 10, null, "ct"), D("MIX", F.PCT, 0, 127, 64),
-        D("NOISE", F.PCT, 0, 127, 0), D("CUTOFF", F.CUTOFF, 0, 127, 90), D("RES", F.PCT, 0, 127, 30), D("DRIVE", F.PCT, 0, 127, 0), D("KEYTRK", F.PCT, 0, 127, 64)],
-      presets: [P("SAW LEAD", [0, 12, 64, 0, 90, 30, 10, 64], [4, 70, 100, 50], 1, 4), P("SOFT PAD", [0, 20, 64, 4, 60, 10, 0, 32], [80, 90, 110, 95], 0, 5),
-        P("SQR BASS", [1, 0, 0, 0, 50, 70, 40, 64], [0, 60, 40, 30], 1, 2), P("PWM STR", [4, 8, 40, 0, 75, 20, 0, 48], [60, 80, 110, 85], 0, 5),
-        P("ACID", [0, 0, 0, 0, 50, 100, 25, 64], [0, 55, 20, 30], 1, 1), P("SINE KEY", [3, 6, 50, 0, 127, 0, 0, 0], [2, 80, 30, 70], 0, 6),
-        P("RAVE", [4, 30, 64, 0, 85, 20, 30, 64], [20, 80, 110, 60], 1, 13), P("SUB BASS", [3, 0, 0, 0, 40, 0, 20, 0], [0, 60, 100, 20], 1, 8),
-        P("SYNTH PLUCK", [0, 8, 50, 0, 30, 40, 0, 64], [0, 88, 0, 60], 0, 3), P("SYNTH BRASS", [0, 10, 64, 0, 45, 20, 10, 64], [35, 70, 90, 45], 0, 6),
-        P("WIND SWEEP", [0, 0, 0, 90, 30, 90, 0, 0], [60, 90, 60, 80], 0, 5), P("STRINGS", [4, 6, 64, 0, 92, 8, 0, 48], [48, 90, 118, 72], 0, 5, [[15, 20], [9, 72], [13, 8], [12, 80]]),
+    { name: "ANALOG", titles: ["OSC", "TONE"], edit: [E("WAVE", ["SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "SUB"], 0), E("WAVE 2", ["SAME", "SAW", "SQR", "TRI", "SIN"], 0),
+        D("DETUNE", F.CENT, -1200, 1200, 10), D("MIX", F.PCT, 0, 127, 64),   /* ((Coracle 1.2.2) TONE: FTYPE CUTOFF RES DRIVE */
+        E("FTYPE", ["LP", "LP24", "BP", "HP", "NOTCH", "LADDR", "MS20"], 0), D("CUTOFF", F.CUTOFF, 0, 127, 90), D("RES", F.PCT, 0, 127, 30), D("DRIVE", F.PCT, 0, 127, 0)],
+      presets: [P("SAW LEAD", [0, 0, 12, 64, 0, 90, 30, 10], [4, 70, 100, 50], 1, 4), P("SOFT PAD", [0, 0, 20, 64, 0, 60, 10, 0], [80, 90, 110, 95], 0, 5),
+        P("SQR BASS", [1, 0, 0, 0, 0, 50, 70, 40], [0, 60, 40, 30], 1, 2), P("PWM STR", [4, 0, 8, 40, 0, 75, 20, 0], [60, 80, 110, 85], 0, 5),
+        P("ACID", [0, 0, 0, 0, 0, 50, 100, 25], [0, 55, 20, 30], 1, 1), P("SINE KEY", [3, 0, 6, 50, 0, 127, 0, 0], [2, 80, 30, 70], 0, 6),
+        P("RAVE", [4, 0, 30, 64, 0, 85, 20, 30], [20, 80, 110, 60], 1, 13), P("SUB BASS", [3, 0, 0, 0, 0, 40, 0, 20], [0, 60, 100, 20], 1, 8),
+        P("SYNTH PLUCK", [0, 0, 8, 50, 0, 30, 40, 0], [0, 88, 0, 60], 0, 3), P("SYNTH BRASS", [0, 0, 10, 64, 0, 45, 20, 10], [35, 70, 90, 45], 0, 6),
+        P("WIND SWEEP", [0, 0, 0, 0, 0, 30, 90, 0], [60, 90, 60, 80], 0, 5), P("STRINGS", [4, 0, 6, 64, 0, 92, 8, 0], [48, 90, 118, 72], 0, 5, [[15, 20], [9, 72], [13, 8], [12, 80]]),
         /* (Skiff) the themes' sounds (src/eng_*.c) */
-        P("BONE FLUTE", [2, 3, 30, 22, 84, 15, 0, 64], [56, 80, 110, 64], 1, 0, [[9, 84], [12, 90], [13, 8]]),
-        P("WAR HORN", [0, 5, 64, 4, 42, 12, 20, 64], [72, 80, 110, 80], 1, 0, [[9, 80], [12, 96], [13, 8]]),
-        P("DARK STRINGS", [1, 4, 64, 6, 40, 34, 22, 40], [100, 90, 120, 105], 0, 0, [[9, 31], [14, 8], [13, 8], [12, 110]]),
-        P("NIGHT BASS", [0, 7, 64, 0, 40, 35, 15, 64], [0, 64, 50, 30], 1),
-        P("NEON LEAD", [0, 14, 64, 0, 92, 25, 12, 64], [6, 70, 110, 55], 1, 0, [[9, 86], [12, 92], [13, 11], [38, 28]]),
-        P("SUNSET PAD", [4, 9, 55, 0, 74, 15, 0, 48], [78, 90, 115, 92], 0, 0, [[10, 1], [9, 52], [15, 48]]),
-        P("HERO BRASS", [0, 16, 64, 0, 50, 18, 8, 56], [50, 75, 95, 55]),
-        P("SYN TOM", [3, 0, 0, 6, 127, 0, 25, 0], [0, 76, 0, 60], 0, 0, [[6, 63]]),
-        P("QUANTA", [3, 0, 0, 0, 127, 0, 0, 0], [0, 64, 127, 50], 1, 0, [[10, 4], [9, 96], [13, 50]]),
+        P("BONE FLUTE", [2, 0, 3, 30, 0, 84, 15, 0], [56, 80, 110, 64], 1, 0, [[9, 84], [12, 90], [13, 8]]),
+        P("WAR HORN", [0, 0, 5, 64, 0, 42, 12, 20], [72, 80, 110, 80], 1, 0, [[9, 80], [12, 96], [13, 8]]),
+        P("DARK STRINGS", [1, 0, 4, 64, 0, 40, 34, 22], [100, 90, 120, 105], 0, 0, [[9, 31], [14, 8], [13, 8], [12, 110]]),
+        P("NIGHT BASS", [0, 0, 7, 64, 0, 40, 35, 15], [0, 64, 50, 30], 1),
+        P("NEON LEAD", [0, 0, 14, 64, 0, 92, 25, 12], [6, 70, 110, 55], 1, 0, [[9, 86], [12, 92], [13, 11], [38, 28]]),
+        P("SUNSET PAD", [4, 0, 9, 55, 0, 74, 15, 0], [78, 90, 115, 92], 0, 0, [[10, 1], [9, 52], [15, 48]]),
+        P("HERO BRASS", [0, 0, 16, 64, 0, 50, 18, 8], [50, 75, 95, 55]),
+        P("SYN TOM", [3, 0, 0, 0, 0, 127, 0, 25], [0, 76, 0, 60], 0, 0, [[6, 63]]),
+        P("QUANTA", [3, 0, 0, 0, 0, 127, 0, 0], [0, 64, 127, 50], 1, 0, [[10, 4], [9, 96], [13, 50]]),
         /* (Skiff phase 9) more for every engine (src/eng_*.c) */
-        P("REESE", [0, 40, 64, 0, 52, 15, 30, 32], [0, 64, 127, 30], 1, 0, [[9, 31], [14, 8]]),
-        P("DRIVE BASS", [0, 14, 64, 0, 62, 20, 10, 64], [0, 64, 64, 25], 1, 0, [[95, 1], [96, -32]]),
+        P("REESE", [0, 0, 40, 64, 0, 52, 15, 30], [0, 64, 127, 30], 1, 0, [[9, 31], [14, 8]]),
+        P("DRIVE BASS", [0, 0, 14, 64, 0, 62, 20, 10], [0, 64, 64, 25], 1, 0, [[95, 1], [96, -32]]),
         /* (1.3, from Felucca) WAVE SYNC and SUB */
-        P("HARD SYNC", [5, 36, 96, 0, 88, 24, 12, 64], [2, 70, 96, 40], 1, 0, [[7, 44], [38, 20]]),
-        P("SUB SAW", [6, 0, 80, 0, 70, 22, 6, 64], [0, 60, 110, 22], 1)] },
+        P("HARD SYNC", [5, 0, 36, 96, 0, 88, 24, 12], [2, 70, 96, 40], 1, 0, [[7, 44], [38, 20]]),
+        P("SUB SAW", [6, 0, 0, 80, 0, 70, 22, 6], [0, 60, 110, 22], 1)] },
     /* 1: reserved (DIGITAL, retired: src/fm4_convert.c ENG_FM4_GONE; its sounds load as FM6, FM4 above) */
     { name: "-", titles: ["-", "-"], edit: [D("-", F.INT, 0, 7, 0), D("-", F.INT, 0, 14, 1), D("-", F.INT, 0, 14, 1),
         D("-", F.INT, 0, 14, 1), D("-", F.PCT, 0, 127, 60), D("-", F.INT, 0, 127, 60), D("-", F.PCT, 0, 127, 0), NONE],
@@ -2602,7 +2604,7 @@ function makeMockDevice(opt = {}) {
         P("GLITCH KIT", [64, 64, 70, 60, 64, 30, 20, 0], [0, 100, 127, 100]),
         P("TRIBAL KIT", [64, 64, 64, 64, 60, 0, 0, 0], [0, 100, 127, 100]),
         P("LASER KIT", [64, 64, 70, 64, 64, 10, 0, 10], [0, 100, 127, 100])] },    /* ((mutable-seq, ms14) src/eng_table.c, src/eng_west.c) */
-    { name: "TABLE", titles: ["WAVE", "FLT"], edit: [E("BANK", ["HARM", "PULSE", "VOWEL", "FOLD", "ORGAN", "SYNC"], 0), D("WAVE", F.INT, 0, 127, 0),
+    { name: "TABLE", titles: ["WAVE", "TONE"], edit: [E("BANK", ["HARM", "PULSE", "VOWEL", "FOLD", "ORGAN", "SYNC"], 0), D("WAVE", F.INT, 0, 127, 0),
         D("DETUNE", F.INT, 0, 127, 0, null, "ct"), D("SUB", F.PCT, 0, 127, 0), D("CUTOFF", F.CUTOFF, 0, 127, 110), D("RES", F.PCT, 0, 127, 10),
         D("DRIVE", F.PCT, 0, 127, 0), D("KEYTRK", F.PCT, 0, 127, 64)],
       presets: [

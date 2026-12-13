@@ -94,6 +94,38 @@ static int play(void)
     seq_start();
     run(t, step_len(t, 0) / CTL + step_len(t, 1) / CTL - 1u, 0, 0, 0);
     bad += check("  nor ties out: a TIE after a ratcheted step holds nothing", !t->seq_n);
+    {   /* (Coracle 1.2.2) a ratcheted note over TIE steps: its parts spread over all of it (2 steps: half the speed) */
+        static const struct { uint32_t hits, steps; } C[] = {{4, 2}, {2, 3}, {3, 4}};
+        uint32_t c, k;
+        ok = 1;
+        for (c = 0; c < 3u; c++) {
+            uint32_t total = 0;
+            t = one_step(C[c].hits, 0);
+            t->p[P_SLEN] = (int16_t)C[c].steps;
+            for (k = 1; k < C[c].steps; k++)
+                t->step[k] = (step_t){{0}, 0, ST_TIE};
+            seq_start();
+            for (k = 0; k < C[c].steps; k++)
+                total += step_len(t, k);
+            n = run(t, total / CTL - 1u, at, 8, 0);
+            ok &= n == C[c].hits;
+            for (k = 0; k < n && k < 8u; k++) {
+                int32_t d = (int32_t)at[k] - (int32_t)(k * (total / C[c].hits));
+                ok &= d > -(int32_t)CTL && d <= (int32_t)CTL;
+            }
+            if (n != C[c].hits)
+                printf("ui:   RATCH x%u over %u steps: %u note-ons\n", C[c].hits, C[c].steps, n);
+        }
+        t = one_step(4, 0);                           /* (and the note after it plays as ever) */
+        t->p[P_SLEN] = 3;
+        t->step[1] = (step_t){{0}, 0, ST_TIE};
+        t->step[2] = (step_t){{62}, 1, ST_NOTE, 0, 100};
+        seq_start();
+        n = run(t, (step_len(t, 0) + step_len(t, 1) + step_len(t, 2)) / CTL - 1u, at, 8, 0);
+        ok &= n == 5u && at[4] >= step_len(t, 0) + step_len(t, 1) - CTL;
+        bad += check("  (1.2.2) a ratcheted note over its TIEs: its parts evenly over its whole length, the next note on "
+                     "time", ok);
+    }
 
     t = one_step(4, 0);                               /* the DRUM grid: hits of BD (accented) and CH */
     set_engine_of(t, ENGI_DRUM);
@@ -170,7 +202,7 @@ static int projects(void)
     trk[3].step[5].hit = 0x81; trk[3].step[5].acc = 0x80; trk[3].step[5].time = ST_NOTE;
     step_set_ratchet(&trk[3].step[5], 4);
     project_capture(&before);
-    proj_power_on(&before, PROJ_NT); before.sum = proj_sum(&before);   /* ((Skiff phase 6) SKF1 holds four tracks: the rest
+    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); before.sum = proj_sum(&before);   /* ((Skiff phase 6) SKF1 holds four tracks: the rest
                                                                         * come back as at power-on) */
     before.g[G_DMODE] = DM_MONO; before.sum = proj_sum(&before);        /* ((2.5) and 27 globals: the delay MONO */
     ok = proj_pack(&packed, &before) && proj_import(&after, &packed, sizeof packed) && !memcmp(&before, &after, sizeof before);
@@ -425,7 +457,7 @@ static int flam(void)
     trk[0].step[3] = (step_t){{62}, 1, ST_NOTE, SF_ACCENT, 90};
     step_set_rflam(&trk[0].step[3], RF_FLAM);
     project_capture(&before);
-    proj_power_on(&before, PROJ_NT); before.sum = proj_sum(&before);   /* ((Skiff phase 6) four tracks in SKF1) */
+    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); before.sum = proj_sum(&before);   /* ((Skiff phase 6) four tracks in SKF1) */
     before.g[G_DMODE] = DM_MONO; before.sum = proj_sum(&before);        /* ((2.5) and 27 globals: the delay MONO */
     ok = proj_pack(&packed, &before) && proj_import(&after, &packed, sizeof packed) && !memcmp(&before, &after, sizeof before);
     pos = 68u + PROJ_NP + 2u + 3u * 9u;              /* step 3 of track 1 */

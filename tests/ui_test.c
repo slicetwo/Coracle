@@ -133,6 +133,14 @@ static struct { uint32_t stage; } felucca_dbg;
 #include "../firmware/src/bank.c"
 #include "phrases.h"                              /* (test material: the phrases the firmware no longer ships) */
 
+/* ((Coracle 1.2.2) SKF1 (four tracks, from before MOD slot 8) holds no slot 8: a preset's key tracking (KEY -> TONE CUT
+ * there) is not in it. A round trip through it, compared whole: slot 8 empty first */
+static void skf1_no_m8(project_t *q)
+{
+    uint32_t k;
+    for (k = 0; k < NTRK; k++)
+        q->t[k].p[P_M8SRC] = q->t[k].p[P_M8DST] = q->t[k].p[P_M8AMT] = 0;
+}
 static int check(const char *what, int ok)
 {
     printf("ui: %-74s %s\n", what, ok ? "ok" : "FAIL");
@@ -3074,7 +3082,7 @@ static int test_fm6_lab(void)
 
 static int test_edit_cycle(void)
 {
-    static const char *const CYC_A[] = {"EDIT 1", "EDIT 3", "EDIT 4", "EDIT 2", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
+    static const char *const CYC_A[] = {"EDIT 1", "EDIT 3", "EDIT 2", "EDIT 4", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
                                         "EDIT 1"};   /* ((Coracle 1.2) EDIT 3, 4, the FILTER) */
     static const char *const CYC_F[] = {"EDIT 1", "EDIT 2", "OPERATOR", "ALL OPS", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
                                         "EDIT 1"};
@@ -3092,7 +3100,7 @@ static int test_edit_cycle(void)
         ok &= !str_eq(PAGES[i].title, "ENGINE");
     bad += check("no ENGINE page (engines are the EDIT layer's)", ok);
     set_engine_of(TSEL, 0);
-    bad += check("EDIT cycle (ANALOG): EDIT 1 3 4 2 (OSC, OSC 2, COLOR, FLT), FILTER, FILTER 2, VOICE, VOICE 2, EDIT 1", engine_cycle(CYC_A, NELEM(CYC_A)));
+    bad += check("EDIT cycle (ANALOG): EDIT 1 3 2 4 (OSC, OSC 2, TONE, COLOR), FILTER, FILTER 2, VOICE, VOICE 2, EDIT 1", engine_cycle(CYC_A, NELEM(CYC_A)));
 #if FELUCCA_FM4
     set_engine_of(TSEL, 1);
     bad += check("EDIT cycle (DIGITAL): EDIT 1 EDIT 2 OP1..OP4 ENV OP LEVEL FILTER FILTER 2 VOICE VOICE 2 EDIT 1",

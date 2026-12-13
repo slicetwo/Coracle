@@ -76,9 +76,11 @@ static int compact_project(void)
     t->step[3] = (step_t){{60, 67}, 2, ST_NOTE, SF_ACCENT, 110, 0x81, 0x80, 0};
     step_set_chance(&t->step[3], 25); t->p[P_XBSMOOTH] = 80; t->p[P_ED_FLT] = -50;
     motion_set_event(t, 3, P_REV, 110);
+    for (uint32_t tk = 0; tk < NTRK; tk++)              /* ((Coracle 1.2.2) SKF1 is from before MOD slot 8: ANALOG's key */
+        trk[tk].p[P_M8SRC] = trk[tk].p[P_M8DST] = trk[tk].p[P_M8AMT] = 0;   /* tracking there, not in it */
     project_t before, after; project_store_t packed, corrupt;
     project_capture(&before);
-    proj_power_on(&before, PROJ_NT); before.sum = proj_sum(&before);   /* ((Skiff phase 6) SKF1 holds four tracks: the rest
+    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); before.sum = proj_sum(&before);   /* ((Skiff phase 6) SKF1 holds four tracks: the rest
                                                                         * come back as at power-on) */
     before.g[G_DMODE] = DM_MONO; before.sum = proj_sum(&before);        /* ((2.5) and 27 globals: the delay MONO */
     bad += check("SKF1 fits the retained and flash extent", sizeof(proj_slot) == 4u * 3840u && proj_pack(&packed, &before));
@@ -145,8 +147,12 @@ static int fun7_89(void)
     project_t before, after; project_store_t old; motion_store_t m;
     uint32_t i, k;
     for (k = 0; k < NTRK; k++)
-        for (i = 0; i < 8u; i++) trk[k].p[P_E0 + i] = (int16_t)(ENGINES[trk[k].eng_req]->edit[i].min + (int16_t)(k + i) %
-            (ENGINES[trk[k].eng_req]->edit[i].max - ENGINES[trk[k].eng_req]->edit[i].min + 1));
+        for (i = 0; i < 8u; i++) {                      /* ((Coracle 1.2.2) inside what that firmware's bytes held) */
+            int32_t lo = ENGINES[trk[k].eng_req]->edit[i].min, hi = ENGINES[trk[k].eng_req]->edit[i].max;
+            lo = lo < -64 ? -64 : lo;
+            hi = hi > 127 ? 127 : hi;
+            trk[k].p[P_E0 + i] = (int16_t)(lo + (int32_t)(k + i) % (hi - lo + 1));
+        }
     t->p[P_FM1_ATK] = 33; t->p[P_REV] = 20;
     t->step[2] = (step_t){{60, 64, 67}, 3, ST_NOTE, 0, 100};
     project_capture(&before);
@@ -499,14 +505,29 @@ static int lock_playback(void)
     }
     seq_stop();
     t = lock_track(0);                                   /* an engine parameter, read by the note-on */
-    t->p[P_E4] = 10;
-    motion_set_lock(t, 1, P_E4, 90);
-    motion_set_lock(t, 1, P_E4, 300);                    /* (out of its range: refused, the lock as it was) */
+    t->p[P_E5] = 10;                                    /* ((Coracle 1.2.2) ANALOG's CUTOFF) */
+    motion_set_lock(t, 1, P_E5, 90);
+    motion_set_lock(t, 1, P_E5, 300);                    /* (out of its range: refused, the lock as it was) */
     seq_start(); seq_tick(t, CTL); lock_next(t);
-    bad += check("  an engine parameter: set at the step's start (before its notes), in its range", t->p[P_E4] == 90 &&
+    bad += check("  an engine parameter: set at the step's start (before its notes), in its range", t->p[P_E5] == 90 &&
         t->seq_n == 1u);
     lock_next(t);
-    bad += check("  .. and back at the next step", t->p[P_E4] == 10);
+    bad += check("  .. and back at the next step", t->p[P_E5] == 10);
+    {   /* (Coracle 1.2.2) a wide parameter's lock (ANALOG's DETUNE, +-1200 cents): whole semitones and small detunes as
+         * set, others the nearest quarter tone */
+        static const int16_t W[][2] = {{-1200, -1200}, {700, 700}, {-7, -7}, {50, 50}, {1100, 1100}, {333, 325},
+                                       {60, 50}, {-1190, -1200}, {1200, 1200}};
+        int16_t v;
+        uint32_t k;
+        int okw = 1;
+        for (k = 0; k < sizeof W / sizeof W[0]; k++) {
+            motion_set_lock(t, 3, P_E2, W[k][0]);
+            okw &= motion_lock_get(t, 3, P_E2, &v) && v == W[k][1];
+            if (!(motion_lock_get(t, 3, P_E2, &v) && v == W[k][1]))
+                printf("  DETUNE lock %d: %d\n", W[k][0], v);
+        }
+        bad += check("  (1.2.2) DETUNE's lock: -12.00 .. +12.00, whole semitones and +-0.50 exact, others the nearest", okw);
+    }
     seq_stop();
     return bad;
 }
@@ -543,13 +564,15 @@ static int lock_project(void)
     for (i = 0; i < before.motion.count; i++)
         ok &= !before.motion.event[i].lock;
     bad += check("a project without locks: the bytes as before (ids < 128), the same round trip", ok);
-    motion_set_lock(t, 2, P_REV, 101); motion_set_lock(t, 7, P_E4, 77);
+    motion_set_lock(t, 2, P_REV, 101); motion_set_lock(t, 7, P_E4, 5);   /* ((1.2.2) ANALOG's FTYPE) */
+    for (i = 0; i < NTRK; i++)                          /* ((1.2.2) SKF1: from before MOD slot 8 (the key tracking) */
+        trk[i].p[P_M8SRC] = trk[i].p[P_M8DST] = trk[i].p[P_M8AMT] = 0;
     project_capture(&before);
-    proj_power_on(&before, PROJ_NT); before.sum = proj_sum(&before);   /* ((Skiff phase 6) four tracks in SKF1) */
+    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); before.sum = proj_sum(&before);   /* ((Skiff phase 6) four tracks in SKF1) */
     before.g[G_DMODE] = DM_MONO; before.sum = proj_sum(&before);        /* ((2.5) and 27 globals: the delay MONO */
     ok = proj_pack(&a, &before) && proj_import(&after, &a, sizeof a) && !memcmp(&before, &after, sizeof before);
     bad += check("FUN9 round trip keeps the locks (bit 7 of the id byte), their values and steps", ok &&
-        (after.motion.event[1].id == P_REV && after.motion.event[1].lock) && after.motion.event[2].value == 77);
+        (after.motion.event[1].id == P_REV && after.motion.event[1].lock) && after.motion.event[2].value == 5);
     project_save(2);
     bank_put((uint32_t)(t - trk), 1, 0);                 /* (phase 5: the track onto a copy, B: the clear its) */
     motion_clear(t);

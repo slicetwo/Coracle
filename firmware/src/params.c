@@ -99,7 +99,8 @@ static const char *const N_MSRC[] = {"OFF", "LFO 1", "ENV 1", "VEL", "KEY", "RAN
                                     "S&H", "SLEW", "LFO 2", "LFO 3", "LFO 4",
                                     "M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "ENV 3"};   /* ((phase 9) ENV2; (1.3) S&H SLEW;
                                                          * (mutable-seq) LFO B..D) */
-static const char *const N_MDST[] = {"OFF", "PITCH", "CUT", "SHP", "AMP", "PAN", "DIST", "CHO", "DLY", "REV", "1 RATE",
+static const char *const N_MDST[] = {"OFF", "PITCH", "TONE CUT",   /* ((Coracle 1.2.2) CUT: the built-in filter's */
+                                     "SHP", "AMP", "PAN", "DIST", "CHO", "DLY", "REV", "1 RATE",
                                      "VIB", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8",
                                      "1 DEPTH", "VEL", "TIME",   /* ((1.3) the LFO's depth; at a note: VEL, TIME) */
                                      "G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8",
@@ -646,6 +647,25 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
             *unit = "dB";
         }
         break;
+    case F_CENT: {                                  /* ((Coracle 1.2.2) cents as semitones, two decimals */
+        int32_t a = v < 0 ? -v : v;
+        char t[8];
+        val[0] = v < 0 ? '-' : v > 0 ? '+' : ' ';
+        fmt_int(t, a / 100);
+        str_cpy(val + 1, t, 4);
+        a %= 100;
+        {
+            uint32_t k = str_len(val);
+            val[k] = '.';
+            val[k + 1u] = (char)('0' + a / 10);
+            val[k + 2u] = (char)('0' + a % 10);
+            val[k + 3u] = 0;
+        }
+        if (!v)
+            str_cpy(val, "0.00", 5);
+        *unit = "st";
+        break;
+    }
     case F_SEMI:
         fmt_int(val, v);
         if (v > 0) {
@@ -793,10 +813,10 @@ static const page_t PAGES[] = {
     {"FOLLOW", FAM_SCL, SC_TRACK, GR_FOLLOW, {P_FOLLOW, P_FMODE, P_FNOTE, 0xFF}},   /* (2.1) again: the chord follow */
     {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E0, P_E1, P_E2, P_E3}},
     {"EDIT 3", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X0, P_X1, P_X2, P_X3}},   /* ((Coracle 1.2) the engine's eight more */
-    {"EDIT 4", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X4, P_X5, P_X6, P_X7}},   /* (engine_t.edit2; none: not shown), then
-                                                       * EDIT 2: the sound's pages, then the filters' (ANALOG, TABLE's FLT
-                                                       * by FILTER, FILTER 2), then VOICE */
-    {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E4, P_E5, P_E6, P_E7}},
+    {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E4, P_E5, P_E6, P_E7}},   /* ((1.2.2) as the sound flows: EDIT 1, 3 the
+                                                       * source, EDIT 2 its filter (ANALOG, TABLE: TONE), EDIT 4 after it
+                                                       * (COLOR), then FILTER, FILTER 2, then VOICE */
+    {"EDIT 4", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X4, P_X5, P_X6, P_X7}},   /* (engine_t.edit2; none: not shown) */
     {"OPERATOR", FAM_EDIT, SC_TRACK, GR_FMOP, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (FM6 LAB) FM6 only: an operator's values */
     {"ALL OPS", FAM_EDIT, SC_TRACK, GR_FMALL, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (FM6 LAB) FM6 only: the voice's (ui_fm6.c) */
     {"LANES", FAM_EDIT, SC_TRACK, GR_LANES, {0xFF, 0xFF, 0xFF, 0xFF}},   /* DRUM only: LANE, its LEVEL TUNE DECAY

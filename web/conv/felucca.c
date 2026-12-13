@@ -31,6 +31,28 @@ static uint32_t fel_pid(uint32_t i, uint32_t np)   /* Felucca's id i of a store 
     return i >= nc ? (i < np ? P_E0 + i - nc : P_COUNT) : i < FEL_BASE ? i :
            i - FEL_BASE < NELEM(FEL_P) ? FEL_P[i - FEL_BASE] : P_COUNT;
 }
+/* ((Coracle 1.2.2) ANALOG's EDIT 1, 2 of before (WAVE DETUNE MIX NOISE CUTOFF RES DRIVE KEYTRK) -> today's: WAVE
+ * WAVE2 DETUNE MIX / FTYPE CUTOFF RES DRIVE, NOISE on OSC 2, KEYTRK as MOD slot 8 KEY -> TONE CUT at a quarter
+ * (preset_fill's) */
+static const uint8_t FEL_AN[8] = {P_E0, P_E2, P_E3, P_X0 + 2u, P_E5, P_E6, P_E7, P_COUNT};
+static uint32_t fel_an_id(uint32_t p)              /* an ANALOG track's automation id */
+{
+    return p >= P_E0 && p < P_E0 + 8u ? FEL_AN[p - P_E0] : p;
+}
+static void fel_analog(int16_t *v)
+{
+    int16_t o[8];
+    uint32_t i;
+    memcpy(o, v + P_E0, sizeof o);
+    for (i = 0; i < 8u; i++)
+        v[P_E0 + i] = 0;
+    v[P_E1] = 0; v[P_E4] = 0;                    /* (WAVE2 SAME, FTYPE LP) */
+    for (i = 0; i < 7u; i++)
+        v[FEL_AN[i]] = o[i];
+    if (o[7] / 4) {
+        v[P_M8SRC] = MS_KEY; v[P_M8DST] = MD_CUT; v[P_M8AMT] = (int16_t)(o[7] / 4);
+    }
+}
 /* a Felucca value of Skiff's parameter p: MOD's SRC S&H and SLEW (Felucca 1.2's 9 and 10) come after Skiff's ENV2 (9).
  * Every other value list is the same, or Skiff's goes on past Felucca's (params.c N_*, eng_*.c; an FM6 SLOT of 1.4.1's
  * voice bank, B1..B32, is OWN once fitted: the record holds the patch) */
@@ -145,6 +167,8 @@ static int fel_funa(project_t *q, motion_store_t *mk, uint8_t *c, fel_drop_t *d,
             return 0;
         if (np - 8u > FEL_FTYPE && b[pos + FEL_FTYPE] != 64u && !e)
             d->ftype |= (uint16_t)(1u << t);
+        if (!e)
+            fel_analog(r->p);
         r->engine = (uint8_t)e; r->preset = b[pos + np + 1u];
         pos += np + 2u;
         for (i = lost = 0; i < NSTEP; i++, pos += 9u)
@@ -167,6 +191,8 @@ static int fel_funa(project_t *q, motion_store_t *mk, uint8_t *c, fel_drop_t *d,
         const uint8_t *r = m + 4u + 3u * i;
         uint32_t id = r[1] & 127u, p = fel_pid(id, np);
         motion_store_t *o = &mk[r[0] >> 6];
+        if (p != P_COUNT && !b[68u + (r[0] >> 6) * (np + 2u + NSTEP * 9u) + np])
+            p = fel_an_id(p);                    /* (an ANALOG track's: today's id) */
         if (id >= np || (int8_t)r[2] < -64)      /* (Felucca: proj_motion_ids, motion_valid) */
             return 0;
         if (p == P_COUNT || !motion_param(p) || o->count >= MOTION_MAX) {
@@ -368,6 +394,8 @@ static int fel_up_values(const up_rec_t *r, int16_t *v, uint32_t k)
     for (i = 0; i < P_COUNT; i++)
         v[i] = param_desc_of(r->engine, i)->def;
     (void)fel_values(v, r->sid, r->np);          /* (up_valid: no byte past 191) */
+    if (!r->engine)
+        fel_analog(v);
     for (i = 0; i < P_COUNT; i++)
         v[i] = (int16_t)param_fit(param_desc_of(r->engine, i), v[i]);
     if (r->np - 8u > FEL_FTYPE && r->sid[FEL_FTYPE] != 64u && !r->engine)

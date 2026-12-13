@@ -225,7 +225,8 @@ static const proj_fmt_t PROJ_SKF4B = {PROJ_MAGIC4, PROJ_STORE4B, 6u, PROJ_SCENES
 static const proj_fmt_t PROJ_SKF4C = {PROJ_MAGIC4, PROJ_STORE4C, 6u, PROJ_SCENES, 1u};   /* ((Coracle 1.2) likewise) */
 #define PROJ_IS4(f) ((f) == &PROJ_SKF4 || (f) == &PROJ_SKF4A || (f) == &PROJ_SKF4B || (f) == &PROJ_SKF4C)
 _Static_assert(PROJ_ENT4 + NTRK * (NENT * 4u + 1u) + PROJ_SCENES + 2u + 1u + DV_NLANE * 11u + NTRK * FM6_PACKED +
-               1u + 2u * GSID_COUNT + NTRK * (4u + SID_COUNT) + PROJ_NAME_LEN + 4u <= PROJ_STORE4, "SKF4 holds it all");
+               1u + 2u * GSID_COUNT + NTRK * (4u + SID_COUNT + SID_WIDE) + PROJ_NAME_LEN + 4u <= PROJ_STORE4, "SKF4 holds it all ((Coracle 1.2.2) a\n"
+               " track's wide values too)");
 #define PROJ_SKF (&PROJ_SKF4)                  /* the format a save writes */
 #define PROJ_NAME_AT(f) ((f)->size - 4u - PROJ_NAME_LEN)
 #define PROJ_FM6_AT(f) (PROJ_NAME_AT(f) - (f)->nt * FM6_PACKED)

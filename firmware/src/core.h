@@ -79,7 +79,8 @@ _Static_assert(NTRK <= 8 && NPART < VOICES_1CORE && VOICES_2CORE <= NVOICE * NPA
 enum {
     F_INT, F_PCT, F_BIPCT, F_TIME, F_LFOHZ, F_CUTOFF, F_DB, F_SEMI, F_ENUM, F_BPM, F_NOTE,
     F_ONOFF, F_OCT, F_STEPS, F_ST16,  /* (Skiff U1) F_ST16: 0..127, 64 = 0, 3/16 semitone a step (DRUM's TUNE) */
-    F_SHAPE                           /* (2.5) the FILTR insert's SHAPE: LP (0) .. BP (64) .. HP (127), "30 BP" between */
+    F_SHAPE,                          /* (2.5) the FILTR insert's SHAPE: LP (0) .. BP (64) .. HP (127), "30 BP" between */
+    F_CENT                            /* ((Coracle 1.2.2) cents shown as semitones: -1200 "-12.00" .. "+7.05" st */
 };
 
 /* (Skiff 2.0) 16 bytes, its fields in this order (the initializers' too): a unit is one of the few a descriptor names
@@ -319,19 +320,47 @@ static uint32_t p_sid(uint32_t p)              /* .. back */
     return p < SID_E0 ? p : p >= P_E0 ? SID_E0 + (p - P_E0) : p + 8u;
 }
 static uint32_t gsid_g(uint32_t sid) { return sid < GSID_COUNT ? sid : G_COUNT; }
-/* a track's parameters p into b by SID: their count, then each value + 64. How many bytes; 0 for a value no record
- * holds (below -64, above 127) */
+/* ((Coracle 1.2.2) a stored value: -64..127 one byte, value + 64 (0..191) as always; else (DETUNE's cents) two, a
+ * wide one: 192 + its top 6 bits, then its low 8, of value + 8192 (-8192..8191). Readers before 1.2.2 refuse a byte
+ * past 191: a record holding a wide value is newer than they are */
+#define SID_WIDE 4u                              /* (the wide values a track's record holds at most: its room) */
+static uint32_t val_put(uint8_t *b, int32_t v)  /* (bytes: 1, 2; 0 past -8192..8191) */
+{
+    if (v >= -64 && v <= 127) {
+        b[0] = (uint8_t)(v + 64);
+        return 1;
+    }
+    if (v < -8192 || v > 8191)
+        return 0;
+    b[0] = (uint8_t)(192u + ((uint32_t)(v + 8192) >> 8));
+    b[1] = (uint8_t)(v + 8192);
+    return 2;
+}
+static uint32_t val_get(const uint8_t *b, uint32_t max, int16_t *v)   /* (bytes taken; 0: none there) */
+{
+    if (!max)
+        return 0;
+    if (b[0] < 192u) {
+        *v = (int16_t)((int32_t)b[0] - 64);
+        return 1;
+    }
+    if (max < 2u)
+        return 0;
+    *v = (int16_t)((int32_t)((uint32_t)(b[0] - 192u) << 8 | b[1]) - 8192);
+    return 2;
+}
+/* a track's parameters p into b by SID: their count, then each value (val_put). How many bytes; 0 for a value no
+ * record holds, or more than SID_WIDE wide ones */
 static uint32_t sid_put(uint8_t *b, const int16_t *p)
 {
-    uint32_t s;
+    uint32_t s, at = 1, w = 0, k;
     b[0] = (uint8_t)SID_COUNT;
     for (s = 0; s < SID_COUNT; s++) {
-        int32_t v = p[sid_p(s)];
-        if (v < -64 || v > 127)
+        if (!(k = val_put(b + at, p[sid_p(s)])) || (w += k - 1u) > SID_WIDE)
             return 0;
-        b[1u + s] = (uint8_t)(v + 64);
+        at += k;
     }
-    return 1u + SID_COUNT;
+    return at;
 }
 /* .. back from b (max bytes there): the SIDs this firmware knows into p, the others passed over (a newer firmware's),
  * the ones b lacks left as p holds them (the caller's defaults: an older record's). How many bytes it took; 0 for a
@@ -339,16 +368,18 @@ static uint32_t sid_put(uint8_t *b, const int16_t *p)
  * The values are as stored: the caller bounds them to their parameters (project.c proj_bound) */
 static uint32_t sid_get(int16_t *p, const uint8_t *b, uint32_t max)
 {
-    uint32_t n = max ? b[0] : 0u, s;
+    uint32_t n = max ? b[0] : 0u, s, at = 1, k;
+    int16_t v;
     if (!max || 1u + n > max)
         return 0;
     for (s = 0; s < n; s++) {
-        if (b[1u + s] > 191u)
+        if (!(k = val_get(b + at, max - at, &v)))
             return 0;
         if (sid_p(s) < P_COUNT)
-            p[sid_p(s)] = (int16_t)((int32_t)b[1u + s] - 64);
+            p[sid_p(s)] = v;
+        at += k;
     }
-    return 1u + n;
+    return at;
 }
 /* the globals g into b by GSID: their count, then each value (16 bits, little-endian). How many bytes */
 static uint32_t gsid_put(uint8_t *b, const int16_t *g)
@@ -471,9 +502,14 @@ typedef struct {
     struct { uint8_t id; int8_t v; } more[4];   /* (Skiff) up to four more of the sound's values, {P_* id, value}: the
                                   * LFO, GLIDE, ENV -> PITCH (sound parameters only, never param_kept's: editor_test); id 0 ends */
     uint8_t tag;                 /* (Skiff phase 9) its type, PT_*: PRESETS' LIST shows one (ui.c preset_in_list) */
+    int8_t x[8];                 /* ((Coracle 1.2.2) EDIT 3, 4's values, P_X0..P_X7 (unset: 0) */
+    int8_t ktrk;                 /* ((Coracle 1.2.2) KEY -> TONE CUT on MOD slot 8 at this AMT (0: none): the key
+                                  * tracking the engine's KEYTRK knob was (AMT = KEYTRK / 4, exactly) */
 } preset_t;
 #define FX(d, c, dl, r) .fx = {(d) + 1, (c) + 1, (dl) + 1, (r) + 1}
 #define MORE(...) .more = {__VA_ARGS__}
+#define XV(...) .x = {__VA_ARGS__}
+#define KT(a) .ktrk = (a)
 #define TAG(t) .tag = (t)
 enum { PT_NONE, PT_BASS, PT_LEAD, PT_PAD, PT_KEYS, PT_PLUCK, PT_DRUM, PT_FX, PT_N };   /* (stored: the LIST setting) */
 
@@ -713,6 +749,8 @@ typedef struct track {
     uint8_t seq_hold;            /* last step slides: keep the notes until the next step */
     uint8_t slide_glide;         /* next legato note glides (slide) */
     uint8_t rat_left;            /* RATCH: repeats of the playing step still to come (seq.c seq_ratchet) */
+    uint8_t rat_ties;            /* ((Coracle 1.2.2) .. the TIE steps after it its parts spread over, still to come */
+    uint32_t rat_len;            /* ((Coracle 1.2.2) .. the samples its parts share: its step and those ties */
     uint8_t fire_idx;            /* (Skiff) the step played last (NUDGE: not always seq_idx): its RATCH parts, FLAM */
     uint8_t nud;                 /* (Skiff) NUDGE: NUD_LATE, NUD_EARLY, NUD_DONE (seq.c seq_enter) */
     uint8_t early_idx;           /* (Skiff) NUD_EARLY / NUD_DONE: the next step, played early */

@@ -92,5 +92,7 @@ static __attribute__((noinline)) void vf_run(const vf_coef_t *c, int32_t *x, uin
 static inline __attribute__((always_inline)) int32_t vf_cut(const track_t *t, const vmod_t *m, int32_t env2)
 {
     const int16_t *p = t->p;
-    return (p[P_VFCUT] << 8) + m->cutoff + (p[P_VFKEY] * (m->pitch16 - 60 * 16) >> 4) + (((env2 >> 9) * p[P_VFENV]) >> 6);
+    (void)m;                                            /* ((Coracle 1.2.2) not the built-in filter's routings (TONE
+                                                         * CUT, ENV and LFO's CUTOFF): its own, FLT CUT */
+    return (p[P_VFCUT] << 8) + (p[P_VFKEY] * (m->pitch16 - 60 * 16) >> 4) + (((env2 >> 9) * p[P_VFENV]) >> 6);
 }

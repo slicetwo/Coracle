@@ -1047,14 +1047,25 @@ int main(void)
                       !trk[0].step[0].note[1] && trk[0].step[0].acc == 5u && project_used(3));
         bad += check("FUN5 load clamps a parameter into its range", trk[0].p[P_LEVEL] == TP[P_LEVEL].max);
 #endif
-        for (i = 0; i < P_COUNT; i++) {
+        {   /* ((Coracle 1.2.2) a value past a byte (DETUNE's cents) is stored in two (core.h val_put): every range inside
+             * -8192..8191, no engine with more wide ones than a track's record holds (SID_WIDE) */
             uint32_t e;
-            for (e = 0; e < NENGINES; e++)
-                if (param_desc_of(e, i)->min < -64 || param_desc_of(e, i)->max > 127) {
-                    printf("param %u engine %u: range %d..%d does not fit FUN7's byte\n", i, e,
-                           param_desc_of(e, i)->min, param_desc_of(e, i)->max);
+            for (e = 0; e < NENGINES; e++) {
+                uint32_t w = 0;
+                for (i = 0; i < P_COUNT; i++)
+                    if (param_desc_of(e, i)->min < -64 || param_desc_of(e, i)->max > 127) {
+                        w++;
+                        if (param_desc_of(e, i)->min < -8192 || param_desc_of(e, i)->max > 8191) {
+                            printf("param %u engine %u: range %d..%d past a stored value's\n", i, e,
+                                   param_desc_of(e, i)->min, param_desc_of(e, i)->max);
+                            bad++;
+                        }
+                    }
+                if (w > SID_WIDE) {
+                    printf("engine %u: %u wide values, a record holds %u\n", e, w, SID_WIDE);
                     bad++;
                 }
+            }
         }
     }
     transport_req = 0;

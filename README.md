@@ -19,7 +19,8 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
   (NOTES, up to 4 a step).
 - **Ratchets** (1.1): ×1–8 or FLAM a step, and SEQ › **RATCHET**, a step's ratchet shaped: RHYTHM (EVEN, SWING,
   GALLOP, FIRST or LAST long), VEL (−127 to +127: from the step's velocity, how far the last hit lands) and SPEED
-  (−7 to +7: slowing down, or speeding up).
+  (−7 to +7: slowing down, or speeding up). (1.2.2) A ratcheted note tied over more steps spreads its hits over its
+  whole length: over 2 steps, half the speed.
 - **Edited sounds kept** (1.1): PRESETS, the ENGINE knobs and the EDIT layer's engine keys first say SOUND EDITED
   when the sound has changed since it was loaded; another turn (or press) after a pause changes it.
 - **FILTER** (1.2, EDIT › FILTER and FILTER 2): a filter after any engine, OFF (no CPU), per NOTE or on the
@@ -397,7 +398,8 @@ the page: click or tap the buttons and keys, drag or scroll a knob, Shift-click 
   SWING, long-short pairs; GALLOP, short-short-long; FIRST or LAST, that hit as long as all the others), **VEL** (−127 to +127, in velocity: the first hit at the step's velocity, the last
   that much above or below it, the ones between evenly on the way; 1 to 127: a step at 20, VEL +10, goes 20 to 30) and **SPEED** (+: each
   hit sooner than the last, speeding up; −: slowing down; ±7 the first gap 16 times the last). Saved with the pattern;
-  a pattern of 1.0.x loads as it played (EVEN, flat).
+  a pattern of 1.0.x loads as it played (EVEN, flat). (1.2.2) A ratcheted note followed by TIE steps spreads its hits
+  evenly over all of it (2 steps: half the speed; playing forwards).
 - **Patterns and songs:** 64 patterns shared by every project; each track has a list of 16 entries (A–P),
   each a pattern played REPS times; **SONG** plays each track down its list. Patterns keep themselves: no save
   needed. (2.0) Entries on **CHAIN** play and edit as one long pattern, **SONG ONCE** plays the lists once and stops,
@@ -715,20 +717,25 @@ any engine:
   many notes sound.
 - TYPE: **LP** (12 dB), **LP24**, **BP**, **HP**, **NOTCH**, **LADDR** (four stages with feedback, 24 dB; its
   resonance thins the bass) and **MS20** (a deep resonance that screams but stays bounded).
-- The cutoff: CUTOFF, the filter routings every engine has (ENV and LFO to FLT, the matrix's CUT), KEYTRK around C4,
-  and ENV AMT × ENV 2 (either way, up to the whole range).
+- The cutoff: CUTOFF, KEYTRK around C4, ENV AMT × ENV 2 (either way, up to the whole range) and the matrix's FLT CUT.
+  (1.2.2) Not the built-in filter's routings (TONE CUT, the envelope's and LFO's CUTOFF): those move TONE alone.
 
-On the engines that have them, **EDIT 3 and EDIT 4** come right after EDIT 1, so the sound's pages come first, then the filters (EDIT 2, which is ANALOG's and TABLE's own FLT, then FILTER and FILTER 2), then VOICE. Every knob is 0 by default: a sound plays as
+The EDIT pages follow the sound: EDIT 1 and EDIT 3 the source, EDIT 2 its filter (TONE on ANALOG and TABLE), EDIT 4
+after it (ANALOG's COLOR), then FILTER and FILTER 2, then VOICE. The extra knobs are 0 by default: a sound plays as
 before until you turn one. DRIFT, wherever it is, sets each note's oscillators a little off tune (up to ±25 cents),
 differently every note.
 
-- **ANALOG**: OSC 2 (**INTVL** OSC 2's interval, ±24 semitones; **WAVE 2** its own wave; **XMOD** OSC 2
-  phase-modulating OSC 1; **SUBOSC** a square an octave down) and COLOR (**RING** OSC 1 × OSC 2; **FOLD** a sine
-  wavefolder; **DRIFT**; **FTYPE** the filter's type, as FILTER's).
+- **ANALOG** (1.2.2, rebuilt in the order the sound flows): OSC (**WAVE**, **WAVE 2** oscillator 2's own wave,
+  **DETUNE** oscillator 2 from −12.00 to +12.00 semitones in cents, **MIX**), OSC 2 (**XMOD** oscillator 2
+  phase-modulating oscillator 1, **RING** 1 × 2, **NOISE**, **NTONE** the noise darker or thinner), TONE (the built-in
+  filter: **FTYPE** as FILTER's types, **CUTOFF**, **RES**, **DRIVE** into it) and COLOR after it (**FOLD** a sine
+  wavefolder on what TONE gives, **DRIFT**, **SUBOSC** a sub oscillator an octave down added after FOLD, untouched by
+  TONE and FOLD, **SUBWAV** SQR, SIN or TRI). Key tracking is the matrix's KEY → TONE CUT: the factory presets carry it
+  on MOD slot 8.
 - **TABLE**: OSC 2 (**INTVL**; **WSHIFT** OSC 2 further along the bank; **BANK 2** its own bank; **SUBWAV** SUB's
   wave) and COLOR (**RING**, **FOLD**, **DRIFT**, **FTYPE**: LP BP HP NOTCH MS20).
 - **WEST**: MOD (**MWAVE** the modulator's wave; **MFINE** it off its RATIO, for beating and bells; **FB** it
-  modulating itself; **FM ENV** the envelope on FM) and COLOR (**FSHAPE** a sine or triangle folder; **GRES** the
+  modulating itself; **FM ENV** the envelope on FM) and STRIKE (**FSHAPE** a sine or triangle folder; **GRES** the
   gate's resonance, 0 as GATE sets it; **STRIKE** a noise burst into the folder at each note; **DRIFT**).
 - **PHASE**: PHASE 2 (**INTVL**; **DCW 2** line 2's bend apart from line 1's; **BAL** between the lines; **NOISE** on
   line 1's phase, the CZ's noise modulation) and DCW (**KEYDCW**, **VELDCW** the key and velocity on DCW; **DRIFT**;
