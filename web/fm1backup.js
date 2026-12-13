@@ -158,15 +158,33 @@ export async function restoreBackup(request, file, onProgress = () => {}, only =
   return archive;
 }
 
+// ((Coracle 1.2.2) a SysEx message handed over in pieces (CoreMIDI on iPad and iPhone, and the Web MIDI an app such as
+// MIDIWeb adds there, can split one into several events): joined back, each whole message to fn as an array. Real-time
+// bytes inside are skipped; any other status byte drops an unfinished message
+function bkSysexJoiner(fn) {
+  let buf = null;
+  return (ev) => {
+    const d = ev && ev.data;
+    if (!d) return;
+    for (let i = 0; i < d.length; i++) {
+      const b = d[i];
+      if (b === 0xF0) { buf = [b]; continue; }
+      if (!buf || b >= 0xF8) continue;
+      if (b & 0x80 && b !== 0xF7) { buf = null; continue; }
+      buf.push(b);
+      if (b === 0xF7) { const m = buf; buf = null; fn(m); }
+    }
+  };
+}
+
 // Installer connection: no editor page or watcher owns this input simultaneously.
 export class BackupConnection {
   constructor(input, output) {
     this.input = input; this.output = output; this.pending = null;
-    input.onmidimessage = (e) => {
-      const d = e.data;
-      if (d.length < 6 || d[0] !== 240 || d[1] !== 125 || d[2] !== 70 || d[3] !== 76 || d.at(-1) !== 247) return;
-      if (this.pending?.cmd === d[4]) { const p = this.pending; this.pending = null; clearTimeout(p.timer); p.resolve(Array.from(d.slice(5, -1))); }
-    };
+    input.onmidimessage = bkSysexJoiner((d) => {   // ((Coracle 1.2.2) whole messages, however they came)
+      if (d.length < 6 || d[1] !== 125 || d[2] !== 70 || d[3] !== 76) return;
+      if (this.pending?.cmd === d[4]) { const p = this.pending; this.pending = null; clearTimeout(p.timer); p.resolve(d.slice(5, -1)); }
+    });
   }
   async request([cmd, args], opt = {}) {
     if (this.pending || this.closed || this.input.state === "disconnected" || this.output.state === "disconnected") throw new Error("Backup connection closed or busy");

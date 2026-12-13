@@ -732,8 +732,11 @@ differently every note.
   wavefolder on what TONE gives, **DRIFT**, **SUBOSC** a sub oscillator an octave down added after FOLD, untouched by
   TONE and FOLD, **SUBWAV** SQR, SIN or TRI). Key tracking is the matrix's KEY → TONE CUT: the factory presets carry it
   on MOD slot 8.
-- **TABLE**: OSC 2 (**INTVL**; **WSHIFT** OSC 2 further along the bank; **BANK 2** its own bank; **SUBWAV** SUB's
-  wave) and COLOR (**RING**, **FOLD**, **DRIFT**, **FTYPE**: LP BP HP NOTCH MS20).
+- **TABLE** (1.2.2, as ANALOG): WAVE (**BANK**, **WAVE**, **DETUNE** oscillator 2 ±12.00 semitones in cents, **MIX**
+  between the oscillators), OSC 2 (**BANK 2** its own bank, **WSHIFT** it further along the bank, **RING**, **NOISE**),
+  TONE (**FTYPE** as FILTER's types, **CUTOFF**, **RES**, **DRIVE** into it) and COLOR (**FOLD** after TONE, **DRIFT**,
+  **SUB** an oscillator an octave down after FOLD, **SUBWAV** SINE TRI SQR SAW). Key tracking is the matrix's KEY →
+  TONE CUT, as on ANALOG.
 - **WEST**: MOD (**MWAVE** the modulator's wave; **MFINE** it off its RATIO, for beating and bells; **FB** it
   modulating itself; **FM ENV** the envelope on FM) and STRIKE (**FSHAPE** a sine or triangle folder; **GRES** the
   gate's resonance, 0 as GATE sets it; **STRIKE** a noise burst into the folder at each note; **DRIFT**).
@@ -884,8 +887,8 @@ In the order the device lists them:
 - **TABLE** ((mutable-seq, ms14)): wavetables. BANK picks six banks of eight single cycles made for it
   (tools/gen_wavetables.py): HARM (sine › saw), PULSE (square › a 3 % pulse), VOWEL (U O A AE E I ER Y), FOLD (a sine
   folded deeper and deeper), ORGAN (drawbar settings), SYNC (a saw synced at 1 › 6 times). WAVE sweeps through them,
-  crossfading (ENV DEST, LFO DEST and the matrix's SHP move it); DETUNE a second oscillator that many cents up, SUB a
-  sine an octave down, then DRIVE and a resonant low-pass (CUTOFF, RES, KEYTRK). Each wave is played from its
+  crossfading (ENV DEST, LFO DEST and the matrix's SHP move it); a second oscillator (DETUNE, MIX), DRIVE into the
+  TONE filter, then FOLD and a sub oscillator (see the EDIT pages below). Each wave is played from its
   integral (a box filter over the sample, as Plaits does: high notes fold back far less, no mipmaps)
 - **WEST** ((ms14)): a west-coast complex oscillator (after the Buchla 259 / 292 and Make Noise's DPO and Optomix).
   OSC: RATIO (the modulator's, 1/2 › 8), FM (through zero, index up to 4), MOD>FLD (the modulator on the fold), FOLD (a

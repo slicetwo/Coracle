@@ -2,7 +2,8 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only
      (Coracle) The site's page (web/make_coracle_site.py inlines fm1pkg.js, fm1ota.js, fm1backup.js and the
      package's metadata): back up and restore an FM-1 running Coracle over USB, and install the release through the
-     firmware's own updater (nothing saved is erased). WebMIDI with SysEx: Chrome or Edge. -->
+     firmware's own updater (nothing saved is erased). WebMIDI with SysEx: Chrome or Edge; on iPad or iPhone an app
+     that adds it (MIDIWeb, Web MIDI Browser). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -45,7 +46,8 @@
   <h1>Coracle</h1>
   <p class="sub" id="sub">Groovebox firmware for the M-VAVE FM-1</p>
 
-  <p id="nomidi" class="warn" hidden>This page needs a browser with Web MIDI: Chrome or Edge on a computer.</p>
+  <p id="nomidi" class="warn" hidden>This page needs a browser with Web MIDI: Chrome or Edge on a computer, or on an
+    iPad or iPhone an app that adds it, such as MIDIWeb.</p>
 
   <section>
     <h2>1. Connect</h2>
@@ -58,7 +60,8 @@
     <h2>2. Back up</h2>
     <p class="small">Saves your user presets, the four projects, the current music, the pattern pool and the MENU
       settings to one file on this computer. Playback stops while it reads.</p>
-    <div class="row"><button id="backup" disabled>Back up to a file</button></div>
+    <div class="row"><button id="backup" disabled>Back up to a file</button>
+      <button id="savebk" class="quiet" hidden>Save the backup</button></div>
   </section>
 
   <section>
@@ -113,7 +116,7 @@ $("pkglink").textContent = `download ${meta.pkg.split("/").pop()}`;
 let midi = null, dev = null, busy = false, file = null;
 function refresh() {
   const ok = !!dev && !busy;
-  $("connect").disabled = busy || !navigator.requestMIDIAccess;
+  $("connect").disabled = busy;
   $("backup").disabled = !ok || !isCoracle(dev.id);
   $("restore").disabled = !ok || !isCoracle(dev.id) || !file;
   $("install").disabled = !ok || !(dev.id.model === "FM-1" || dev.id.model === "ota-FM-1");
@@ -129,8 +132,17 @@ function showDevice() {
     : `${id.text}: not an FM-1`;
 }
 window.addEventListener("beforeunload", (e) => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
-if (!navigator.requestMIDIAccess) { $("nomidi").hidden = false; $("connect").disabled = true; }
-else { $("connect").disabled = false; say("Connect the FM-1 to start."); }
+// ((Coracle 1.2.2) an iPad app's Web MIDI can arrive after the page's script: looked for again for a few seconds, and
+// at Connect, rather than given up at once)
+const hasMidi = () => typeof navigator.requestMIDIAccess === "function";
+$("connect").disabled = false;
+say("Connect the FM-1 to start.");
+log(`browser: ${navigator.userAgent}`);
+(async () => {
+  for (let i = 0; i < 30 && !hasMidi(); i++) await new Promise((r) => setTimeout(r, 100));
+  log(`Web MIDI: ${hasMidi() ? "yes" : "none"}`);
+  if (!hasMidi()) $("nomidi").hidden = false;
+})();
 
 async function run(fn) {
   if (busy) return;
@@ -139,10 +151,13 @@ async function run(fn) {
   catch (e) { say(e && e.message ? e.message : String(e), "warn"); log(String(e && e.stack || e)); }
   finally { busy = false; refresh(); }
 }
+let lastSeen = "";
 async function findDevice() {
   if (!midi) midi = await navigator.requestMIDIAccess({ sysex: true });
   const up = new Updater(midi, log);
   const found = await up.find((id) => id.model === "FM-1" || id.model === "ota-FM-1");
+  lastSeen = [...up.seen].join(", ");
+  log(`MIDI ports: ${lastSeen || "none"}${found ? `; the FM-1 on ${found.name} (${found.id.text})` : "; no FM-1 answered"}`);
   if (found) found.link.close();
   return found;
 }
@@ -152,34 +167,66 @@ async function withBackupLink(fn) {
   const link = new BackupConnection(found.link.input, found.link.output);
   try { return await fn(link, found.id); } finally { link.close(); }
 }
-function saveFile(archive) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(archive)], { type: "application/json" }));
+let pendingBackup = null;
+// ((Coracle 1.2.2) iPad, iPhone: an app's browser often saves no download: the share sheet (Save to Files) there)
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+async function saveFile(archive) {
+  const name = `Coracle-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const blob = new Blob([JSON.stringify(archive)], { type: "application/json" });
+  if (IOS && typeof File === "function" && navigator.canShare) {
+    const f = new File([blob], name, { type: "application/json" });
+    if (navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f] }); $("savebk").hidden = true; return true; }
+      catch (e) {
+        log(`share: ${e && e.name || ""} ${e && e.message || e}`);
+        if (e && e.name === "AbortError") return false;
+        if (e && e.name === "NotAllowedError") {   // (no tap just before it: the long read used it up) a button to tap
+          pendingBackup = archive; $("savebk").hidden = false; return false;
+        }
+      }
+    }
+  }
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = `Coracle-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.href = url; a.download = name;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }
 async function backup() {
   $("bar").value = 0;
   say("Reading the FM-1…");
   const archive = await withBackupLink((link, id) => captureBackup((r, o) => link.request(r, o), id.text,
     (done, total) => { $("bar").value = Math.round(done / Math.max(1, total) * 100); }));
-  saveFile(archive);
+  const saved = await saveFile(archive);
   $("bar").value = 100;
-  say(`Backup saved to your downloads (${archive.objects.reduce((n, o) => n + o.size, 0)} bytes).`, "");
+  const bytes = archive.objects.reduce((n, o) => n + o.size, 0);
+  say(saved ? `Backup saved${IOS ? "" : " to your downloads"} (${bytes} bytes).`
+    : pendingBackup ? `Backup read (${bytes} bytes): tap Save the backup to keep it.` : "The backup was not saved.", saved ? "" : "warn");
+  archive.saved = saved;
   log(`backup: ${archive.objects.length} objects from ${archive.firmware}`);
   return archive;
 }
 
 $("connect").addEventListener("click", () => run(async () => {
+  if (!hasMidi()) { $("nomidi").hidden = false; throw new Error("This browser has no Web MIDI."); }
   say("Looking for the FM-1…");
   try { dev = await findDevice(); }
-  catch (e) { dev = null; throw new Error("MIDI access was not allowed. Allow it in the browser's site settings, then try again."); }
+  catch (e) {
+    dev = null;
+    log(`requestMIDIAccess / find: ${e && e.name || ""} ${e && e.message || e}`);
+    throw new Error(e && /Security|NotAllowed/i.test(e.name || "") ? "MIDI access was not allowed. Allow it in the browser's site settings, then try again."
+                                                                     : `MIDI did not start: ${e && e.message || e}`);
+  }
   showDevice();
   say(dev ? (isCoracle(dev.id) ? "Connected." : IS_OTA(dev.id) ? "The FM-1 is in update mode: Install finishes it." : "Connected: Back up and Restore need Coracle on the FM-1.")
-          : "No FM-1 found: check the cable, quit other MIDI apps, then Connect again.", dev ? "" : "warn");
+          : `No FM-1 found: check the cable, quit other MIDI apps, then Connect again. MIDI ports seen: ${lastSeen || "none"}.`, dev ? "" : "warn");
 }));
 
 $("backup").addEventListener("click", () => run(backup));
+$("savebk").addEventListener("click", async () => {
+  if (!pendingBackup) return;
+  if (await saveFile(pendingBackup)) { pendingBackup = null; $("savebk").hidden = true; say("Backup saved."); }
+});
 
 $("file").addEventListener("change", () => {
   file = null;
@@ -228,7 +275,14 @@ $("install").addEventListener("click", () => run(async () => {
     if (!(await up.resume(img, step, meta.product))) throw new Error("The update did not finish. Reconnect and press Install again.");
   } else {
     if (!confirm(`Install Coracle v${meta.version} on this FM-1?`)) return;
-    if ($("first").checked && isCoracle(dev.id)) await backup();
+    if ($("first").checked && isCoracle(dev.id)) {
+      const a = await backup();
+      if (!a.saved) {                                // ((1.2.2) iPad: saved with a tap first, then Install again
+        $("first").checked = false;
+        say(pendingBackup ? "Tap Save the backup to keep it, then press Install again." : "The backup was not saved: Install stopped.", "warn");
+        return;
+      }
+    }
     $("bar").value = 0;
     await up.install(img, meta.product, step);
   }

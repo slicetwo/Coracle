@@ -132,7 +132,7 @@ int main(void)
 
     /* TABLE HARM's first wave is a sine: at A2 its harmonics 50 dB down */
     {
-        int8_t e8[8] = {0, 0, 0, 0, 127, 0, 0, 0};
+        int8_t e8[8] = {0, 0, 0, 0, 0, 127, 0, 0};
         double a1, h;
         setup(ENGI_TABLE, e8);
         run(ENGI_TABLE, 45 * 16, 32767, NS, 1);
@@ -144,7 +144,7 @@ int main(void)
     }
     /* TABLE PULSE's square at A6 (1760 Hz): what is not a harmonic (aliases) 24 dB under the harmonics */
     {
-        int8_t e8[8] = {1, 0, 0, 0, 127, 0, 0, 0};
+        int8_t e8[8] = {1, 0, 0, 0, 0, 127, 0, 0};
         double harm = 0, alias = 0;
         setup(ENGI_TABLE, e8);
         run(ENGI_TABLE, 93 * 16, 32767, NS, 1);
@@ -162,7 +162,7 @@ int main(void)
     }
     /* WAVE swept from 0 to 127 over a note: no step bigger than a sine's at that note can make (no clicks) */
     {
-        int8_t e8[8] = {2, 0, 0, 0, 127, 0, 0, 0};
+        int8_t e8[8] = {2, 0, 0, 0, 0, 127, 0, 0};
         int32_t blk[CTL], last = 0, maxd = 0;
         uint32_t b;
         setup(ENGI_TABLE, e8);

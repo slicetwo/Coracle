@@ -123,15 +123,35 @@ function parseIdentity(pkt) {
   return m ? { text: txt, model: m[1], version: parseInt(m[2], 10) } : null;
 }
 
+// ((Coracle 1.2.2) a SysEx message handed over in pieces (CoreMIDI on iPad and iPhone, and the Web MIDI an app such as
+// MIDIWeb adds there, can split one into several events): joined back, each whole message to fn as an array. Real-time
+// bytes inside are skipped; any other status byte drops an unfinished message
+export function sysexJoiner(fn) {
+  let buf = null;
+  return (ev) => {
+    const d = ev && ev.data;
+    if (!d) return;
+    for (let i = 0; i < d.length; i++) {
+      const b = d[i];
+      if (b === 0xF0) { buf = [b]; continue; }
+      if (!buf || b >= 0xF8) continue;
+      if (b & 0x80 && b !== 0xF7) { buf = null; continue; }
+      buf.push(b);
+      if (b === 0xF7) { const m = buf; buf = null; fn(m); }
+    }
+  };
+}
+// a port's open(), where the Web MIDI has one (some added to iPad browsers do not: their ports are open already)
+export async function openPort(p) { if (p && typeof p.open === "function") await p.open(); }
+
 // one MIDI in/out pair with a SysEx queue
 class Link {
   constructor(input, output) {
     this.input = input; this.output = output; this.q = []; this.waiter = null;
-    input.onmidimessage = (ev) => {
-      if (ev.data[0] !== 0xF0) return;
-      this.q.push(Array.from(ev.data));
+    input.onmidimessage = sysexJoiner((m) => {
+      this.q.push(m);
       if (this.waiter) { const w = this.waiter; this.waiter = null; w(); }
-    };
+    });
   }
   get lost() { return this.input.state === "disconnected" || this.output.state === "disconnected"; }
   // false when the port is gone (unplugged): WebMIDI throws on a disconnected output
@@ -180,15 +200,21 @@ export class Updater {
 
   // every in/out pair with the same port name that answers the handshake
   async find(filter) {
-    const outs = [...this.access.outputs.values()];
-    for (const input of this.access.inputs.values()) {
-      this.seen.add(`${input.name || "?"}${input.state === "disconnected" ? " (disconnected)" : ""}`);
-      if (input.state === "disconnected") continue;
-      // never probe other gear ((2.5, #83) "FMini-1 Update": macOS's name for the SMK-37's update loader)
-      if (!/fm-1|fmini|smk|elite|mke-p37|starry|felucca|ota|composite|sinco|usb-midi/i.test(input.name || "")) continue;
-      const output = outs.find((o) => o.name === input.name && o.state !== "disconnected");
+    const live = (p) => p.state !== "disconnected";
+    // never probe other gear ((2.5, #83) "FMini-1 Update": macOS's name for the SMK-37's update loader)
+    const ours = (p) => /fm-1|fm1|fmini|smk|elite|mke-p37|starry|felucca|coracle|skiff|ota|composite|sinco|usb-midi|m-vave/i.test(p.name || "");
+    const outs = [...this.access.outputs.values()].filter(live);
+    const ins = [...this.access.inputs.values()];
+    for (const p of ins) this.seen.add(`in: ${p.name || "?"}${live(p) ? "" : " (disconnected)"}`);
+    for (const p of outs) this.seen.add(`out: ${p.name || "?"}`);
+    const cand = ins.filter((p) => live(p) && ours(p));
+    for (const input of cand) {
+      // the output of the same name; else ((1.2.2) iPad: an input and its output can be named apart) the only one
+      // named as ours, or the only one there is
+      const named = outs.filter(ours);
+      const output = outs.find((o) => o.name === input.name) || (named.length === 1 ? named[0] : outs.length === 1 ? outs[0] : null);
       if (!output) continue;
-      try { await input.open(); await output.open(); } catch (_) { continue; }
+      try { await openPort(input); await openPort(output); } catch (e) { this.log(`open ${input.name}: ${e && e.message || e}`); continue; }
       const link = new Link(input, output);
       const id = await handshake(link, 2);
       if (id && (!filter || filter(id))) return { link, id, name: input.name };

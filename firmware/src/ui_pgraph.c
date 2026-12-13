@@ -779,13 +779,10 @@ static void graph_fcurve(uint16_t c, int32_t cut, int32_t res, uint32_t type, co
     pg_text(12, 135, "LOW", T_DIM);
     pg_text_r(228, 135, "HIGH", T_DIM);
 }
-/* TONE: ANALOG's (FTYPE CUTOFF RES: E0.. 4, 5, 6) or TABLE's (CUTOFF RES: E4, E5; its FTYPE EDIT 4's last) */
+/* TONE: ANALOG's or TABLE's (FTYPE CUTOFF RES: E0.. 4, 5, 6) */
 static void graph_tone(const track_t *t, uint16_t c)
 {
-    if (ENGINES[t->eng_req % NENGINES] == &ENG_ANALOG)
-        graph_fcurve(c, t->p[P_E5], t->p[P_E6], (uint32_t)clamp(t->p[P_E4], 0, VFT_N - 1), &ENG_ANALOG.edit[5]);
-    else
-        graph_fcurve(c, t->p[P_E4], t->p[P_E5], ex_ftype2(t->p[P_X7]), &TP[P_VFCUT]);
+    graph_fcurve(c, t->p[P_E5], t->p[P_E6], (uint32_t)clamp(t->p[P_E4], 0, VFT_N - 1), &ENG_ANALOG.edit[5]);
 }
 /* EDIT > FILTER, FILTER 2: its curve (TYPE CUTOFF RES); MODE OFF: OFF over it, faint */
 static void graph_vfilt(const track_t *t, uint16_t c)
