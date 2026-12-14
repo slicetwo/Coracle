@@ -132,10 +132,10 @@ function showDevice() {
   const d = $("device");
   if (!dev) { d.textContent = "not connected"; d.className = "bad"; return; }
   const id = dev.id;
-  d.className = isCoracle(id) || IS_OTA(id) ? "ok" : "bad";
+  d.className = isCoracle(id) || IS_OTA(id) || id.model === "FM-1" ? "ok" : "bad";   // ((1.3) another firmware: no fault
   d.textContent = IS_OTA(id) ? `${id.text}: in update mode (Install finishes the update)`
     : isCoracle(id) ? `FM-1 running Coracle (${id.text})`
-    : id.model === "FM-1" ? `FM-1 running other firmware (${id.text}): Install only`
+    : id.model === "FM-1" ? `FM-1 connected (not running Coracle so no backup possible)`
     : `${id.text}: not an FM-1`;
 }
 window.addEventListener("beforeunload", (e) => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
