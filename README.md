@@ -87,6 +87,11 @@ Custom firmware, at your own risk; the way back to the official firmware is belo
 computer, with the FM-1 on USB. Connect, then **Install**. The same page **backs up** your user presets, projects,
 pattern pool and settings to a file and **restores** them (Coracle 1.0.3 on).
 
+**The page doesn't find the FM-1?** Computers and tablets sometimes list it under another name (one they saw it under
+before, from another firmware). After **Connect** finds nothing, the page lists the MIDI ports it sees: pick the
+FM-1's in and out and press **Try these ports**. The browser remembers them; the page only ever tries ports named like
+an FM-1 and the ones you picked.
+
 **Updates keep what you saved** when they go through the firmware's own updater: the page above, or the Python
 installer below. M-Flasher and other tools that write the whole flash erase it (user presets, projects, patterns):
 back up on the page first, and restore after.

@@ -191,6 +191,8 @@ export class Updater {
   // long for the same model's loader to answer again, and is tried that many times in all
   constructor(access, log, opts = {}) {
     this.access = access;
+    // ((Coracle 1.3) ports the person picked on the page (an FM-1 under a name of its own): probed as ours too
+    this.names = new Set(opts.names || []);
     this.log = log || (() => {});
     this.resumeWaitMs = opts.resumeWaitMs ?? 120000;
     this.resumeMax = opts.resumeMax ?? 5;
@@ -203,7 +205,8 @@ export class Updater {
     const live = (p) => p.state !== "disconnected";
     // never probe other gear ((2.5, #83) "FMini-1 Update": macOS's name for the SMK-37's update loader)
     // ((Coracle 1.2.2) "Clipper": iPadOS keeps the name it first saw an FM-1 under, and Clipper is an FM-1 firmware)
-    const ours = (p) => /fm-1|fm1|fmini|smk|elite|mke-p37|starry|felucca|coracle|skiff|clipper|ota|composite|sinco|usb-midi|m-vave/i.test(p.name || "");
+    const ours = (p) => this.names.has(p.name) ||
+      /fm-1|fm1|fmini|smk|elite|mke-p37|starry|felucca|coracle|skiff|clipper|ota|composite|sinco|usb-midi|m-vave/i.test(p.name || "");
     const outs = [...this.access.outputs.values()].filter(live);
     const ins = [...this.access.inputs.values()];
     for (const p of ins) this.seen.add(`in: ${p.name || "?"}${live(p) ? "" : " (disconnected)"}`);
@@ -213,7 +216,9 @@ export class Updater {
       // the output of the same name; else ((1.2.2) iPad: an input and its output can be named apart) the only one
       // named as ours, or the only one there is
       const named = outs.filter(ours);
-      const output = outs.find((o) => o.name === input.name) || (named.length === 1 ? named[0] : outs.length === 1 ? outs[0] : null);
+      const output = outs.find((o) => o.name === input.name) ||
+        (this.names.has(input.name) && outs.find((o) => this.names.has(o.name))) ||   // ((1.3) a picked pair
+        (named.length === 1 ? named[0] : outs.length === 1 ? outs[0] : null);
       if (!output) continue;
       try { await openPort(input); await openPort(output); } catch (e) { this.log(`open ${input.name}: ${e && e.message || e}`); continue; }
       const link = new Link(input, output);

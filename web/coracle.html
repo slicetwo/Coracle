@@ -54,6 +54,13 @@
     <p class="small">Plug the FM-1 in with a USB data cable, switch it on, and quit any other app using it (M-Flasher,
       a DAW, other installer pages). The browser will ask to allow MIDI device access: allow it.</p>
     <div class="row"><button id="connect" disabled>Connect</button> <span id="device"></span></div>
+    <div id="pick" hidden>
+      <p class="small">No FM-1 answered under the usual names. If your FM-1 shows up under another name (your computer
+        or tablet may have renamed it), pick its ports here. Only the ports you pick are tried.</p>
+      <div class="row"><label>MIDI in <select id="pin"></select></label>
+        <label>MIDI out <select id="pout"></select></label>
+        <button id="trypick">Try these ports</button></div>
+    </div>
   </section>
 
   <section>
@@ -152,9 +159,27 @@ async function run(fn) {
   finally { busy = false; refresh(); }
 }
 let lastSeen = "";
+// ((Coracle 1.3) the ports the person picked (an FM-1 renamed by the computer or tablet): tried with the usual names,
+// remembered in this browser
+let picked = [];
+try { picked = JSON.parse(localStorage.getItem("coracle-ports") || "[]"); } catch (_) { picked = []; }
+const upOpts = () => ({ names: picked });
+function showPicker() {
+  const live = (p) => p.state !== "disconnected";
+  const ins = midi ? [...midi.inputs.values()].filter(live).map((p) => p.name || "") : [];
+  const outs = midi ? [...midi.outputs.values()].filter(live).map((p) => p.name || "") : [];
+  if (!ins.length || !outs.length) { $("pick").hidden = true; return; }
+  const fill = (sel, names) => { sel.textContent = ""; for (const n of names) { const o = document.createElement("option"); o.value = o.textContent = n; sel.append(o); } };
+  fill($("pin"), ins);
+  fill($("pout"), outs);
+  const sync = () => { if (outs.includes($("pin").value)) $("pout").value = $("pin").value; };
+  $("pin").onchange = sync;
+  sync();
+  $("pick").hidden = false;
+}
 async function findDevice() {
   if (!midi) midi = await navigator.requestMIDIAccess({ sysex: true });
-  const up = new Updater(midi, log);
+  const up = new Updater(midi, log, upOpts());
   const found = await up.find((id) => id.model === "FM-1" || id.model === "ota-FM-1");
   lastSeen = [...up.seen].join(", ");
   log(`MIDI ports: ${lastSeen || "none"}${found ? `; the FM-1 on ${found.name} (${found.id.text})` : "; no FM-1 answered"}`);
@@ -207,7 +232,7 @@ async function backup() {
   return archive;
 }
 
-$("connect").addEventListener("click", () => run(async () => {
+async function connectDev() {
   if (!hasMidi()) { $("nomidi").hidden = false; throw new Error("This browser has no Web MIDI."); }
   say("Looking for the FM-1…");
   try { dev = await findDevice(); }
@@ -219,7 +244,17 @@ $("connect").addEventListener("click", () => run(async () => {
   }
   showDevice();
   say(dev ? (isCoracle(dev.id) ? "Connected." : IS_OTA(dev.id) ? "The FM-1 is in update mode: Install finishes it." : "Connected: Back up and Restore need Coracle on the FM-1.")
-          : `No FM-1 found: check the cable, quit other MIDI apps, then Connect again. MIDI ports seen: ${lastSeen || "none"}.`, dev ? "" : "warn");
+          : `No FM-1 found: check the cable, quit other MIDI apps, then Connect again, or pick its ports below. MIDI ports seen: ${lastSeen || "none"}.`, dev ? "" : "warn");
+  if (dev) $("pick").hidden = true;
+  else showPicker();
+}
+$("connect").addEventListener("click", () => run(connectDev));
+$("trypick").addEventListener("click", () => run(async () => {
+  const names = [...new Set([$("pin").value, $("pout").value].filter(Boolean))];
+  picked = [...new Set([...picked, ...names])];
+  try { localStorage.setItem("coracle-ports", JSON.stringify(picked)); } catch (_) {}
+  log(`picked ports: ${names.join(" / ")}`);
+  await connectDev();
 }));
 
 $("backup").addEventListener("click", () => run(backup));
@@ -263,7 +298,7 @@ const STEPS = { start: "Starting the update…", verify: "The FM-1 is checking t
   reboot: "Restarting…", done: "Done." };
 $("install").addEventListener("click", () => run(async () => {
   const img = await loadImage();
-  const up = new Updater(midi, log);
+  const up = new Updater(midi, log, upOpts());
   const step = (k, a) => {
     log(`${k} ${a ?? ""}`);
     if (STEPS[k]) say(STEPS[k] + (k === "resume" ? ` (try ${a})` : ""));
