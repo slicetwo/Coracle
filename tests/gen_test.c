@@ -594,28 +594,11 @@ static int lanes(void)
         t->step[i] = (step_t){.note = {(uint8_t)(60 + i)}, .n = 1, .time = ST_NOTE, .vel = 100, .probability = 100};
     t->p[P_SCALE] = 1; t->p[P_ROOT] = 0;
     ok = scale_mask(t) == 0xAB5u;                       /* (major: C D E F G A B) */
-    t->p[P_LNNOTE] = 4; t->p[P_LRNOTE] = DIR_REV;
-    play_lanes(t, 16);
+    t->p[P_LNNOTE] = 4; t->p[P_LRNOTE] = DIR_REV;            /* ((Coracle 1.3) no LANE DIR: a project's of before is */
+    play_lanes(t, 16);                                         /* passed over, the lane forward */
     for (i = 0; i < 16u; i++)
-        ok &= played[i][1] == 63u - i % 4u;
-    t->p[P_LRNOTE] = DIR_PING;
-    play_lanes(t, 12);
-    {
-        static const uint8_t W[12] = {60, 61, 62, 63, 62, 61, 60, 61, 62, 63, 62, 61};
-        for (i = 0; i < 12u; i++)
-            ok &= played[i][1] == W[i];
-    }
-    t->p[P_LRNOTE] = DIR_SHUF;
-    play_lanes(t, 16);
-    {
-        uint32_t m0 = 0, m1 = 0;
-        for (i = 0; i < 4u; i++) {
-            m0 |= 1u << (played[i][1] - 60u);
-            m1 |= 1u << (played[4 + i][1] - 60u);
-        }
-        ok &= m0 == 0xFu && m1 == 0xFu;
-    }
-    bad += check("gen: (ms18) LANE DIR: NOTE 4 backward, ping-pong, shuffled (each once a loop)", ok);
+        ok &= played[i][1] == 60u + i % 4u;
+    bad += check("gen: (Coracle 1.3) a LANE DIR of before passed over: NOTE 4 forward", ok);
     t->p[P_LNNOTE] = 0; t->p[P_LRNOTE] = DIR_FWD;
     for (i = 0; i < 8u; i++)
         t->step[i] = (step_t){.note = {60, 64, 67}, .n = 3, .time = ST_NOTE, .vel = 100, .probability = 100};
@@ -632,6 +615,24 @@ static int lanes(void)
     ok &= played[0][1] == 60u && played[1][1] == 60u && played[2][1] == 57u && played[2][2] == 60u && played[2][3] == 64u &&
           played[3][1] == 57u;
     bad += check("gen: (ms18) TRANSP 3: 0, +1, +7 steps of C major (C E G, D F A, C E G an octave up); -2 / 2: A C E", ok);
+    t->p[P_LDTRN] = 1; t->p[P_LNTRN] = 1; t->p[P_TRS0] = 0;   /* ((Coracle 1.3) RND 100 %, RANGE 2: each note 1 or 2 */
+    t->p[P_TRRND] = 100; t->p[P_TRRNG] = 2;                   /* steps of C major away, up and down both seen */
+    play_lanes(t, 40);
+    {
+        uint32_t seen = 0;
+        for (ok = 1, i = 0; i < 40u; i++) {
+            uint32_t n = played[i][1];
+            ok &= n == 62u || n == 64u || n == 59u || n == 57u;   /* (C +-1, +-2 scale steps: D E, B A; never C) */
+            seen |= n > 60u ? 1u : 2u;
+        }
+        ok &= seen == 3u;
+    }
+    t->p[P_TRRND] = 0;
+    play_lanes(t, 8);
+    for (i = 0; i < 8u; i++)
+        ok &= played[i][1] == 60u;
+    bad += check("gen: (Coracle 1.3) TRNSPS RND 100 % RANGE 2: 1..2 scale steps either way each time; RND 0: as written", ok);
+    t->p[P_TRRNG] = 2;
     t->p[P_LNTRN] = 0; t->p[P_LDTRN] = 1; t->p[P_SCALE] = 0;
     return bad;
 }

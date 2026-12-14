@@ -633,7 +633,9 @@ static void draw_foot(void)
     int tiles = !ui.home && !grid_on() &&              /* ((Skiff 2.0) NOTES, FEEL, PATTERN: their hints; (issue #3) not */
                 (pg->graph == GR_ROLL || pg->graph == GR_FEEL || pg->graph == GR_STEPS ||   /* under HOME's; (2.5) */
                  pg->graph == GR_DELAY);                                                    /* GLO > DELAY's MODE */
-    int hints = act_cols() || ((grid_on() || tiles) && !ui_hints_off);   /* (the line says them, not the
+    char rh[16];                                       /* ((Coracle 1.3) a page with rows: SELECT's, row_hint */
+    int rows = !ui_hints_off && !act_cols() && !grid_on() && !ui.home && row_hint(rh, sizeof rh);
+    int hints = act_cols() || ((grid_on() || tiles || rows) && !ui_hints_off);   /* (the line says them, not the
                                                        * sound; (Skiff U4) MENU > HINTS OFF: the sound) */
     uint32_t ret = mom_down() && mom_held(0) ? 1u + ret_mode() : 0u;   /* ((2.0, D 2A) MOMENTARY: how its values */
                                                        /* come back, OCT+ KEEP, for the whole line */
@@ -667,7 +669,7 @@ static void draw_foot(void)
         sig = str_hash(0x9E3779B9u, s) + ph * 97u + (song.seq_mode ? ui.cursor : 0xFFu) * 3001u + steps_hash(t) +
               (ui.home ? 0u : page_icon(pg)) * 7121u +
               ui.bank * 7u + (uint32_t)t->p[P_SLEN] * 13u + list_mode() * 9173u + (ui.edge_t != 0) * 5501u +
-              ui_hints_off * 3301u;
+              ui_hints_off * 3301u + (rows ? str_hash(0x5E1u, rh) : 0u);
     }
     if (act_cols()) {                                  /* the hint, and whether OCT+ would act */
         char ha[24], hb[16];
@@ -771,6 +773,8 @@ static void draw_foot(void)
             cv_text(x, ly, &AF_S, "ACCENT", T_ACCENT);
         else
             cv_key_hint(x, ly - KC_TY, KC_KEYS, "STEPS", 1, T_BG);
+    } else if (rows && !tiles) {                       /* ((Coracle 1.3) a page with rows: SELECT's next one */
+        (void)cv_key_hint(8, ly - KC_TY, KC_SELECT, rh, 1, T_BG);
     } else if (tiles && !ui_hints_off) {               /* (Skiff 2.0) NOTES, FEEL: PRESETS the cursor (SHIFT + PRESETS, the
                                                         * selection: SHIFT's map); NOTES' keys (REC off: they pick, on:
                                                         * they write); PATTERN's PRESETS */
@@ -778,7 +782,9 @@ static void draw_foot(void)
             cv_key_hint(8, ly - KC_TY, KC_PRESETS, pg->graph == GR_DELAY ? "MODE" : "DIR", 1, T_BG);
         } else {
             x = cv_key_hint(8, ly - KC_TY, KC_PRESETS, "STEP", 1, T_BG) + 10;   /* (the SMK-37's K4: gfx.c kc_name) */
-            if (pg->graph == GR_ROLL && sel_note(t))   /* ((2.5, the user's 4A) a note there: how it goes, for */
+            if (rows)                                  /* ((Coracle 1.3) FEEL: its rows */
+                (void)cv_key_hint(x, ly - KC_TY, KC_SELECT, rh, 1, T_BG);
+            else if (pg->graph == GR_ROLL && sel_note(t))   /* ((2.5, the user's 4A) a note there: how it goes, for */
                 cv_free_hint(x, ly, (song.rec >> song.sel) & 1u ? "[EDIT] DELETE" : "SHIFT + [EDIT] DELETE", T_MID,
                              T_BG, foot_hint_r(ti) - x);   /* KEYS'; armed: EDIT alone, the cursor's step) */
             else if (pg->graph == GR_ROLL)
@@ -875,9 +881,10 @@ static void draw_columns(void)
     }
     if (cur_page()->graph == GR_FEEL) {                /* (Skiff 2.0) FEEL: CHANCE RATCHET NUDGE TYPE of the selection's
                                                         * first step (none: the cursor's; DIM there, or a value at rest) */
-        static const char *const FL[8] = {"CHANCE", "RATCHET", "NUDGE", "TYPE", "RATCHET", "RHYTHM", "VEL", "SPEED"};
-        static const uint16_t FI[8] = {ICON_PROB, ICON_X_REPEAT, ICON_TIME, ICON_AUTO,
-                                       ICON_X_REPEAT, ICON_SWING, ICON_ACCENT, ICON_TEMPO};   /* ((Coracle 1.1) RATCHET's */
+        static const char *const FL[9] = {"CHANCE", "RATCHET", "NUDGE", "TYPE", "RATCHET", "RHYTHM", "VEL", "SPEED", "GATE"};
+        static const uint16_t FI[9] = {ICON_PROB, ICON_X_REPEAT, ICON_TIME, ICON_AUTO,
+                                       ICON_X_REPEAT, ICON_SWING, ICON_ACCENT, ICON_TEMPO, ICON_AUTO};   /* ((Coracle 1.1)
+                                                        * RATCHET's; (1.3) FEEL's GATE */
         uint32_t f = sel_first(TSEL), b = feel_base();
         const step_t *cs = &TSEL->step[f < NSTEP ? f : ui.cursor];
         (void)b;
@@ -886,6 +893,15 @@ static void draw_columns(void)
             int32_t v;
             if (k == 0xFFu) {
                 draw_column(c, "", "", "", VR_THEME, -1, ICON_AUTO);
+                continue;
+            }
+            if (k == 8u) {                            /* ((Coracle 1.3) GATE: the step's own, TRACK: none */
+                int32_t g = feel_gate(TSEL, f < NSTEP ? f : ui.cursor);
+                if (g)
+                    fmt_int(val, (g * 100 + 63) / 127);
+                else
+                    str_cpy(val, "TRACK", sizeof val);
+                draw_column(c, FL[k], val, g ? "%" : "", f < NSTEP && g ? VR_LIVE : VR_DIM, -1, FI[k]);
                 continue;
             }
             v = feel_get(cs, k);
@@ -1132,6 +1148,35 @@ static void draw_columns(void)
         uint32_t f = sel_first(t), i, k, cnt = 0, lo = 128u;
         char u[8], sl[8];
         int32_t c;
+        if (f == NSTEP && !nsel.a1 && ui.cursor < NSTEP) {   /* ((Coracle 1.3) the cursor inside a long note, none starting
+                                                         * there: that note, DIM (the knobs edit a note starting here) */
+            const step_t *cs = &t->step[ui.cursor];
+            uint32_t s0 = ui.cursor, p = 128u, n;
+            for (k = 0; k < cs->n && cs->time != ST_TIE; k++)
+                if (step_tied(cs, k) && cs->note[k] < p)
+                    p = cs->note[k];
+            if (cs->time == ST_TIE || p < 128u) {
+                while (s0 > 0u && (t->step[s0].time == ST_TIE ||
+                                   (note_at(&t->step[s0], p) >= 0 && step_tied(&t->step[s0], (uint32_t)note_at(&t->step[s0], p)))))
+                    s0--;
+                if (p == 128u)                        /* (a TIE: the note of the step it goes on from) */
+                    for (k = 0; k < t->step[s0].n; k++)
+                        if (t->step[s0].note[k] < p)
+                            p = t->step[s0].note[k];
+                if (p < 128u && note_at(&t->step[s0], p) >= 0) {
+                    note_name(val, p);
+                    draw_column(0, "PITCH", val, "", VR_DIM, -1, ICON_AUTO);
+                    fmt_int(val, (int32_t)s0 + 1);
+                    draw_column(1, "START", val, "", VR_DIM, -1, ICON_AUTO);
+                    n = note_span(t, s0, (uint32_t)note_at(&t->step[s0], p));
+                    fmt_int(val, (int32_t)n);
+                    draw_column(2, "LENGTH", val, n > 1u ? "STEPS" : "STEP", VR_DIM, -1, ICON_AUTO);
+                    fmt_int(val, (int32_t)step_vel(&t->step[s0]));
+                    draw_column(3, "VELOCITY", val, "", VR_DIM, -1, ICON_AUTO);
+                    return;
+                }
+            }
+        }
         for (i = sel_lo(); f < NSTEP && i <= sel_hi(); i++)
             for (k = 0; sel_step(t, i) && k < t->step[i].n; k++)
                 if (sel_voice(i, k) && !step_tied(&t->step[i], k)) {   /* ((2.0) a note going on: the one before's) */
@@ -1158,11 +1203,9 @@ static void draw_columns(void)
         draw_column(1, "START", val, sl, f < NSTEP ? VR_LIVE : VR_DIM, -1, ICON_AUTO);
         unit = "";
         c = f < NSTEP ? len_get(t, f) : 0;
-        if (c >= LEN_STEPS - 1) {                     /* ((2.0) 100 % is 1 STEP: the default, the next 2 STEPS) */
-            fmt_int(val, c - LEN_STEPS + 2);
+        if (c) {                                      /* ((Coracle 1.3) whole steps only: a GATE of its own is FEEL's */
+            fmt_int(val, c >= LEN_STEPS ? c - LEN_STEPS + 2 : 1);
             unit = c >= LEN_STEPS ? "STEPS" : "STEP";
-        } else if (c) {
-            param_format(track_desc(t, P_SGATE), (int16_t)c, val, &unit);
         } else {
             str_cpy(val, t->step[ui.cursor].time == ST_TIE ? "TIE" : "--", sizeof val);
         }

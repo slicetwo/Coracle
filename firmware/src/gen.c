@@ -407,7 +407,8 @@ static const step_t *lanes_apply(const track_t *t, gen_rt_t *r, const step_t *s,
         const step_t *l;
         if (!len)
             continue;
-        r->at[k] = (uint8_t)lane_at(r, k, (r->lane + ahead) / div, len, (uint32_t)t->p[P_LRNOTE + k]);
+        r->at[k] = (uint8_t)lane_at(r, k, (r->lane + ahead) / div, len, DIR_FWD);   /* ((Coracle 1.3) no DIR: forward,
+                                                         * whatever a project of before holds in P_LRNOTE..) */
         l = lanes_src(t, r->at[k], len);
         if (!l)
             continue;
@@ -436,8 +437,13 @@ static const step_t *lanes_apply(const track_t *t, gen_rt_t *r, const step_t *s,
     if (t->p[P_LNTRN] && g->n) {                /* ((ms18) TRANSP: along the scale */
         uint32_t len = (uint32_t)clamp(t->p[P_LNTRN], 1, 8), div = (uint32_t)clamp(t->p[P_LDTRN], 1, 16);
         int32_t d;
-        r->at[4] = (uint8_t)lane_at(r, 4, (r->lane + ahead) / div, len, (uint32_t)t->p[P_LRTRN]);
+        r->at[4] = (uint8_t)lane_at(r, 4, (r->lane + ahead) / div, len, DIR_FWD);   /* ((Coracle 1.3) forward) */
         d = t->p[P_TRS0 + r->at[4]];
+        if (t->p[P_TRRND] > 0 && (int32_t)(rng() % 100u) < t->p[P_TRRND]) {   /* ((Coracle 1.3) RND: varied by 1 .. RANGE
+                                                         * scale steps, up or down, each time it plays */
+            int32_t o = 1 + (int32_t)(rng() % (uint32_t)clamp(t->p[P_TRRNG], 1, 7));
+            d += rng() & 1u ? o : -o;
+        }
         for (k = 0; d && k < g->n && k < NELEM(g->note); k++)
             g->note[k] = (uint8_t)lane_scale(t, g->note[k], d);
     }

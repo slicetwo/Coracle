@@ -2380,7 +2380,7 @@ function makeMockDevice(opt = {}) {
     D("LENGTH", F.STEPS, 1, 64, 16), E("DIV", NDIV, 2), D("SWING", F.PCT, 0, 100, 0), D("GATE", F.PCT, 1, 127, 127),   /* ((2.0) 1 STEP) */
     D("DIST", F.PCT, 0, 127, 0), D("CHORUS", F.PCT, 0, 127, 0), D("DELAY", F.PCT, 0, 127, 0), D("REVERB", F.PCT, 0, 127, 0),
     E("VOICE", ["POLY", "MONO", "LEG", "UNI", "8", "6", "4", "3", "2"], 0), D("GLIDE", F.TIME, 0, 127, 0), D("PAN", F.BIPCT, -64, 63, 0), E("MUTE", NONOFF, 0),
-    E("GL MODE", ["RATE", "TIME"], 0), E("PRIORITY", ["LAST", "LOW", "HIGH"], 0), E("ALLOC", ["ROT", "REUSE"], 0), D("DETUNE", F.INT, 0, 127, 40),
+    E("GL MODE", ["RATE", "TIME", "SPAN"], 0), E("PRIORITY", ["LAST", "LOW", "HIGH"], 0), E("ALLOC", ["ROT", "REUSE"], 0), D("DETUNE", F.INT, 0, 127, 40),
     E("SLICER", ["OFF", "GATE", "STUT"], 0), D("PATTERN", F.INT, 1, 16, 1), E("RATE", ["1/8", "1/16", "1/32", "8T", "16T", "32T"], 1), D("DEPTH", F.PCT, 0, 127, 127),
     ...[1, 2, 3, 4].flatMap((k) => [E("SRC" + k, MSRC, 0), E("DEST" + k, MDST, 0), D("AMT" + k, F.BIPCT, -64, 63, 0)]),   /* the matrix */
   ];
@@ -2684,8 +2684,8 @@ function makeMockDevice(opt = {}) {
                                                     LFO 2..4's POLARITY */
   TP.push(D("RATE", F.LFOHZ, 0, 127, 60), E("SYNC", ["OFF", "4BAR", "2BAR", "1/1", "1/2", "1/4", "1/8", "8T", "1/16", "16T", "1/32"], 0),
     D("SLEW", F.PCT, 0, 127, 127));   /* 186..188: (ms16) S&H */
-  TP.push(D("NOTE", F.STEPS, 0, 64, 0), D("VEL", F.STEPS, 0, 64, 0), D("CHANCE", F.STEPS, 0, 64, 0), D("RATCH", F.STEPS, 0, 64, 0),
-    D("NOTE /", F.INT, 1, 16, 1), D("VEL /", F.INT, 1, 16, 1), D("CHANCE /", F.INT, 1, 16, 1), D("RATCH /", F.INT, 1, 16, 1));   /* 189..196:
+  TP.push(D("NOTE", F.STEPS, 0, 64, 0), D("VEL", F.STEPS, 0, 64, 0), D("CHNC", F.STEPS, 0, 64, 0), D("RTCH", F.STEPS, 0, 64, 0),
+    D("NOTE", F.INT, 1, 16, 1), D("VEL", F.INT, 1, 16, 1), D("CHNC", F.INT, 1, 16, 1), D("RTCH", F.INT, 1, 16, 1));   /* 189..196:
                                                     (ms17) LANES */
   { const DIRS = ["FWD", "RVRS", "PING", "RAND", "CONV", "DIVG", "PEND", "ODEV", "WALK", "SHUF"];   /* 197..211: (ms18) LANE DIR,
                                                     TRANSP */
@@ -2696,7 +2696,8 @@ function makeMockDevice(opt = {}) {
     D("CUTOFF", F.CUTOFF, 0, 127, 100), D("RES", F.PCT, 0, 127, 0), D("ENV AMT", F.BIPCT, -64, 63, 0),
     D("KEYTRK", F.PCT, 0, 127, 64));                 /* 212..217: (Coracle 1.2) the FILTER */
   for (let i = 0; i < 8; i++) TP.push(D("-", F.INT, 0, 127, 0));   /* 218..225: (Coracle 1.2) EDIT 3, 4 (the engine's: engine_t.edit2) */
-  const P_COUNT = 234, G_COUNT = 55, NSTEP = 64, P_E0 = 226, G_ENGSEL = 20, P_SLCR = 45;
+  TP.push(D("RND", F.PCT, 0, 100, 0), D("RANGE", F.STEPS, 1, 7, 2));   /* 226, 227: (Coracle 1.3) TRNSPS' RND, RANGE */
+  const P_COUNT = 236, G_COUNT = 55, NSTEP = 64, P_E0 = 228, G_ENGSEL = 20, P_SLCR = 45;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const enumOrig = (d, v) => d.fmt === F.ENUM && d.names ? aliasOf(d.names, v - d.min) + d.min : v;   /* params.c enum_orig */
   /* six tracks (firmware v3; Skiff phase 6), a synth part each; engine / preset / p / step below are the selected track's */

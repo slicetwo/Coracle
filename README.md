@@ -30,7 +30,10 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
   default. See [EDIT 3, EDIT 4 and the FILTER](#edit-3-edit-4-and-the-filter-coracle-12).
 - **Voice limits** (1.2): VOICE › VOICE steps POLY, 8, 6, 4, 3, 2, MONO, LEGATO, UNISON: POLY with at most that many
   notes on the track.
-- **Lanes** after Kria: NOTE, VEL, CHANCE, RATCH and TRANSP, each with its own length, clock division and direction.
+- **Lanes** after Kria: NOTE, VEL, CHANCE, RATCH, each with its own length and clock division, and a TRANSPOSE lane of
+  8 steps with random variation (RND, RANGE).
+- **Sequencer pages** (1.3): eight, some with rows SELECT steps through: NOTES, PATTERN, FEEL (CHANCE and RATCHET
+  together), GENERATE (its generator's rows), LANES, TRNSPS, AUTOMATION, LISTS. See [the SEQ pages](#the-seq-pages-coracle-13).
 - **Play directions:** six more (CONV, DIVG, PEND, ODEV, WALK, SHUF); trig conditions **1ST** and **!1ST**.
 - **Engines:** **TABLE** (wavetables) and **WEST** (a west-coast complex oscillator with a low-pass gate and filter
   pinging).
@@ -387,14 +390,15 @@ the page: click or tap the buttons and keys, drag or scroll a knob, Shift-click 
   sequencer's notes by TRANSP before it snaps them to the scale (1.3)
 - **NOTES and FEEL** (2.0): two step pages, PRESETS the cursor on both. SEQ › NOTES, the piano roll, edits a
   **selection** as one, the cursor's step or a range (SHIFT + PRESETS): PITCH (along the scale), START, LENGTH and
-  VELOCITY. **Notes overlap**, each with its own length (1–99 % of a step, 1 STEP, or 2 to 128 steps): a long note
-  goes on under the notes after it, a chord's notes can end apart, and REC and TAKE record them so; with REC off a
-  key picks one note of a chord. **SHIFT + OCT− / OCT+** copy and paste the selection, **SHIFT + EDIT** deletes it
+  VELOCITY. **Notes overlap**, each with its own length (1 to 128 steps; (1.3) a step's own gate is FEEL's GATE): a
+  long note goes on under the notes after it, a chord's notes can end apart, and REC and TAKE record them so; with REC
+  off a key picks one note of a chord. (1.3) The cursor stops on every step, inside a long note too, so a note can be
+  entered over it, in every voice mode. **SHIFT + OCT− / OCT+** copy and paste the selection, **SHIFT + EDIT** deletes it
   (on the drum grid copy and paste follow the LANE: a figure moved from lane to lane). SEQ › FEEL, 16 tiles, sets
   CHANCE (OFF, 1–100 %, then the trig conditions), NUDGE and TYPE (accent, slide) on every
   selected step. A new note is 1 STEP long (PATTERN's GATE 100 %); PATTERN's PRESETS turns the direction. (2.5) With a
   note in the selection, NOTES' footer says SHIFT + EDIT: DELETE
-- **RATCHET** (Coracle 1.1): SEQ › RATCHET, after FEEL, on the same tiles: RATCHET (×1–8, FLAM), **RHYTHM** (EVEN;
+- **RATCHET** (Coracle 1.1; 1.3: FEEL's second row): RATCHET (×1–8, FLAM), **RHYTHM** (EVEN;
   SWING, long-short pairs; GALLOP, short-short-long; FIRST or LAST, that hit as long as all the others), **VEL** (−127 to +127, in velocity: the first hit at the step's velocity, the last
   that much above or below it, the ones between evenly on the way; 1 to 127: a step at 20, VEL +10, goes 20 to 30) and **SPEED** (+: each
   hit sooner than the last, speeding up; −: slowing down; ±7 the first gap 16 times the last). Saved with the pattern;
@@ -612,21 +616,45 @@ TIME .. CHO FDBK), the sequencer's (VEL, TIME, GATE, the generator's G1–G8), t
 .. 4 SLOPE), the envelopes' (new: **ENV1 ATK** .. **ENV3 REL**, ATTACK DECAY SUSTAIN RELEASE of each, AMT 64 the
 whole range), the MACROs. RAND is a new value each note.
 
-(ms17) **LANE LEN** and **LANE DIV** (SEQ, after GENERATE), after monome's Kria: the pattern's steps still give the
+(ms17) **LANES** (SEQ, after GENERATE; (1.3) one page, its LENGTH row and its DIV row), after monome's Kria: the pattern's steps still give the
 rhythm (which steps play: LENGTH, DIR), but four lanes loop on their own through the pattern's first steps, so they
 drift against the rhythm and against each other. **NOTE** (the notes; a chord keeps its shape), **VEL** (velocity and
 ACCENT), **CHANCE** (the chance and the trig condition), **RATCH** (RATCH, FLAM, SLIDE): each one's LENGTH (OFF: the
-playing step's own, as before; 1–64 steps) and, on LANE DIV, its DIV (it moves on every 1–16 steps). A lane on a step
+playing step's own, as before; 1–64 steps) and, on its DIV row, its DIV (it moves on every 1–16 steps). A lane on a step
 that holds nothing plays the last written step before it, so a few written notes are enough. The graph shows the
 pattern's loop and each lane's, where each one is while playing. Not on a TIE or a REST, nor the notes of a drum
 step (its hits keep theirs; VEL CHANCE RATCH apply). With a generator on, the lanes colour what it makes.
 
-(ms18) **LANE DIR**: each of the four lanes its own direction through its loop, as the pattern's DIR (FWD, RVRS,
-PING, RAND, CONV, DIVG, PEND, ODEV, WALK, SHUF): the rhythm stays, NOTE plays its loop backwards, back and forth, at
-random, shuffled. **TRANSP**, **TRANSP 1-4**, **TRANSP 5-8**: a fifth lane with values of its own, eight shifts in
+(1.3) The lanes play forward (LANE DIR is gone). **TRNSPS**: a fifth lane with values of its own, eight shifts in
 the track's SCALE's steps (−14..14: two octaves of a seven-note scale, so +7 is an octave up in major), looping its
-LENGTH (OFF, 1–8), DIV and DIR; each note it reaches moves that many notes along the scale (a chord each of its notes:
-it stays in the key; CHROMATIC: semitones). The graph's last row: its values as bars.
+LENGTH (OFF, 1–8) at its DIV; each note it reaches moves that many notes along the scale (a chord each of its notes:
+it stays in the key; CHROMATIC: semitones), before QUANTIZE. **RND** (0–100 %) is the chance a step is varied each
+time it plays, by 1 to **RANGE** (1–7) scale steps up or down. Its page: LENGTH DIV RND RANGE, then rows for steps
+1–4 and 5–8, each a box filled up or down from the middle.
+
+### The SEQ pages (Coracle 1.3)
+
+Eight pages, in this order; the ones with rows show the row in the panel's corner (1/2) and the footer names what
+SELECT brings next:
+
+| Page | Rows | Knobs |
+| --- | --- | --- |
+| NOTES | 1 | PITCH, START, LENGTH (whole steps), VELOCITY (a drum track: LANE, HIT, ACC, VELOCITY) |
+| PATTERN | 1 | LENGTH, DIV, SWING, GATE; PRESETS the direction |
+| FEEL | 2 | CHANCE, NUDGE, TYPE, GATE (the step's own; TRACK: PATTERN's); then RATCHET, RHYTHM, VEL, SPEED. Both grids shown, the ratchet's hits as bars (their timing and velocity) |
+| GENERATE | 1–4 | GENERATE, RESET, PRINT; then the generator's own rows (EUCLID; GRILL, DENSITY; BOXIES 1–3) |
+| LANES | 2 | NOTE, VEL, CHNC, RTCH: their LENGTH, then their DIV |
+| TRNSPS | 3 | LENGTH, DIV, RND, RANGE; steps 1–4; steps 5–8 |
+| AUTOMATION | 1 | the locks and moves |
+| LISTS | 1 | the pattern lists and chains |
+
+**Overlapping notes in every voice mode** (1.3): on NOTES the cursor stops inside a long note, and a note entered
+there plays over it. POLY plays both; MONO, LEGATO and UNISON play the new one while it lasts and go back to the long
+one (MONO with a new attack, LEGATO and UNISON without), as two held keys do. The knobs edit a note that starts on the
+cursor's step; a note that only passes through it is shown dim.
+
+**GL MODE SPAN** (VOICE, 1.3): a sequenced note glides into its pitch over its whole length (GLIDE above 0); the glide
+back to a held note and the notes you play use GLIDE's time.
 
 (ms16) **S&H** page (LFO): the clock of the S&H and SLEW sources, their own (LFO 1's before). **RATE** as the LFOs'
 (0.005 › 40 Hz) or **SYNC** a note value of the tempo; each tick a new random value: S&H steps to it, SLEW glides to

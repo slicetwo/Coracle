@@ -1763,8 +1763,26 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
         if (!held)
             seq_release(t);
         for (i = 0; i < m; i++)
-            if (!(((sk | on | xs) >> i) & 1u))
+            if (!(((sk | on | xs) >> i) & 1u)) {
+                if (t->p[P_GLMODE] == 2 && hits == 1u) {   /* ((Coracle 1.3) GL MODE SPAN: the glide as long as the note:
+                                                         * its steps on (the ones that tie it), the last to its GATE */
+                    uint32_t n = 1u, j2, q, go = 1u;
+                    for (j2 = f + 1u; go && j2 < len; j2++) {
+                        const step_t *u = &t->step[j2];
+                        go = 0u;
+                        if (u->time == ST_TIE)
+                            go = 1u;
+                        else
+                            for (q = 0; q < u->n; q++)
+                                if (u->note[q] == nn[i] && ((step_ties(u) >> q) & 1u))
+                                    go = 1u;
+                        n += go;
+                    }
+                    t->glide_span = ((n - 1u) * period + gate) / CTL + 1u;
+                }
                 trk_note_on(t, nn[i], vv[i]);
+                t->glide_span = 0;
+            }
         for (i = 0; i < t->seq_n; i++) {            /* release what is not held over (nor plays again) */
             for (j = 0; j < m && (nn[j] != t->seq_notes[i] || ((xs >> j) & 1u)); j++)
                 ;

@@ -26,7 +26,8 @@ static const char *const N_VFMODE[] = {"OFF", "NOTE", "TRACK"};   /* ((Coracle 1
 static const char *const N_VOICE[] = {"POLY", "MONO", "LEG", "UNI", "8", "6", "4", "3", "2"};   /* V_POLY .. V_UNISON,
                                                  * ((Coracle 1.2) V_POLY8 .. V_POLY2: POLY at most that many notes) */
 static const uint8_t VOICE_ORDER[] = {V_POLY, V_POLY8, V_POLY6, V_POLY4, V_POLY3, V_POLY2, V_MONO, V_LEGATO, V_UNISON};
-static const char *const N_GLMODE[] = {"RATE", "TIME"};
+static const char *const N_GLMODE[] = {"RATE", "TIME", "SPAN"};   /* ((Coracle 1.3) SPAN: a sequenced note glides over
+                                                         * its whole length (voice.c glide_set) */
 static const char *const N_PRIO[] = {"LAST", "LOW", "HIGH"};
 static const char *const N_ALLOC[] = {"ROT", "REUSE"};
 static const char *const N_DIR[] = {"FWD", "RVRS", "PING", "RAND", "CONV", "DIVG", "PEND", "ODEV", "WALK", "SHUF"};   /* ((Skiff U4, L2) RVRS: REV is reverb) */   /* (Skiff) DIR_* (seq.c seq_next) */
@@ -236,12 +237,14 @@ static const param_desc_t TP[P_COUNT] = {
     [P_SHRATE] = PD("RATE", F_LFOHZ, 0, 127, 60), [P_SHSYNC] = PE("SYNC", N_LSYNC, 0),
     [P_SHSLEW] = PD("SLEW", F_PCT, 0, 127, 127),   /* ((ms16) S&H) */
     [P_LNNOTE] = PD("NOTE", F_STEPS, 0, NSTEP, 0), [P_LNVEL] = PD("VEL", F_STEPS, 0, NSTEP, 0),   /* ((ms17) LANES */
-    [P_LNPROB] = PD("CHANCE", F_STEPS, 0, NSTEP, 0), [P_LNRAT] = PD("RATCH", F_STEPS, 0, NSTEP, 0),
-    [P_LDNOTE] = PD("NOTE /", F_INT, 1, 16, 1), [P_LDVEL] = PD("VEL /", F_INT, 1, 16, 1),
-    [P_LDPROB] = PD("CHANCE /", F_INT, 1, 16, 1), [P_LDRAT] = PD("RATCH /", F_INT, 1, 16, 1),
+    [P_LNPROB] = PD("CHNC", F_STEPS, 0, NSTEP, 0), [P_LNRAT] = PD("RTCH", F_STEPS, 0, NSTEP, 0),   /* ((Coracle 1.3) the
+                                                         * LANES page's short names, on one line) */
+    [P_LDNOTE] = PD("NOTE", F_INT, 1, 16, 1), [P_LDVEL] = PD("VEL", F_INT, 1, 16, 1),   /* ((Coracle 1.3) LANES DIV */
+    [P_LDPROB] = PD("CHNC", F_INT, 1, 16, 1), [P_LDRAT] = PD("RTCH", F_INT, 1, 16, 1),
     [P_LRNOTE] = PE("NOTE", N_DIR, 0), [P_LRVEL] = PE("VEL", N_DIR, 0), [P_LRPROB] = PE("CHANCE", N_DIR, 0),   /* ((ms18) */
     [P_LRRAT] = PE("RATCH", N_DIR, 0), [P_LRTRN] = PE("DIR", N_DIR, 0),
     [P_LNTRN] = PD("LENGTH", F_STEPS, 0, 8, 0), [P_LDTRN] = PD("DIV", F_INT, 1, 16, 1),
+    [P_TRRND] = PD("RND", F_PCT, 0, 100, 0), [P_TRRNG] = PD("RANGE", F_STEPS, 1, 7, 2),   /* ((Coracle 1.3) TRNSPS */
     [P_TRS0] = PD("1", F_INT, -14, 14, 0), [P_TRS1] = PD("2", F_INT, -14, 14, 0), [P_TRS2] = PD("3", F_INT, -14, 14, 0),
     [P_TRS3] = PD("4", F_INT, -14, 14, 0), [P_TRS4] = PD("5", F_INT, -14, 14, 0), [P_TRS5] = PD("6", F_INT, -14, 14, 0),
     [P_TRS6] = PD("7", F_INT, -14, 14, 0), [P_TRS7] = PD("8", F_INT, -14, 14, 0),
@@ -765,12 +768,15 @@ enum { GR_NONE, GR_ADSR, GR_LFO, GR_STEPS, GR_ARP, GR_SCALE, GR_FX, GR_ROLL, GR_
        GR_MARBLES,                 /* (mutable-seq) SEQ > MARBLES, MARBLES 2: the loop's notes */
        GR_LFOX,                    /* (mutable-seq) LFO B, C, D, MODES, SYNCS: the shapes (lfox.c) */
        GR_MACRO,                   /* (mutable-seq) MACRO A, B: the four, as set and as moved, their routes */
-       GR_CURVE };                 /* (mutable-seq) CURVES: each envelope's rise and fall as its CURVE makes them */                 /* (mutable-seq) MACRO A, B: the four, as set and as moved, their routes */
+       GR_CURVE,                   /* (mutable-seq) CURVES: each envelope's rise and fall as its CURVE makes them */
+       GR_TRANSP };                /* ((Coracle 1.3) SEQ > TRNSPS: its eight steps, two rows of four, up or down */                 /* (mutable-seq) MACRO A, B: the four, as set and as moved, their routes */
 
 typedef struct {
     const char *title;
     uint8_t fam, scope, graph;
     uint8_t id[4];               /* param ids; 0xFF = empty slot */
+    uint8_t row;                 /* ((Coracle 1.3) 1: a row of the page before it (SELECT steps to it as to a page; the
+                                  * footer counts it with that page: ui_graph.c page_pos, page_row) */
 } page_t;
 
 /* (Skiff U3, the UX review's structure) the order a family's button and SELECT step its pages in. FX holds the track's
@@ -863,25 +869,27 @@ static const page_t PAGES[] = {
     {"NOTES", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3}},   /* (Skiff 2.0, D: STEP ROLL CHANCE PLAY as two pages) the roll:
                                                          * PITCH START LENGTH VELOCITY of the selection (a DRUM track:
                                                          * the grid, LANE HIT ACC VELOCITY); PRESETS the step */
-    {"FEEL", FAM_SEQ, SC_STEP, GR_FEEL, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"RATCHET", FAM_SEQ, SC_STEP, GR_FEEL, {0xFF, 0xFF, 0xFF, 0xFF}},   /* ((Coracle 1.1) FEEL's tiles, the step's ratchet:
-                                                         * RATCHET RHYTHM VEL SPEED (ui.c feel_base) */
+    /* ((Coracle 1.3) SEQ: NOTES, PATTERN, FEEL, GENERATE, LANES, TRNSPS, AUTOMATION, LISTS; FEEL, GENERATE, LANES and
+     * TRNSPS with rows (.row: SELECT moves through them, the footer counts them as their page) */
     {"PATTERN", FAM_SEQ, SC_TRACK, GR_STEPS, {P_SLEN, P_SDIV, P_SSWING, P_SGATE}},   /* (2.0) PRESETS: the track's DIR */
+    {"FEEL", FAM_SEQ, SC_STEP, GR_FEEL, {0xFF, 0xFF, 0xFF, 0xFF}},   /* CHANCE NUDGE TYPE GATE (the step's own) */
+    {"RATCHET", FAM_SEQ, SC_STEP, GR_FEEL, {0xFF, 0xFF, 0xFF, 0xFF}, 1},   /* ((Coracle 1.1) RATCHET RHYTHM VEL SPEED
+                                                         * (ui.c feel_base); (1.3) FEEL's second row */
     /* (mutable-seq) the generators (gen.c): GENERATE always; EUCLID and GRIDS on a kit, MARBLES on the others, while
-     * GENERATE is on them (ui.c page_visible) */
+     * GENERATE is on them (ui.c page_visible); (Coracle 1.3) GENERATE's rows */
     {"GENERATE", FAM_SEQ, SC_TRACK, GR_GEN, {P_GEN, P_GRST, 0xFF, 0xFF}},
-    {"LANE LEN", FAM_SEQ, SC_TRACK, GR_KLANES, {P_LNNOTE, P_LNVEL, P_LNPROB, P_LNRAT}},   /* ((ms17) after Kria */
-    {"LANE DIV", FAM_SEQ, SC_TRACK, GR_KLANES, {P_LDNOTE, P_LDVEL, P_LDPROB, P_LDRAT}},
-    {"LANE DIR", FAM_SEQ, SC_TRACK, GR_KLANES, {P_LRNOTE, P_LRVEL, P_LRPROB, P_LRRAT}},   /* ((ms18) */
-    {"TRANSP", FAM_SEQ, SC_TRACK, GR_KLANES, {P_LNTRN, P_LDTRN, P_LRTRN, 0xFF}},
-    {"TRANSP 1-4", FAM_SEQ, SC_TRACK, GR_KLANES, {P_TRS0, P_TRS1, P_TRS2, P_TRS3}},
-    {"TRANSP 5-8", FAM_SEQ, SC_TRACK, GR_KLANES, {P_TRS4, P_TRS5, P_TRS6, P_TRS7}},
-    {"EUCLID", FAM_SEQ, SC_TRACK, GR_EUCLID, {0xFF, 0xFF, 0xFF, 0xFF}},
-    {"GRILL", FAM_SEQ, SC_TRACK, GR_GRIDS, {P_GRX, P_GRY, P_GRCHAOS, 0xFF}},
-    {"DENSITY", FAM_SEQ, SC_TRACK, GR_GRIDS, {P_GRDK, P_GRDS, P_GRDH, 0xFF}},
-    {"BOXIES", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBSPRD, P_MBBIAS, P_MBSTEPS, P_MBDEJA}},
-    {"BOXIES 2", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBLEN, P_MBRANGE, P_MBT, P_MBTBIAS}},
-    {"BOXIES 3", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBRAT, P_MBGRND, P_MBPOLY, 0xFF}},   /* ((ms20); (Coracle 1.1) NOTES) */
+    {"EUCLID", FAM_SEQ, SC_TRACK, GR_EUCLID, {0xFF, 0xFF, 0xFF, 0xFF}, 1},
+    {"GRILL", FAM_SEQ, SC_TRACK, GR_GRIDS, {P_GRX, P_GRY, P_GRCHAOS, 0xFF}, 1},
+    {"DENSITY", FAM_SEQ, SC_TRACK, GR_GRIDS, {P_GRDK, P_GRDS, P_GRDH, 0xFF}, 1},
+    {"BOXIES", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBSPRD, P_MBBIAS, P_MBSTEPS, P_MBDEJA}, 1},
+    {"BOXIES 2", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBLEN, P_MBRANGE, P_MBT, P_MBTBIAS}, 1},
+    {"BOXIES 3", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBRAT, P_MBGRND, P_MBPOLY, 0xFF}, 1},   /* ((ms20); (Coracle 1.1) NOTES) */
+    /* ((ms17) after Kria; (Coracle 1.3) LANES: each lane's LENGTH, then its DIV (no DIR: forward); TRNSPS its own */
+    {"LANES", FAM_SEQ, SC_TRACK, GR_KLANES, {P_LNNOTE, P_LNVEL, P_LNPROB, P_LNRAT}},
+    {"LANES DIV", FAM_SEQ, SC_TRACK, GR_KLANES, {P_LDNOTE, P_LDVEL, P_LDPROB, P_LDRAT}, 1},
+    {"TRNSPS", FAM_SEQ, SC_TRACK, GR_TRANSP, {P_LNTRN, P_LDTRN, P_TRRND, P_TRRNG}},
+    {"TRNSPS 1-4", FAM_SEQ, SC_TRACK, GR_TRANSP, {P_TRS0, P_TRS1, P_TRS2, P_TRS3}, 1},
+    {"TRNSPS 5-8", FAM_SEQ, SC_TRACK, GR_TRANSP, {P_TRS4, P_TRS5, P_TRS6, P_TRS7}, 1},
     {"AUTOMATION", FAM_SEQ, SC_TRACK, GR_EVENTS, {0xFF, 0xFF, 0xFF, 0xFF}},   /* 1.1.5's AUTO LIST: the locks and events */
     {LISTS_WORD, FAM_SEQ, SC_TRACK, GR_SONG, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (Skiff phase 5) the lists (ui_input.c song_knob) */
 };

@@ -1487,10 +1487,12 @@ static void setup(int s)
     case S_ENV_CRV:                                     /* ENV drawn with its CURVE (PUNCH) */
         TSEL->p[P_ECRV] = -45; TSEL->p[P_ATK] = 70; TSEL->p[P_SUS] = 70; go_title("ENV"); break;
     case S_KLANES:                                      /* ((ms17) LANES: NOTE 5, VEL 3 / 2, CHANCE OFF, RATCH 7 */
-        TSEL->p[P_LNNOTE] = 5; TSEL->p[P_LNVEL] = 3; TSEL->p[P_LDVEL] = 2; TSEL->p[P_LNRAT] = 7; go_title("LANE LEN"); break;
+        TSEL->p[P_LNNOTE] = 5; TSEL->p[P_LNVEL] = 3; TSEL->p[P_LDVEL] = 2; TSEL->p[P_LNRAT] = 7; go_title("LANES DIV");
+        ui.hot_col = 1; ui.hot_t = 30; break;                 /* ((Coracle 1.3) the DIV row, VEL's turned */
     case S_TRANSP:                                      /* ((ms18) TRANSP 5 by 2, ping-pong: 0 +2 +4 -1 +7 */
         TSEL->p[P_LNNOTE] = 5; TSEL->p[P_LRNOTE] = 2; TSEL->p[P_LNTRN] = 5; TSEL->p[P_LDTRN] = 2; TSEL->p[P_LRTRN] = 2;
-        TSEL->p[P_TRS1] = 2; TSEL->p[P_TRS2] = 4; TSEL->p[P_TRS3] = -1; TSEL->p[P_TRS4] = 7; go_title("TRANSP 1-4"); break;
+        TSEL->p[P_TRS1] = 2; TSEL->p[P_TRS2] = 4; TSEL->p[P_TRS3] = -1; TSEL->p[P_TRS4] = 7;
+        TSEL->p[P_TRRND] = 25; TSEL->p[P_TRRNG] = 2; go_title("TRNSPS 1-4"); break;   /* ((Coracle 1.3) RND 25 %, 2 */
     case S_SHPAGE:                                      /* ((ms16) S&H: 1/8, SLEW half */
         TSEL->p[P_SHSYNC] = 6; TSEL->p[P_SHSLEW] = 64; go_title("S&H"); break;
     case S_ENV3:                                        /* ENV 3, SOFT */

@@ -527,7 +527,7 @@ static uint32_t feel_base(void) { return cur_page()->graph == GR_FEEL && cur_pag
  * alone), 0xFF; RATCHET 4..7 */
 static uint32_t feel_k(uint32_t c)
 {
-    static const uint8_t FK[4] = {0, 2, 3, 0xFF};
+    static const uint8_t FK[4] = {0, 2, 3, 8};    /* ((Coracle 1.3) GATE: the step's own (feel_gate) */
     return feel_base() ? 4u + (c & 3u) : FK[c & 3u];
 }
 
@@ -1255,6 +1255,12 @@ static int32_t feel_get(const step_t *s, uint32_t k)
         return s->nudge;
     return (s->flags & SF_ACCENT ? 1 : 0) | (s->flags & SF_SLIDE ? 2 : 0);
 }
+/* ((Coracle 1.3) FEEL's GATE (k 8): step i's own GATE, a lock (1..127), 0: none (TRACK, the track's GATE plays) */
+static int32_t feel_gate(const track_t *t, uint32_t i)
+{
+    int16_t v;
+    return i < NSTEP && motion_lock_get(t, i, P_SGATE, &v) ? v : 0;
+}
 /* .. in words (b: 8), its unit returned ("%", "/64", "") */
 static const char *feel_text(char *b, const step_t *s, uint32_t k)
 {
@@ -1376,6 +1382,65 @@ static void open_global(void)
  * button steps them (GLO's MIXER, then GLOBAL and SYSTEM: one family), the ends where they are (no wrap); 1 = moved */
 static uint32_t page_group(uint32_t i) { return PAGES[i].fam == FAM_TRK ? FAM_GLO : PAGES[i].fam; }
 static int32_t page_order(uint32_t i) { return PAGES[i].fam == FAM_TRK ? -1 : (int32_t)i; }
+/* ((Coracle 1.3) a page's rows (page_t.row): the page they are of; that page's shown rows, *r the one i is of them
+ * (0: the page itself). SELECT steps through them as pages; the footer counts them as theirs */
+static uint32_t page_of_row(uint32_t i)
+{
+    while (i && PAGES[i].row)
+        i--;
+    return i;
+}
+static uint32_t page_rows(uint32_t i, uint32_t *r)
+{
+    uint32_t h = page_of_row(i), j, n = 0;
+    *r = 0;
+    for (j = h; j < NPAGES && (j == h || PAGES[j].row); j++)
+        if (page_visible(j)) {
+            if (j <= i)
+                *r = n;
+            n++;
+        }
+    return n;
+}
+/* the page SELECT turned right goes to from page i (NPAGES: none) */
+static uint32_t page_after(uint32_t i)
+{
+    uint32_t g = page_group(i), j, best = NPAGES;
+    int32_t o = page_order(i);
+    for (j = 0; j < NPAGES; j++)
+        if (page_group(j) == g && page_visible(j) && page_order(j) > o && (best == NPAGES || page_order(j) < page_order(best)))
+            best = j;
+    return best;
+}
+/* ((Coracle 1.3) the footer's [SELECT] hint on a page with rows: what SELECT turned on brings, b (8 + 1 bytes): a row of
+ * the same page by its own word (LANES DIV: DIV, TRNSPS 1-4: STEPS 1-4), the next page by its title; 0: no hint */
+static int row_hint(char *b, uint32_t n)
+{
+    uint32_t r, i = ui.page, nx;
+    const char *ti, *ht;
+    const sheet_t *sh = ui.home ? 0 : sheet_of(PAGES[i].graph);
+    if (sh && sh->nwin > 1u && *sh->win % sh->nwin + 1u < sh->nwin) {   /* (FM6's, DRUM-X's sheets: their rows) */
+        str_cpy(b, "ROW ", n);
+        fmt_int(b + 4, (int32_t)(*sh->win % sh->nwin) + 2);
+        return 1;
+    }
+    if (ui.home || ((page_rows(i, &r) < 2u) && !(sh && sh->nwin > 1u)) || (nx = page_after(i)) == NPAGES)
+        return 0;
+    ti = PAGES[nx].title;
+    if (PAGES[nx].row && page_of_row(nx) == page_of_row(i)) {
+        uint32_t k = str_len(ht = PAGES[page_of_row(i)].title);
+        if (!memcmp(ti, ht, k) && ti[k] == ' ') {
+            ti += k + 1u;
+            if (*ti >= '0' && *ti <= '9') {
+                str_cpy(b, "STEPS ", n);
+                str_cpy(b + 6, ti, n > 6u ? n - 6u : 1u);
+                return 1;
+            }
+        }
+    }
+    str_cpy(b, ti, n);
+    return 1;
+}
 static int page_step(int32_t dir)
 {
     uint32_t g = page_group(ui.page), i, best = NPAGES;

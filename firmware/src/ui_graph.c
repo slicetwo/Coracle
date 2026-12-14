@@ -596,53 +596,75 @@ static void pr_bars(const step_t *st, int32_t x, int32_t w, uint16_t c, int acc_
 #define TL_H 33
 #define TL_P 58                                       /* the rows 58 apart: a tile, its number, the gap */
 #define TL_NY 15                                      /* a note's name: its capitals rows 18 .. 27 of the tile */
-static void graph_tiles(const track_t *t, uint16_t c)
+/* ((Coracle 1.3) SEQ > FEEL, both rows: the cursor's bar twice, two rows of eight each: above, the value of FEEL's knob
+ * turned last (CHANCE first; NUDGE, TYPE, GATE), below the ratchet: a step's hits as bars across its tile, where they
+ * fall (RHYTHM, SPEED: seq.c rat_at), each as tall as its velocity (VEL: rat_vel), a FLAM two close; one hit: the tile
+ * plain. The grid the knobs are on: its name white, the other's dim. The edited step white; a range framed */
+static void feel_tile(const track_t *t, uint32_t si, int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c, int rat,
+                      uint32_t fv, uint64_t locks)
 {
-    uint32_t i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u;
-    uint64_t locks = motion_lock_steps(trk_index(t));
-    int32_t top = ((int32_t)cv_h - (TL_P + TL_H + 3 + AF_S_CAP_H)) / 2;
+    const step_t *st = &t->step[si];
+    uint32_t cur = si == ui.cursor && !nsel.a1;
+    int on = step_starts(st) && st->n, tie = step_tie(st);
     uint16_t empty = T_SURF, g = T_BG;
+    uint16_t fill = cur ? T_TEXT : on ? (st->time == ST_REST ? ux_mix(c, empty, 70) : c) : tie ? ux_mix(c, empty, 50) : empty;
+    char nb[8];
+    if (rat && on && st->time != ST_REST && (step_ratchet(st) > 1u || (st->flags & SF_FLAM))) {
+        uint32_t n = st->flags & SF_FLAM ? 2u : step_ratchet(st), k, v0 = st->flags & SF_ACCENT ? 127u : st->vel ? st->vel : 96u;
+        uint16_t bar = cur ? T_TEXT : c;
+        cv_rrect(x, y, w, h, 3, ux_mix(c, T_BG, 25), g);
+        if (cur)
+            cv_frame(x, y, w, h, T_TEXT);
+        for (k = 0; k < n; k++) {
+            int32_t bx = st->flags & SF_FLAM ? x + 3 + (int32_t)k * 4 :
+                         x + 2 + (int32_t)(rat_at(st, k, n, (uint32_t)(w - 6)));
+            int32_t bh = 2 + (int32_t)(rat_vel(st, v0, k, n) * (uint32_t)(h - 5) / 127u);
+            cv_rect(bx, y + h - 2 - bh, 2, bh, bar);
+        }
+        return;
+    }
+    cv_rrect(x, y, w, h, 3, fill, g);
+    if (on && !rat) {
+        if (fv == 8u) {                               /* (GATE: its own, else nothing: TRACK) */
+            int32_t gv = feel_gate(t, si);
+            nb[0] = 0;
+            if (gv)
+                fmt_int(nb, (gv * 100 + 63) / 127);
+        } else
+            (void)feel_text(nb, st, fv);
+        GFX_HOOK_ALIGN(x, 0, x + w, 0, AL_H, "feel tile value centred");
+        cv_text_in(x, y + (h - AF_S_CAP_H) / 2 - AF_S_CAP_Y, w, &AF_S, nb, T_INK, fill);
+        if (step_chance(st) < 100u || st->cond)
+            cv_rect(x + 2, y + 2, 3, 3, T_INK);
+    }
+    if (!rat && ((locks >> si) & 1u))
+        cv_rect(x + w - 5, y + 2, 3, 3, on || cur ? T_INK : T_MID);
+}
+static void graph_feel(const track_t *t, uint16_t c)
+{
+    static const char *const NM[9] = {"CHANCE", "", "NUDGE", "TYPE", "", "", "", "", "GATE"};
+    uint32_t i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u, half;
+    uint32_t fv = nsel.view == 2u || nsel.view == 3u || nsel.view == 8u ? nsel.view : 0u;
+    uint64_t locks = motion_lock_steps(trk_index(t));
+    int32_t lh = 13, gap = 3, th = ((int32_t)cv_h - 2 * lh - 4 - 3 * gap) / 4, y;
+    int rk = feel_base() == 4u;                        /* (the knobs on the ratchet's row) */
     cv_rect(0, 0, 240, (int32_t)cv_h, T_BG);
     cv_bg = T_BG;
-    for (i = 0; i < 16u && base + i < len; i++) {
-        uint32_t si = base + i, cur = si == ui.cursor && !nsel.a1;
-        const step_t *st = &t->step[si];
-        int32_t x = 4 + 29 * (int32_t)(i % 8u), y = top + TL_P * (int32_t)(i / 8u);
-        int on = step_starts(st) && st->n, tie = step_tie(st);
-        uint16_t fill = cur ? T_TEXT : on ? (st->time == ST_REST ? ux_mix(c, empty, 70) : c) : tie ? ux_mix(c, empty, 50) :
-                        empty;
-        char nb[8];
-        if (UX_NEON && (on || cur))                   /* ((Skiff N5) NEON: a note a lit tube, the edited one white) */
-            ne_tube(x, y, TL_W, TL_H, fill, g);
-        else
-        cv_rrect(x, y, TL_W, TL_H, 3, fill, g);
-        if (UX_CRYPT && (on || cur))                  /* ((Skiff S1) CRYPT: a plaque, its border engraved; the edited
-                                                       * one's gold) */
-            cv_frame(x + 2, y + 2, TL_W - 4, TL_H - 4, cur ? CR_GOLD : ux_mix(fill, T_INK, 45));
-        if (on) {
-            uint32_t fv = (nsel.view >= 4u) == (feel_base() == 4u) && nsel.view != 1u ? nsel.view : feel_base();   /* ((Coracle 1.1) a knob of
-                                                       * the page's own, else its first: CHANCE, RATCHET) */
-            if (fv == 5u)                             /* (RHYTHM: its short name, the tile's room) */
-                str_cpy(nb, RR_TILE[step_rhythm(st)], sizeof nb);
-            else
-                (void)feel_text(nb, st, fv);
-            GFX_HOOK_ALIGN(x, 0, x + TL_W, 0, AL_H, "step tile note centred");
-            cv_text_in(x, y + TL_NY, TL_W, &AF_S, nb, T_INK, fill);
-            if (step_chance(st) < 100u || st->cond)
-                cv_rect(x + 2, y + 2, 4, 4, T_INK);
+    if (th > 30)
+        th = 30;
+    for (half = 0; half < 2u; half++) {
+        y = 2 + (int32_t)half * (lh + 2 * th + gap + gap);
+        cv_text(6, y + 1 - AF_S_CAP_Y, &AF_S, half ? "RATCHET" : NM[fv], half == (uint32_t)rk ? T_TEXT : T_MID);
+        for (i = 0; i < 16u && base + i < len; i++)
+            feel_tile(t, base + i, 4 + 29 * (int32_t)(i % 8u), y + lh + (int32_t)(i / 8u) * (th + gap), 27, th, c,
+                      (int)half, fv, locks);
+        for (i = 0; nsel.a1 && i < 2u; i++) {          /* (a range: framed, a row at a time) */
+            int32_t a = (int32_t)sel_lo() - (int32_t)(base + 8u * i), b = (int32_t)sel_hi() - (int32_t)(base + 8u * i);
+            a = a < 0 ? 0 : a;
+            b = b > 7 ? 7 : b;
+            if (a <= b)
+                cv_frame(2 + 29 * a, y + lh + (int32_t)i * (th + gap) - 2, 29 * (b - a) + 27 + 4, th + 4, T_TEXT);
         }
-        if ((locks >> si) & 1u)
-            cv_rect(x + TL_W - 6, y + 2, 4, 4, on || cur ? T_INK : T_MID);
-        fmt_int(nb, (int32_t)si + 1);
-        GFX_HOOK_ALIGN(x, 0, x + TL_W, 0, AL_H, "step tile number centred");
-        cv_text_in(x, y + TL_H + 3 - AF_S_CAP_Y, TL_W, &AF_S, nb, song.playing && si == t->seq_idx ? T_REC : T_MID, g);
-    }
-    for (i = 0; nsel.a1 && i < 2u; i++) {              /* (2.0) a range: framed, a row at a time */
-        int32_t a = (int32_t)sel_lo() - (int32_t)(base + 8u * i), b = (int32_t)sel_hi() - (int32_t)(base + 8u * i);
-        a = a < 0 ? 0 : a;
-        b = b > 7 ? 7 : b;
-        if (a <= b)
-            cv_frame(2 + 29 * a, top + TL_P * (int32_t)i - 2, 29 * (b - a) + TL_W + 4, TL_H + 4, T_TEXT);
     }
 }
 static void graph_roll(const track_t *t, uint16_t c)
@@ -1105,37 +1127,77 @@ static void graph_marbles(const track_t *t, uint16_t c)
         cv_rect(5, 88, 224 * clamp(t->p[P_MBTBIAS], 0, 127) / 127, 4, c);
 }
 static void graph_scope(uint16_t c);
-/* ((ms17, ms18) SEQ > LANE LEN .. TRANSP 5-8: a row each, the pattern's (STEPS) then NOTE VEL CHANCE RATCH TRANSP: its
- * loop's steps as cells, the one it last played lit while playing (each its own direction); TRANSP's cells its values
- * (up from the middle, or down); a lane OFF says so (it plays the pattern's) */
+/* ((Coracle 1.3) SEQ > LANES: NOTE VEL CHNC RTCH, a row each, its loop's steps as cells (the one it last played lit
+ * while playing; OFF: it plays the pattern's), and under them each lane's DIV ("/2"): white on the DIV row (the knob
+ * turned last brightest), dim on the LENGTH row */
 static void graph_klanes(const track_t *t, uint16_t c)
 {
-    static const char *const NM[6] = {"STEPS", "NOTE", "VEL", "CHANCE", "RATCH", "TRANSP"};
+    static const char *const NM[4] = {"NOTE", "VEL", "CHNC", "RTCH"};
     const gen_rt_t *r = &gen_rt[trk_index(t)];
-    uint32_t k;
-    for (k = 0; k < 6u; k++) {
-        int32_t y = 3 + 16 * (int32_t)k, x0 = 54, w = 182;
-        uint32_t len = !k ? (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP) : k < 5u ? (uint32_t)clamp(t->p[P_LNNOTE + k - 1u], 0, NSTEP) :
-                       (uint32_t)clamp(t->p[P_LNTRN], 0, 8);
-        uint32_t at, i;
-        cv_text(4, y, &AF_S, NM[k], k ? T_MID : T_TEXT);
+    uint32_t k, row, divrow = page_rows(ui.page, &row) > 1u && row == 1u;
+    int32_t x0 = 46, w = 186, rh = 14, top = 17, dy = top + 4 * (rh + 7) + 2;
+    for (k = 0; k < 4u; k++) {
+        int32_t y = top + (int32_t)k * (rh + 7);
+        uint32_t len = (uint32_t)clamp(t->p[P_LNNOTE + k], 0, NSTEP), at, i;
+        cv_text(6, y + (rh - AF_S_CAP_H) / 2 - AF_S_CAP_Y, &AF_S, NM[k], !divrow && ui.hot_t && ui.hot_col == k ? T_TEXT : T_MID);
         if (!len) {
-            cv_text(x0, y, &AF_S, "OFF", T_DIM);
+            cv_text(x0, y + (rh - AF_S_CAP_H) / 2 - AF_S_CAP_Y, &AF_S, "OFF", T_DIM);
             continue;
         }
-        at = !song.playing ? NSTEP : !k ? t->seq_idx : r->at[k - 1u];
+        at = !song.playing ? NSTEP : r->at[k];
         for (i = 0; i < len; i++) {
             int32_t a = x0 + (int32_t)i * w / (int32_t)len, b = x0 + (int32_t)(i + 1u) * w / (int32_t)len - 1;
-            uint16_t col = i == at ? T_ACCENT : (i % 4u ? T_RAISE : ux_mix(T_RAISE, c, 40));
-            if (k == 5u) {                          /* TRANSP: its cell, its value a bar up or down from the middle */
-                int32_t v = t->p[P_TRS0 + i], m = v < 0 ? -v : v, hgt = m ? 1 + (m * 4 + 6) / 7 : 1;
-                if (hgt > 5)
-                    hgt = 5;
-                cv_rect(a, y, b - a > 0 ? b - a : 1, 11, i == at ? ux_mix(T_RAISE, T_ACCENT, 50) : T_RAISE);
-                cv_rect(a + 1, v > 0 ? y + 6 - hgt : y + 5, b - a > 2 ? b - a - 2 : 1, v ? hgt : 1, i == at ? T_ACCENT : c);
-                continue;
+            cv_rect(a, y, b - a > 0 ? b - a : 1, rh, i == at ? T_ACCENT : (i % 4u ? c : ux_mix(c, T_TEXT, 30)));
+        }
+    }
+    cv_rect(6, dy, 228, 1, T_RAISE);
+    for (k = 0; k < 4u; k++) {                         /* each lane's DIV */
+        char b[8];
+        int32_t x = 6 + (int32_t)k * 57;
+        uint16_t col = divrow ? (ui.hot_t && ui.hot_col == k ? T_TEXT : T_MID) : T_DIM;
+        cv_text(x, dy + 4 - AF_S_CAP_Y, &AF_S, NM[k], col);
+        b[0] = '/';
+        fmt_int(b + 1, clamp(t->p[P_LDNOTE + k], 1, 16));
+        cv_text(x + 34, dy + 4 - AF_S_CAP_Y, &AF_S, b, divrow ? (ui.hot_t && ui.hot_col == k ? T_TEXT : T_TEXT) : T_MID);
+    }
+}
+/* ((Coracle 1.3) SEQ > TRNSPS: its eight steps, two rows of four boxes, each its value from the middle up or down (+-14
+ * scale steps the boxes' half) and in words; past its LENGTH dim (OFF: all); the row the knobs are on framed; with RND,
+ * how far RANGE can take each (a frame over the span); the step playing outlined */
+static void graph_transp(const track_t *t, uint16_t c)
+{
+    const gen_rt_t *r = &gen_rt[trk_index(t)];
+    uint32_t row, len = (uint32_t)clamp(t->p[P_LNTRN], 0, 8), k, at = song.playing && len ? r->at[4] : 99u;
+    int32_t lh = 14, bh = ((int32_t)cv_h - 2 * lh - 12) / 2, rng = t->p[P_TRRND] > 0 ? clamp(t->p[P_TRRNG], 1, 7) : 0;
+    (void)page_rows(ui.page, &row);
+    for (k = 0; k < 2u; k++) {
+        int32_t y = 4 + (int32_t)k * (lh + bh + 4), j;
+        int act = row == k + 1u;
+        cv_text(6, y + 1 - AF_S_CAP_Y, &AF_S, k ? "STEPS 5-8" : "STEPS 1-4", act ? T_TEXT : T_MID);
+        if (act)
+            cv_frame(4, y + lh - 2, 232, bh + 4, T_TEXT);
+        for (j = 0; j < 4; j++) {
+            uint32_t i = k * 4u + (uint32_t)j;
+            int32_t x = 7 + j * 57, bw = 54, yb = y + lh, mid = yb + bh / 2, v = t->p[P_TRS0 + i];
+            int off = i >= len;
+            char b[8];
+            cv_rect(x, yb, bw, bh, off ? T_BG : T_RAISE);
+            cv_rect(x, mid, bw, 1, off ? T_RAISE : T_DIM);
+            if (v && !off) {
+                int32_t h = (v < 0 ? -v : v) * (bh / 2) / 14;
+                cv_rect(x + 1, v > 0 ? mid - h : mid + 1, bw - 2, h, act ? c : ux_mix(c, T_BG, 55));
             }
-            cv_rect(a, y, b - a > 0 ? b - a : 1, 11, col);
+            if (rng && !off) {                          /* (RND: where RANGE can take it) */
+                int32_t hi = clamp(v + rng, -14, 14), lo = clamp(v - rng, -14, 14);
+                int32_t yt = mid - hi * (bh / 2) / 14, yl = mid - lo * (bh / 2) / 14;
+                cv_frame(x + 4, yt, bw - 8, yl - yt + 1, T_DIM);
+            }
+            if (i == at)
+                cv_frame(x - 1, yb - 1, bw + 2, bh + 2, T_ACCENT);
+            b[0] = v > 0 ? '+' : 0;
+            fmt_int(b + (v > 0), v);
+            GFX_HOOK_ALIGN(x, 0, x + bw, 0, AL_H, "transpose box value centred");
+            cv_text_in(x, mid - AF_S_CAP_H / 2 - AF_S_CAP_Y, bw, &AF_S, b, off ? T_DIM : T_TEXT, off ? T_BG : T_RAISE);
         }
     }
 }
@@ -1893,9 +1955,10 @@ static void page_pos(char *ti)
     uint32_t i, n = 0, k = 0;
     ti[0] = 0;
     for (i = 0; i < NPAGES; i++)
-        if (page_group(i) == page_group(ui.page) && page_visible(i)) {
+        if (page_group(i) == page_group(ui.page) && page_visible(i) && !PAGES[i].row) {   /* ((Coracle 1.3) a page's rows:
+                                                         * its count) */
             n++;
-            if (page_order(i) <= page_order(ui.page))
+            if (page_order(i) <= page_order(page_of_row(ui.page)))
                 k++;
         }
     if (n > 1u) {
@@ -3098,7 +3161,7 @@ static void draw_graph(void)
             if (drum_track(t))
                 graph_grid(t, c);
             else
-                graph_tiles(t, c);
+                graph_feel(t, c);                    /* ((Coracle 1.3) both rows' grids */
             break;
         case GR_ROLL:                                /* (Skiff 2.0) NOTES: the roll (a drum track: the grid) */
             cv_oy = pad;
@@ -3171,7 +3234,12 @@ static void draw_graph(void)
             graph_gen(t, c);
             break;
         case GR_KLANES:                              /* ((ms17)) */
+            cv_oy = 0;
             graph_klanes(t, c);
+            break;
+        case GR_TRANSP:                              /* ((Coracle 1.3)) */
+            cv_oy = 0;
+            graph_transp(t, c);
             break;
         case GR_EUCLID:
             graph_euclid(t, c);
@@ -3270,6 +3338,14 @@ static void draw_graph(void)
         }
     }
     cv_oy = 0;
+    if (!ui.home && !fr.on && strip_kind() == SK_NONE) {   /* ((Coracle 1.3) a page with rows: the row, "1/2", top right */
+        uint32_t r, n = page_rows(ui.page, &r);
+        if (n > 1u) {
+            char rb[8];
+            fmt_kn(rb, (int32_t)r + 1, (int32_t)n);
+            cv_text_r(234, 3 - AF_S_CAP_Y, &AF_S, rb, T_ACCENT, cv_bg);
+        }
+    }
     if (ui.take_t && (int32_t)graph_h() >= TB_Y + TB_H + 1)   /* (Skiff: the TAKE box, ui_take.c) */
         take_box_draw();
     cv_blit(0, graph_y());

@@ -976,14 +976,16 @@ static uint32_t len_set(track_t *t, uint32_t i, uint32_t m, int32_t c)
         if (chain_tails(trk_index(t), 0, 1, &to[k], &to[k], &tn[k]) && tn[k])
             in = in ? in : len + 1u;
     ed_close(t, w, len, 0);
-    if (c >= LEN_STEPS || c == motion_base_value(t, P_SGATE))
+    if (c >= LEN_STEPS)                                  /* ((Coracle 1.3) steps: its GATE (FEEL's) as it was */
+        ;
+    else if (c == motion_base_value(t, P_SGATE))
         motion_delete_event(t, i, P_SGATE);
     else
         (void)motion_set_lock(t, i, P_SGATE, (int16_t)c);   /* (full: ui_notices says so) */
     return in;
 }
-/* LENGTH: every selected note as long as the first is turned to: 1 .. 100 % of its step (its GATE), then 2 .. 128
- * STEPS ((2.0.2, #58) 16 before: REC tied further; past its pattern's end a note goes on into a chain's next part,
+/* LENGTH: every selected note as long as the first is turned to: ((Coracle 1.3) 1 .. 128 STEPS (its GATE: FEEL's; before,
+ * 1 .. 100 % of its step first) ((2.0.2, #58) 16 before: REC tied further; past its pattern's end a note goes on into a chain's next part,
  * bank.c chain_tails, never past that part), a step a detent (#31's long notes on a knob) */
 static void sel_length(track_t *t, int32_t steps)
 {
@@ -992,18 +994,23 @@ static void sel_length(track_t *t, int32_t steps)
     if (f == NSTEP)
         return;
     c = len_get(t, f);
-    if (c < LEN_STEPS) {                                  /* (the GATE: at 100 % first, the next detent 2 STEPS; */
-        int32_t g = c + accel(EN_K3, steps, 126);         /* back: at 2 STEPS first) */
-        c = g < LEN_STEPS ? g : c == LEN_STEPS - 1 ? LEN_STEPS : LEN_STEPS - 1;
-    } else {
-        int32_t g = c + steps;
-        c = g >= LEN_STEPS ? g : c == LEN_STEPS ? LEN_STEPS - 1 : LEN_STEPS;
+    {                                                     /* ((Coracle 1.3) whole steps, 1 .. 128: a step's own GATE is
+                                                           * FEEL's (1 STEP: the GATE it has, unchanged) */
+        int32_t n = clamp((c >= LEN_STEPS ? c - LEN_STEPS + 2 : 1) + steps, 1, 2 * (int32_t)NSTEP);
+        int16_t g;
+        if (n > 1)
+            c = LEN_STEPS + n - 2;
+        else
+            c = motion_lock_get(t, f, P_SGATE, &g) ? g : motion_base_value(t, P_SGATE);
     }
-    c = clamp(c, 1, LEN_STEPS + 2 * (int32_t)NSTEP - 2);
     run_undo(t, SN_LEN);
-    for (i = sel_lo(); i <= sel_hi(); i++)              /* ((2.0) the picked notes alone: their own length) */
-        if (sel_step(t, i) && (f = len_set(t, i, nsel.picked ? nsel.vp[i] : 0u, c)) != 0u && !in)
+    for (i = sel_lo(); i <= sel_hi(); i++) {            /* ((2.0) the picked notes alone: their own length) */
+        int16_t g;
+        int32_t ci = c >= LEN_STEPS ? c : motion_lock_get(t, i, P_SGATE, &g) ? g : motion_base_value(t, P_SGATE);
+        if (sel_step(t, i) && (f = len_set(t, i, nsel.picked ? nsel.vp[i] : 0u, ci)) != 0u && !in)   /* ((Coracle 1.3)
+                                                         * 1 STEP: each its own GATE kept) */
             in = f;
+    }
     run_done(t);
     if (in)
         sel_taken(in - 1u);
@@ -1053,12 +1060,28 @@ static void feel_turn(track_t *t, uint32_t k, int32_t steps)
     int32_t v;
     uint32_t role = k == 1u ? EN_K2 : k == 2u ? EN_K3 : k == 3u ? EN_K4 : EN_K1;
     k = feel_k(k);                                        /* ((Coracle 1.1) the RATCHET page: 4..7; 1.1.2 FEEL CHANCE
-                                                           * NUDGE TYPE, none) */
+                                                           * NUDGE TYPE, none; (1.3) GATE 8) */
     if (k == 0xFFu)
         return;
     nsel.view = (uint8_t)k;
     if (f == NSTEP)
         return;
+    if (k == 8u) {                                        /* ((Coracle 1.3) GATE: the steps' own, a lock; TRACK (none)
+                                                           * below 1 %; from TRACK the track's GATE first */
+        int32_t g = feel_gate(t, f), b = motion_base_value(t, P_SGATE);
+        v = !g ? (steps > 0 ? b : 0) : g + accel(role, steps, 126);
+        v = v < 1 ? 0 : v > 127 ? 127 : v;
+        run_undo(t, "GATE");
+        for (i = sel_lo(); i <= sel_hi(); i++)
+            if (sel_step(t, i)) {
+                if (v)
+                    (void)motion_set_lock(t, i, P_SGATE, (int16_t)v);
+                else
+                    motion_delete_event(t, i, P_SGATE);
+            }
+        run_done(t);
+        return;
+    }
     v = feel_get(&t->step[f], k) + (k == 0u ? accel(EN_K1, steps, 110) : k == 2u ? accel(role, steps, 63) :
                                     k == 6u ? accel(role, steps, 2 * RVEL_MAX) :   /* ((1.1.3) VEL: velocity steps) */
                                     k == 1u || k == 4u || k >= 6u ? steps : steps > 0 ? 1 : -1);   /* (TYPE, RHYTHM: one a turn) */
@@ -1894,9 +1917,10 @@ static void seq_entry(uint32_t pressed)
         if (!ui.entry_open) {
             ui.entry_open = 1;
             follow_hold();                                /* ((1.3) the roll stays on the step entered) */
-            if (!(vmode_of(t->p[P_VOICE]) != V_POLY && !ENGINES[t->engine]->oneshot) && (step_tie(st) || step_ties(st) ||
-                (ui.cursor + 1u < (uint32_t)t->p[P_SLEN] && step_ties(&t->step[ui.cursor + 1u]))))
-                entry_open(t, ui.cursor);                 /* ((2.0, #25) POLY, notes going on here or its own: per note) */
+            if (step_tie(st) || step_ties(st) ||
+                (ui.cursor + 1u < (uint32_t)t->p[P_SLEN] && step_ties(&t->step[ui.cursor + 1u])))
+                entry_open(t, ui.cursor);                 /* ((2.0, #25) notes going on here or its own: per note;
+                                                           * (Coracle 1.3) in every voice mode: one over a long note */
             else {
                 st->n = 0;                                /* (the TIEs after it hold what the keys write: its length) */
                 st->time = ST_NOTE;
@@ -1906,10 +1930,18 @@ static void seq_entry(uint32_t pressed)
         r = (int32_t)note;                              /* alone; MONO: the root) */
         n = kb_solo(t, k) ? 1u : chord_make(t, note, ch, &r, &mask);
         if (vmode_of(t->p[P_VOICE]) != V_POLY && !ENGINES[t->engine]->oneshot) {   /* (drums: hits stack as a chord) */
-            st->note[0] = (uint8_t)clamp(r, 0, 127);      /* (the chord's root: (2.0.3) with the ARP on, ch is the chord) */
-            st->n = 1;
+            uint32_t m = 0, ka = 0;                       /* ((Coracle 1.3) the notes going on through it kept: the new */
+            for (i = 0; !st->hit && i < st->n; i++)       /* one overlaps them, MONO's note stack plays it over them) */
+                if (step_tied(st, i)) {
+                    st->note[m] = st->note[i];
+                    ka |= 1u << m++;
+                }
+            st->n = (uint8_t)m;
             if (!st->hit)
-                st->acc = 0;                              /* ((2.0) one note, a new one: not tied) */
+                st->acc = (uint8_t)ka;                    /* ((2.0) one note, a new one: not tied) */
+            if (st->n < 4u && note_at(st, (uint32_t)clamp(r, 0, 127)) < 0)
+                st->note[st->n++] = (uint8_t)clamp(r, 0, 127);   /* (the chord's root: (2.0.3) with the ARP on, ch is
+                                                           * the chord) */
         } else {
             for (i = 0; i < n && st->n < 4u; i++) {
                 for (j = 0; j < st->n && st->note[j] != ch[i]; j++)
@@ -1954,15 +1986,8 @@ static void cursor_turn(int32_t s)
         c = chain_cursor(c);
         len = t->p[P_SLEN] > 0 ? t->p[P_SLEN] : 1;
     }
-    c = (c % len + len) % len;
-    if (step_tie(&t->step[c]) && !tie_alone(t, (uint32_t)c)) {
-        if (s < 0)
-            while (c > 0 && step_tie(&t->step[c]))
-                c--;
-        else
-            while (c < len && step_tie(&t->step[c]))
-                c++;
-    }
+    c = (c % len + len) % len;                          /* ((Coracle 1.3) every step, inside a long note too: a note
+                                                         * entered there overlaps it) */
     cursor_set(c);
 }
 

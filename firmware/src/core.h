@@ -168,6 +168,9 @@ enum {                          /* per-track parameters */
                                                 * ids 220..225 */
     P_X0, P_X1, P_X2, P_X3, P_X4, P_X5, P_X6, P_X7,   /* ((Coracle 1.2) EDIT 3, EDIT 4: the engine's eight more
                                                 * (engine_t.edit2): stored ids 226..233 */
+    P_TRRND, P_TRRNG,                          /* ((Coracle 1.3) TRNSPS: RND, the chance a step's transpose is varied,
+                                                * RANGE how far (1..7 scale steps, either way; gen.c lanes_apply): stored
+                                                * ids 234, 235 */
     P_E0, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7,
     P_COUNT
 };
@@ -270,7 +273,8 @@ static int sound_kept(uint32_t i)
 {
     return i == P_LEVEL || i == P_PAN || i == P_MUTE || (i >= P_AMODE && i <= P_SGATE) || i == P_CHRD || i == P_VOIC ||
            i == P_DIR || (i >= P_DKSRC && i <= P_DKREL) || (i >= P_FOLLOW && i <= P_SDIR) || (i >= P_GEN && i <= P_G23) ||
-           (i >= P_LNNOTE && i <= P_TRS7);      /* ((ms17, ms18) LANES: the pattern's) */
+           (i >= P_LNNOTE && i <= P_TRS7) || i == P_TRRND || i == P_TRRNG;   /* ((ms17, ms18) LANES: the pattern's;
+                                                 * (Coracle 1.3) TRNSPS' RND RANGE) */
 }
 /* (Skiff 2.0, Tier B: design/TIER_B.md 4) stored parameter ids (SID): a parameter's number in a record, fixed for good.
  * One added later takes the next free number wherever it goes in the enum; one removed keeps its own, retired; 0..254.
@@ -748,6 +752,8 @@ typedef struct track {
     uint8_t seq_n;
     uint8_t seq_hold;            /* last step slides: keep the notes until the next step */
     uint8_t slide_glide;         /* next legato note glides (slide) */
+    uint32_t glide_span;         /* ((Coracle 1.3) GL MODE SPAN: the sequenced note starting now, its length in blocks
+                                  * (seq.c seq_step; 0: a key's, a return: GLIDE's TIME) */
     uint8_t rat_left;            /* RATCH: repeats of the playing step still to come (seq.c seq_ratchet) */
     uint8_t rat_ties;            /* ((Coracle 1.2.2) .. the TIE steps after it its parts spread over, still to come */
     uint32_t rat_len;            /* ((Coracle 1.2.2) .. the samples its parts share: its step and those ties */

@@ -329,6 +329,82 @@ static int chain_notes(void)
     return bad;
 }
 
+/* ((Coracle 1.3) a note entered over a long one in every voice mode (the cursor on the long note's step): POLY both,
+ * MONO LEGATO UNISON the new one while it lasts, then the long one again; GL MODE SPAN: the glide as long as the note */
+static uint32_t ov_key(uint32_t note)              /* the key that plays note now */
+{
+    uint32_t k;
+    for (k = 0; k < 27u && kb_map(TSEL, k) != note; k++)
+        ;
+    return k;
+}
+static uint32_t over_track(uint32_t vm)
+{
+    track_t *t;
+    ui_power_on();
+    t = &trk[0];
+    track_defaults_steps(t);
+    t->p[P_SLEN] = 8;
+    t->p[P_VOICE] = (int16_t)vm;
+    t->p[P_SSWING] = 0;
+    song.g[G_SWING] = 0;
+    t->p[P_SGATE] = 64;
+    t->step[0] = (step_t){{C4}, 1, ST_NOTE, 0, 100};
+    (void)len_set(t, 0, 0, LEN_STEPS + 2);              /* (C4 4 steps) */
+    go_page(GR_ROLL);
+    frame();
+    cursor_set(0);
+    turn(EN_PRESET, 1);                                 /* (the cursor inside C4: every step) */
+    song.rec = 1u << song.sel;
+    tap_key(ov_key(E4));                                /* (E4 over it, 1 step) */
+    song.rec = 0;
+    return ui.cursor;
+}
+static int overlap_modes(void)
+{
+    static const uint32_t VM[4] = {V_POLY, V_MONO, V_LEGATO, V_UNISON};
+    static int32_t o[4 * CTL];
+    int bad = 0, ok = 1;
+    uint32_t m, l, pos;
+    for (m = 0; m < 4u; m++) {
+        track_t *t = &trk[0];
+        (void)over_track(VM[m]);
+        ok &= note_at(&t->step[1], C4) >= 0 && step_tied(&t->step[1], (uint32_t)note_at(&t->step[1], C4)) &&
+              note_at(&t->step[1], E4) >= 0 && !step_tied(&t->step[1], (uint32_t)note_at(&t->step[1], E4)) &&
+              note_span(t, 0, 0) == 4u;
+        l = step_samples(t, div_samples((uint32_t)t->p[P_SDIV]), 0);
+        seq_start();
+        for (pos = 0; pos < l + l / 4u; pos += CTL)
+            mix_block(o, CTL);
+        ok &= gated(t, E4) && (VM[m] == V_POLY ? gated(t, C4) : !gated(t, C4));   /* (step 2: E4; POLY: C4 too) */
+        for (; pos < 2u * l - l / 8u; pos += CTL)
+            mix_block(o, CTL);
+        ok &= gated(t, C4) && !gated(t, E4);            /* (E4's GATE over: C4 again, held on) */
+        seq_stop();
+    }
+    bad += check("(Coracle 1.3) the cursor inside a long note, a key: a note over it in POLY MONO LEGATO UNISON; played, "
+                 "POLY both, the others E4 then C4 again", ok);
+    {   /* GL MODE SPAN: E4 glided into over its GATE (half a step), not GLIDE's TIME */
+        track_t *t = &trk[0];
+        int32_t at_q[2];
+        uint32_t g;
+        for (g = 1; g <= 2u; g++) {
+            (void)over_track(V_MONO);
+            t->p[P_GLIDE] = 4;                          /* (TIME: a few blocks) */
+            t->p[P_GLMODE] = (int16_t)g;
+            l = step_samples(t, div_samples((uint32_t)t->p[P_SDIV]), 0);
+            seq_start();
+            for (pos = 0; pos < l + l / 4u; pos += CTL)
+                mix_block(o, CTL);
+            at_q[g - 1u] = t->v[0].pitch_cur;           /* (a quarter step into E4) */
+            seq_stop();
+        }
+        ok = at_q[0] == (int32_t)E4 * 16 && at_q[1] > (int32_t)C4 * 16 && at_q[1] < (int32_t)E4 * 16;
+        bad += check("  GL MODE SPAN: a quarter step in, still on the way (TIME: there)", ok);
+    }
+    return bad;
+}
+
 int main(void)
 {
     int bad = 0;
@@ -336,6 +412,7 @@ int main(void)
     bad += sequencer();
     bad += record();
     bad += chain_notes();
+    bad += overlap_modes();
     if (bad)
         printf("ties: %d FAILED\n", bad);
     else

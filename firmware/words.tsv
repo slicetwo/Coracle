@@ -247,3 +247,11 @@ DRIFT	drift
 # --- (Coracle 1.2.2) ANALOG's pages, the matrix's TONE CUT
 NTONE	noise tone
 TONE CUT	tone cutoff
+CHNC	chance
+RTCH	ratchet
+TRNSPS	transpose
+TRNSPS 1-4	transpose 1 to 4
+TRNSPS 5-8	transpose 5 to 8
+LANES DIV	lanes divider
+STEPS 1-4	steps 1 to 4
+STEPS 5-8	steps 5 to 8

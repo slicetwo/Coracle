@@ -306,8 +306,9 @@ static void glide_set(track_t *t, voice_t *v, int glide)
         v->gstep = 0;
         return;
     }
-    if (t->p[P_GLMODE]) {
-        int32_t d = v->pitch16 - v->pitch_cur, ticks = 1 + t->p[P_GLIDE] * t->p[P_GLIDE] / 8;
+    if (t->p[P_GLMODE]) {                                /* ((Coracle 1.3) SPAN: a sequenced note over its length */
+        int32_t d = v->pitch16 - v->pitch_cur, ticks = t->p[P_GLMODE] == 2 && t->glide_span ? (int32_t)t->glide_span :
+                                                       1 + t->p[P_GLIDE] * t->p[P_GLIDE] / 8;
         d = d < 0 ? -d : d;
         v->gstep = d / ticks > 0 ? d / ticks : 1;
     } else {

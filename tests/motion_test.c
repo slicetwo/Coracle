@@ -724,17 +724,24 @@ static int step_gates(void)
     bad += check("  RATCH x2: each part its gate from the lock", ok && t->p[P_SGATE] == 64);
     t = lock_track(0);
     t->p[P_SGATE] = 64;
-    go_title("NOTES");                                   /* ((2.0) its LENGTH: PLAY's GATE before) */
+    go_title("FEEL");                                    /* ((Coracle 1.3) FEEL's GATE: NOTES' LENGTH's before, (2.0)
+                                                         * PLAY's GATE before that */
     ui.cursor = 3;
     frame();
     ok = motion_param(P_SGATE) && !motion_param(P_SLEN) && !motion_param(P_SDIV) && !motion_param(P_SSWING);
-    turn(EN_K3, -1);
-    turn(EN_K3, -1);
+    turn(EN_K4, -1);                                     /* (TRACK: left stays) */
+    ok &= !motion_count(t);
+    turn(EN_K4, 1);                                      /* (right: the track's first) */
+    turn(EN_K4, -1);
+    turn(EN_K4, -1);
     ok &= motion_lock_get(t, 3, P_SGATE, &v) && v == 62 && t->p[P_SGATE] == 64 && motion_lock_steps(0) == 1u << 3;
-    turn(EN_K3, 2);
+    for (int k = 0; k < 70; k++)
+        turn(EN_K4, -1);
     ok &= !motion_lock_get(t, 3, P_SGATE, &v) && !motion_count(t);
-    bad += check("NOTES KNOB 3 (LENGTH): the cursor step's GATE from the track's; back at the track's, no lock", ok);
-    turn(EN_K3, -3);
+    bad += check("FEEL KNOB 4 (GATE): the cursor step's own from the track's; below 1 %: TRACK, no lock", ok);
+    frames(2000);
+    turn(EN_K4, 1);
+    turn(EN_K4, -3);
     ok = motion_lock_get(t, 3, P_SGATE, &v) && v == 61;
     frames(2000);                                        /* (a new act: its own undo copy) */
     hold(B_SAVE);
