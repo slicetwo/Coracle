@@ -10,7 +10,10 @@
  * GRIDS (a kit): Mutable Instruments Grids' map of 25 drum patterns (32 steps, 3 parts), read between the four nodes
  *   around MAP X / MAP Y; DENSITY's KICK SNARE HAT how many of the part's steps play (a step's level against it),
  *   CHAOS how far a part's levels are pushed at random each 32 steps (Grids' RANDOMNESS). The parts play the lanes
- *   KICK, SNARE and CL HAT (the others: their pattern); a level above 192 accents the hit.
+ *   KICK, SNARE and CL HAT; a level above 192 accents the hit. ((Coracle 1.3.1) the other five from the same map:
+ *   CLAP, OP HAT and TOM read SNARE, HAT and KICK at a second spot (gr_far: MAP Y² and X², swapped), RIM the snare's
+ *   ghosts (the levels under SNARE's DENSITY, down to a third of it), BELL the hat's accents; each at its part's DENSITY. A lane with a
+ *   hit written anywhere in the pattern plays its pattern instead.)
  * MARBLES (the other engines): a note each time T fires, drawn by X: SPREAD (0: always BIAS; the middle: anywhere
  *   around it; up: towards the range's ends), BIAS (where in RANGE's octaves above the root), STEPS (up to 1/3:
  *   chromatic; then the track's SCALE; then fewer and fewer of its notes, the root, fifth, third, .. first). DEJA VU:
@@ -29,6 +32,10 @@
 #include "grids_maps.h"
 #define GRD_LANE_HAT 3u                                         /* GRIDS' third part: CL HAT (eng_drum.c's lane 3) */
 static const uint8_t GRD_LANE[3] = {0, 1, GRD_LANE_HAT};
+/* ((Coracle 1.3.1) every lane of the kit: its part (KICK SNARE HAT) and how it reads it */
+enum { GRK_MAIN, GRK_FAR, GRK_GHOST, GRK_ACC };
+static const uint8_t GRD_PART[8] = {0, 1, 1, 2, 2, 0, 1, 2};   /* BD SD CP CH OH TM RS CB */
+static const uint8_t GRD_KIND[8] = {GRK_MAIN, GRK_MAIN, GRK_FAR, GRK_MAIN, GRK_FAR, GRK_FAR, GRK_GHOST, GRK_ACC};
 #define MB_LOOP 16u                                            /* DEJA VU's memory (Marbles' kDejaVuBufferSize) */
 
 typedef struct {
@@ -79,23 +86,58 @@ static uint32_t gr_level(uint32_t i, uint32_t s, uint32_t x, uint32_t y)
     uint32_t r = GRD_NODE[GRD_MAP[a][b + 1u]][o], w = GRD_NODE[GRD_MAP[a + 1u][b + 1u]][o];
     return u8_mix(u8_mix(p, q, fx), u8_mix(r, w, fx), fy);
 }
-/* GRIDS at step pos: the lanes that hit (bit l), *acc the accented ones; a bar's step 0 draws CHAOS's pushes */
-static uint32_t gr_hits(const track_t *t, gen_rt_t *r, uint32_t pos, uint32_t *acc)
+/* ((Coracle 1.3.1) the second spot the far lanes read: X' = Y²/254, Y' = X²/254, continuous and away from MAP X / Y
+ * but at the map's two corners (the middle, MAP 50 %, reads a quarter of the way in) */
+static void gr_far(uint32_t x, uint32_t y, uint32_t *fx, uint32_t *fy)
 {
-    uint32_t s = pos % GRD_STEPS, i, hit = 0, a = 0;
-    uint32_t x = (uint32_t)mod_gen(t, P_GRX, 0, 127) * 2u, y = (uint32_t)mod_gen(t, P_GRY, 0, 127) * 2u;
+    *fx = y * y / 254u;
+    *fy = x * x / 254u;
+}
+/* ((Coracle 1.3.1) lane l at step s (0..31): 1 a hit, 2 accented too, 0 none; x y MAP X / Y (0..254), dens its part's
+ * DENSITY (0..127), push CHAOS's push of its part */
+static uint32_t gr_lane(uint32_t l, uint32_t s, uint32_t x, uint32_t y, uint32_t dens, uint32_t push)
+{
+    uint32_t i = GRD_PART[l], k = GRD_KIND[l], th = 255u - dens * 2u, lv;
+    if (!dens)
+        return 0;
+    if (k == GRK_FAR)
+        gr_far(x, y, &x, &y);
+    lv = gr_level(i, s, x, y);
+    lv = lv < 255u - push ? lv + push : 255u;
+    if (k == GRK_GHOST)                         /* RIM: what the snare almost plays */
+        return lv <= th && lv * 3u > th && lv > 1u;
+    if (lv <= th)
+        return 0;
+    if (k == GRK_ACC)                           /* BELL: the hat's accents, plain */
+        return lv > 192u;
+    return lv > 192u ? 2u : 1u;
+}
+/* ((Coracle 1.3.1) the lanes with a hit written anywhere in t's pattern: they play it, not the map */
+static uint32_t gr_kept(const track_t *t)
+{
+    uint32_t i, m = 0;
+    for (i = 0; i < NSTEP; i++)
+        if (t->step[i].time == ST_NOTE)
+            m |= t->step[i].hit;
+    return m & ~((1u << GRD_LANE[0]) | (1u << GRD_LANE[1]) | (1u << GRD_LANE[2]));   /* (the three as ever: the map's) */
+}
+/* GRIDS at step pos: the lanes that hit (bit l) of those in mask, *acc the accented ones; a bar's step 0 draws CHAOS's
+ * pushes */
+static uint32_t gr_hits(const track_t *t, gen_rt_t *r, uint32_t pos, uint32_t mask, uint32_t *acc)
+{
+    uint32_t s = pos % GRD_STEPS, i, l, hit = 0, a = 0, v;
+    uint32_t x = (uint32_t)mod_gen(t, P_GRX, 0, 127) * 2u, y = (uint32_t)mod_gen(t, P_GRY, 0, 127) * 2u, d[3];
     if (s == 0u)
         for (i = 0; i < 3u; i++)
             r->perturb[i] = (uint8_t)(((rng() & 255u) * ((uint32_t)mod_gen(t, P_GRCHAOS, 0, 127) >> 1)) >> 8);
-    for (i = 0; i < 3u; i++) {
-        uint32_t lv = gr_level(i, s, x, y), th = 255u - (uint32_t)mod_gen(t, P_GRDK + i, 0, 127) * 2u;
-        lv = lv < 255u - r->perturb[i] ? lv + r->perturb[i] : 255u;
-        if (lv > th) {
-            hit |= 1u << GRD_LANE[i];
-            if (lv > 192u)
-                a |= 1u << GRD_LANE[i];
+    for (i = 0; i < 3u; i++)
+        d[i] = (uint32_t)mod_gen(t, P_GRDK + i, 0, 127);
+    for (l = 0; l < NLANE; l++)
+        if ((mask >> l) & 1u && (v = gr_lane(l, s, x, y, d[GRD_PART[l]], r->perturb[GRD_PART[l]])) != 0u) {
+            hit |= 1u << l;
+            if (v > 1u)
+                a |= 1u << l;
         }
-    }
     *acc = a;
     return hit;
 }
@@ -301,8 +343,8 @@ static __attribute__((noinline)) const step_t *gen_make(const track_t *t, gen_rt
                 gh |= (uint32_t)eu_hit_at(t, l, pos) << l;
             }
     } else {
-        gm = (1u << GRD_LANE[0]) | (1u << GRD_LANE[1]) | (1u << GRD_LANE[2]);
-        gh = gr_hits(t, r, pos, &ga);
+        gm = ((1u << NLANE) - 1u) & ~gr_kept(t);   /* ((Coracle 1.3.1) all eight, but the ones written by hand */
+        gh = gr_hits(t, r, pos, gm, &ga);
     }
     if (!gm)
         return s;

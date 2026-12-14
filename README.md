@@ -501,8 +501,12 @@ Turn GENERATE to OFF and the pattern plays as it was.
   lane runs its own ring, so lanes of different lengths drift against each other (polymeters). A lane on HITS GRID
   plays its pattern as usual.
 - **GRILL** (DRUM-X): Mutable Instruments Grids' map of drum patterns. SEQ › GRILL: MAP X, MAP Y, CHAOS;
-  SEQ › DENSITY: KICK, SNARE, HAT. The three parts play the KICK, SNARE and CL HAT lanes (the others play their
-  pattern). Steps loud on the map accent.
+  SEQ › DENSITY: KICK, SNARE, HAT. The three parts play the KICK, SNARE and CL HAT lanes. Steps loud on the map
+  accent. (1.3.1) The other five lanes come from the same map: CLAP, OP HAT and TOM play the snare, hat and kick read
+  at a second spot that moves with MAP X and Y; RIM plays the snare's ghost notes (the steps just too quiet for
+  SNARE's DENSITY); BELL plays on the hat's accents. Each follows its part's DENSITY (SNARE 0: no CLAP or RIM). A lane
+  with any hit written in the pattern plays its pattern instead, so you can program one lane by hand and let GRILL
+  fill the rest. The graph shows all eight lanes; a lane you wrote is a dim line.
 - **BOXIES** (the other engines): a note each time T fires, drawn by X. SEQ › BOXIES: SPREAD, BIAS, STEPS
   (chromatic → the track's SCALE → its strongest notes), DEJA VU (new each time → a loop at the middle → the loop
   shuffled). SEQ › BOXIES 2: LENGTH (the loop, 1–16), RANGE (octaves above the root), T MODE (PATTERN: re-pitch the

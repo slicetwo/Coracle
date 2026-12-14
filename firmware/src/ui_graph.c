@@ -1082,8 +1082,7 @@ static void graph_lanes(const track_t *t, uint16_t c)
 }
 /* (mutable-seq) the generators' graphs (gen.c). EUCLID: a row a lane, a cell a step of its ring (up to 32, 7 px), its
  * hits filled (the lane picked the theme's colour, the others the track's), the step playing brighter; a lane at GRID a
- * dim line. GRIDS: KICK SNARE HAT a row each, a bar a step of the 32 as high as its level at MAP X / Y, the ones playing
- * at their DENSITY filled. MARBLES: the loop's LENGTH notes as bars over RANGE, the one read last brighter; T COIN's
+ * dim line. GRIDS: the kit's eight lanes a row each (graph_grids). MARBLES: the loop's LENGTH notes as bars over RANGE, the one read last brighter; T COIN's
  * chance under them */
 static void graph_euclid(const track_t *t, uint16_t c)
 {
@@ -1106,18 +1105,31 @@ static void graph_euclid(const track_t *t, uint16_t c)
         }
     }
 }
-static void graph_grids(const track_t *t, uint16_t c)
+static void graph_grids(const track_t *t, uint16_t c)   /* ((Coracle 1.3.1) the kit's eight lanes, a row each, as
+                                                         * EUCLID's: a bar a step of the 32, as high as the level the
+                                                         * lane reads, the hits in the track's colour; a lane written
+                                                         * by hand a dim line (it plays its pattern) */
 {
-    uint32_t i, s, pos = gen_rt[trk_index(t)].pos % GRD_STEPS;
+    uint32_t l, s, pos = gen_rt[trk_index(t)].pos % GRD_STEPS, kept = gr_kept(t);
+    int32_t rh = clamp(((int32_t)cv_h - 16) / 8, 10, 14), bh = rh - 3;   /* (a row, its bars' height) */
     uint32_t x = (uint32_t)clamp(t->p[P_GRX], 0, 127) * 2u, y = (uint32_t)clamp(t->p[P_GRY], 0, 127) * 2u;
-    for (i = 0; i < 3u; i++) {
-        uint32_t th = 255u - (uint32_t)clamp(t->p[P_GRDK + i], 0, 127) * 2u;
-        int32_t base = 32 + 33 * (int32_t)i;
+    for (l = 0; l < NLANE; l++) {
+        int32_t ry = 14 + rh * (int32_t)l;
+        uint32_t i = GRD_PART[l], d = (uint32_t)clamp(t->p[P_GRDK + i], 0, 127), rx = x, ryy = y;
+        int own = (kept >> l) & 1u;
+        GFX_HOOK_ALIGN(4, ry, 4, ry + bh, AL_V, "grill lane name on its row");
+        cv_text_on(4, ry + CAP_IN(S, bh), &AF_S, drum_lane_abbr(t, l), own ? T_DIM : T_MID, T_SURF);
+        if (own) {
+            cv_rect(36, ry + bh / 2 - 1, 192, 2, T_DIM);
+            continue;
+        }
+        if (GRD_KIND[l] == GRK_FAR)
+            gr_far(x, y, &rx, &ryy);
         for (s = 0; s < GRD_STEPS; s++) {
-            uint32_t lv = gr_level(i, s, x, y);
-            int32_t h = 1 + (int32_t)(lv * 28u / 255u);
-            uint16_t col = lv > th ? (song.playing && s == pos ? T_TEXT : c) : T_DIM;
-            cv_rect(5 + 7 * (int32_t)s, base - h, 6, h, col);
+            uint32_t lv = gr_level(i, s, rx, ryy), hit = gr_lane(l, s, x, y, d, 0);
+            int32_t h = 1 + (int32_t)(lv * (uint32_t)(bh - 1) / 255u);
+            uint16_t col = hit ? (song.playing && s == pos ? T_TEXT : c) : T_DIM;
+            cv_rect(36 + 6 * (int32_t)s, ry + bh - h, 5, h, col);
         }
     }
 }
@@ -3261,7 +3273,8 @@ static void draw_graph(void)
         case GR_EUCLID:
             graph_euclid(t, c);
             break;
-        case GR_GRIDS:
+        case GR_GRIDS:                               /* ((Coracle 1.3.1) eight rows: the whole canvas) */
+            cv_oy = 0;
             graph_grids(t, c);
             break;
         case GR_MARBLES:

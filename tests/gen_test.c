@@ -138,12 +138,42 @@ static int grids(void)
         ok &= ((m >> 5) & 1u) == (i % 16u == 3u);
     }
     bad += check("gen: GRILL at X 0 Y 0: node 10's 32 steps on KICK SNARE CL HAT, twice over LEN 16; TOM its pattern", ok);
+    for (ok = 1, i = 0; i < 64u; i++) {                                 /* ((Coracle 1.3.1) the other lanes */
+        uint32_t m = lanes_of(i), s = i % 32u, sd = GRD_NODE[nd][32u + s], ch = GRD_NODE[nd][64u + s];
+        ok &= ((m >> 2) & 1u) == (sd > 1u);                              /* CLAP: SNARE far (the corner: the same) */
+        ok &= ((m >> 4) & 1u) == (ch > 1u);                              /* OP HAT: HAT far */
+        ok &= ((m >> 6) & 1u) == 0u;                                     /* RIM: no ghosts at DENSITY full */
+        ok &= ((m >> 7) & 1u) == (ch > 192u);                            /* BELL: the hat's accents */
+    }
+    bad += check("gen: GRILL fills CLAP, OP HAT, RIM and BELL from the map (TOM written: its pattern)", ok);
+    {
+        uint32_t fx, fy, s, lv;
+        t->p[P_GRX] = 64; t->p[P_GRY] = 64; t->p[P_GRDS] = 64;             /* the middle: CLAP reads (64, 64) */
+        gr_far(128, 128, &fx, &fy);
+        ok = fx == 64u && fy == 64u;
+        play_steps(t, 32);
+        for (i = 0; i < 32u; i++) {
+            s = i % 32u;
+            lv = gr_level(1, s, 64, 64);
+            ok &= ((lanes_of(i) >> 2) & 1u) == (lv > 255u - 128u);
+            lv = gr_level(1, s, 128, 128);
+            ok &= ((lanes_of(i) >> 6) & 1u) == (lv <= 127u && lv * 3u > 127u && lv > 1u);   /* RIM: SNARE's ghosts */
+        }
+        bad += check("gen: GRILL at the middle: CLAP the snare at a quarter of the map, RIM its ghosts", ok);
+        t->step[5].time = ST_NOTE; t->step[5].hit = 1u << 2;               /* a CLAP written: CLAP its pattern */
+        play_steps(t, 32);
+        for (ok = 1, i = 0; i < 32u; i++)
+            ok &= ((lanes_of(i) >> 2) & 1u) == (i % 16u == 5u);
+        bad += check("gen: GRILL: a lane with a hit written plays its pattern", ok);
+        t->step[5].hit = 0; t->step[5].time = ST_REST;
+        t->p[P_GRX] = 0; t->p[P_GRY] = 0;
+    }
     t->p[P_GRDK] = 0; t->p[P_GRDS] = 0; t->p[P_GRDH] = 0;
     t->step[0].time = ST_NOTE; t->step[0].hit = 1u;
     play_steps(t, 32);
     for (ok = 1, i = 0; i < 32u; i++)
-        ok &= (lanes_of(i) & 0xBu) == 0u;
-    bad += check("gen: GRILL densities 0: KICK SNARE CL HAT silent (the pattern's KICK too)", ok);
+        ok &= (lanes_of(i) & 0xDFu) == 0u;
+    bad += check("gen: GRILL densities 0: every lane silent but TOM, written (the pattern's KICK too)", ok);
     t->p[P_GRX] = 127; t->p[P_GRY] = 127; t->p[P_GRCHAOS] = 127;
     t->p[P_GRDK] = 64; t->p[P_GRDS] = 64; t->p[P_GRDH] = 64;
     play_steps(t, 64);                                  /* (the map's far corner, CHAOS full: in range, no crash) */
