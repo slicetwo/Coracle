@@ -651,7 +651,7 @@ static void graph_feel(const track_t *t, uint16_t c)
     uint32_t i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u, half;
     uint32_t fv = nsel.view == 2u || nsel.view == 3u || nsel.view == 8u ? nsel.view : 0u;
     uint64_t locks = motion_lock_steps(trk_index(t));
-    int32_t lh = 13, gap = 3, th = ((int32_t)cv_h - 2 * lh - 12 - 3 * gap) / 4, y;
+    int32_t lh = 17, gap = 3, th = ((int32_t)cv_h - 2 * lh - 12 - 3 * gap) / 4, y;   /* (the label clear of the outline) */
     int rk = feel_base() == 4u;                        /* (the knobs on the ratchet's row) */
     cv_rect(0, 0, 240, (int32_t)cv_h, T_BG);
     cv_bg = T_BG;
@@ -663,7 +663,7 @@ static void graph_feel(const track_t *t, uint16_t c)
                                                        * outline in the track's colour */
         cv_text(6, y + 1 - AF_S_CAP_Y, &AF_S, half ? "RATCHET" : NM[fv], act ? c : T_MID);
         if (act)
-            cv_frame(1, y + lh - 3, 238, 2 * th + gap + 6, c);
+            cv_frame(1, y + lh - 3, 238, 2 * th + gap + 5, c);
         for (i = 0; i < 16u && base + i < len; i++)
             feel_tile(t, base + i, 4 + 29 * (int32_t)(i % 8u), y + lh + (int32_t)(i / 8u) * (th + gap), 27, th, c,
                       (int)half, fv, locks, act);
@@ -1177,7 +1177,7 @@ static void graph_transp(const track_t *t, uint16_t c)
 {
     const gen_rt_t *r = &gen_rt[trk_index(t)];
     uint32_t row, len = (uint32_t)clamp(t->p[P_LNTRN], 0, 8), k, at = song.playing && len ? r->at[4] : 99u;
-    int32_t lh = 14, bh = ((int32_t)cv_h - 2 * lh - 12) / 2, rng = t->p[P_TRRND] > 0 ? clamp(t->p[P_TRRNG], 1, 7) : 0;
+    int32_t lh = 17, bh = ((int32_t)cv_h - 2 * lh - 12) / 2, rng = t->p[P_TRRND] > 0 ? clamp(t->p[P_TRRNG], 1, 7) : 0;
     (void)page_rows(ui.page, &row);
     for (k = 0; k < 2u; k++) {
         int32_t y = 4 + (int32_t)k * (lh + bh + 4), j;

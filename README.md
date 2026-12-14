@@ -240,9 +240,34 @@ too. Switching a track to DRUM-X keeps the kit the project has.
 <td width="33%"><img src="docs/img/drum.png" alt="The drum grid"><br><sub><b>Drum grid</b>: the kit's eight lanes, accents bright, the white keys the steps</sub></td>
 </tr>
 <tr>
-<td><img src="docs/img/step_tiles.png" alt="SEQ › FEEL: sixteen step tiles"><br><sub><b>FEEL</b>: sixteen tiles, each step's chance or condition, nudge, accent and slide</sub></td>
+<td><img src="docs/img/step_tiles.png" alt="SEQ › FEEL: the CHANCE and RATCHET grids"><br><sub><b>FEEL</b> (Coracle 1.3): each step's chance above, its ratchet below; the row the knobs are on outlined</sub></td>
 <td><img src="docs/img/auto_list.png" alt="SEQ › AUTOMATION"><br><sub><b>AUTOMATION</b>: every recorded move and lock, to edit, move or delete</sub></td>
 <td><img src="docs/img/layer_seq_tools.png" alt="SEQ TOOLS"><br><sub><b>SEQ TOOLS</b> (hold SEQ): clear, reverse, shift, random, cook</sub></td>
+</tr>
+</table>
+
+### Coracle's pages
+
+<table>
+<tr>
+<td width="33%"><img src="docs/img/ratchet.png" alt="SEQ › FEEL, the RATCHET row"><br><sub><b>RATCHET</b> (FEEL's second row): each step's hits as bars, where they fall and how loud</sub></td>
+<td width="33%"><img src="docs/img/lanes_kria.png" alt="SEQ › LANES, the DIV row"><br><sub><b>LANES</b>: NOTE, VEL, CHNC and RTCH, their lengths, their dividers below</sub></td>
+<td width="33%"><img src="docs/img/lanes_transp.png" alt="SEQ › TRNSPS"><br><sub><b>TRNSPS</b>: eight steps up or down; the dashed span is how far RND can move each</sub></td>
+</tr>
+<tr>
+<td><img src="docs/img/gen_euclid.png" alt="GENERATE › EUCLID"><br><sub><b>EUCLID</b>: a kit's lanes as Euclidean rhythms</sub></td>
+<td><img src="docs/img/gen_grids.png" alt="GENERATE › GRILL"><br><sub><b>GRILL</b>: drum patterns from a map, X, Y and chaos</sub></td>
+<td><img src="docs/img/gen_marbles.png" alt="GENERATE › BOXIES"><br><sub><b>BOXIES</b>: random melodies, spread, bias and déjà vu</sub></td>
+</tr>
+<tr>
+<td><img src="docs/img/edit3_analog.png" alt="ANALOG › OSC 2"><br><sub><b>ANALOG › OSC 2</b>: cross-mod, ring, noise and its tone</sub></td>
+<td><img src="docs/img/edit4_analog.png" alt="ANALOG › COLOR"><br><sub><b>ANALOG › COLOR</b>: fold, drift and the sub after them</sub></td>
+<td><img src="docs/img/edit3_west.png" alt="WEST › MOD"><br><sub><b>WEST</b>: the modulation oscillator and its FM</sub></td>
+</tr>
+<tr>
+<td><img src="docs/img/filter.png" alt="FILTER"><br><sub><b>FILTER</b>: the second filter, per note or per track, its type's curve</sub></td>
+<td><img src="docs/img/filter_2.png" alt="FILTER 2"><br><sub><b>FILTER 2</b>: its envelope and key tracking</sub></td>
+<td><img src="docs/img/lfox_modes.png" alt="LFO MODES"><br><sub><b>LFO MODES</b>: LFO 2 to 4 cycling, one-shot or random</sub></td>
 </tr>
 </table>
 

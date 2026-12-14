@@ -21,7 +21,11 @@ SHOTS = ["step_tiles", "roll_chords", "drum", "chance_flam", "auto_list", "layer
          "presets_bass", "drive_fold", "env_2", "lanes_tune", "chorus_flanger", "six_fx", "perform_held",   # (phase 9)
          "insert_flanger", "lfo_2", "menu_midi", "learn_cc",   # (1.3)
          "notes_overlap", "song_chain",   # (2.0; LFO DEST is MOD's grid since: mod_grid)
-         "song_chains", "song_sounds", "lane_mix", "drum_kit_usr", "lanes_usr"]   # (2.0: #44's box, #30, #36, #35)
+         "song_chains", "song_sounds", "lane_mix", "drum_kit_usr", "lanes_usr",   # (2.0: #44's box, #30, #36, #35)
+         # ((Coracle 1.3) its own pages: ANALOG's four, WEST's, FILTER's two, the SEQ pages' rows, the generators, LFO
+         # MODES, the matrix)
+         "edit3_analog", "edit4_analog", "edit3_west", "filter", "filter_2", "feel_range", "ratchet",
+         "gen_euclid", "gen_grids", "gen_marbles", "lanes_kria", "lanes_transp", "lfox_modes"]
 THEMES = ["SKIFF", "HI-CON", "PAPER", "CRYPT", "NEON", "QUARK"]
 HERO = ["home", "step_tiles", "layer_perform", "six_mixer", "dly", "shift_env"]   # docs/skiff.png, as 1.0's
 
