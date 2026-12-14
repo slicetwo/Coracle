@@ -601,10 +601,11 @@ static void pr_bars(const step_t *st, int32_t x, int32_t w, uint16_t c, int acc_
  * fall (RHYTHM, SPEED: seq.c rat_at), each as tall as its velocity (VEL: rat_vel), a FLAM two close; one hit: the tile
  * plain. The grid the knobs are on: its name white, the other's dim. The edited step white; a range framed */
 static void feel_tile(const track_t *t, uint32_t si, int32_t x, int32_t y, int32_t w, int32_t h, uint16_t c, int rat,
-                      uint32_t fv, uint64_t locks)
+                      uint32_t fv, uint64_t locks, int act)
 {
     const step_t *st = &t->step[si];
-    uint32_t cur = si == ui.cursor && !nsel.a1;
+    uint32_t mark = si == ui.cursor && !nsel.a1, cur = mark && act;   /* ((Coracle 1.3) the cursor: white in the grid the
+                                                         * knobs are on, outlined in the other */
     int on = step_starts(st) && st->n, tie = step_tie(st);
     uint16_t empty = T_SURF, g = T_BG;
     uint16_t fill = cur ? T_TEXT : on ? (st->time == ST_REST ? ux_mix(c, empty, 70) : c) : tie ? ux_mix(c, empty, 50) : empty;
@@ -621,9 +622,13 @@ static void feel_tile(const track_t *t, uint32_t si, int32_t x, int32_t y, int32
             int32_t bh = 2 + (int32_t)(rat_vel(st, v0, k, n) * (uint32_t)(h - 5) / 127u);
             cv_rect(bx, y + h - 2 - bh, 2, bh, bar);
         }
+        if (mark && !cur)
+            cv_frame(x, y, w, h, T_TEXT);
         return;
     }
     cv_rrect(x, y, w, h, 3, fill, g);
+    if (mark && !cur)
+        cv_frame(x, y, w, h, T_TEXT);
     if (on && !rat) {
         if (fv == 8u) {                               /* (GATE: its own, else nothing: TRACK) */
             int32_t gv = feel_gate(t, si);
@@ -646,18 +651,22 @@ static void graph_feel(const track_t *t, uint16_t c)
     uint32_t i, len = (uint32_t)t->p[P_SLEN], base = ui.bank * 16u, half;
     uint32_t fv = nsel.view == 2u || nsel.view == 3u || nsel.view == 8u ? nsel.view : 0u;
     uint64_t locks = motion_lock_steps(trk_index(t));
-    int32_t lh = 13, gap = 3, th = ((int32_t)cv_h - 2 * lh - 4 - 3 * gap) / 4, y;
+    int32_t lh = 13, gap = 3, th = ((int32_t)cv_h - 2 * lh - 12 - 3 * gap) / 4, y;
     int rk = feel_base() == 4u;                        /* (the knobs on the ratchet's row) */
     cv_rect(0, 0, 240, (int32_t)cv_h, T_BG);
     cv_bg = T_BG;
     if (th > 30)
         th = 30;
     for (half = 0; half < 2u; half++) {
-        y = 2 + (int32_t)half * (lh + 2 * th + gap + gap);
-        cv_text(6, y + 1 - AF_S_CAP_Y, &AF_S, half ? "RATCHET" : NM[fv], half == (uint32_t)rk ? T_TEXT : T_MID);
+        y = 2 + (int32_t)half * (lh + 2 * th + gap + 8);   /* (room for the outline between them) */
+        int act = half == (uint32_t)rk;               /* ((Coracle 1.3) the grid the knobs are on: its name and an
+                                                       * outline in the track's colour */
+        cv_text(6, y + 1 - AF_S_CAP_Y, &AF_S, half ? "RATCHET" : NM[fv], act ? c : T_MID);
+        if (act)
+            cv_frame(1, y + lh - 3, 238, 2 * th + gap + 6, c);
         for (i = 0; i < 16u && base + i < len; i++)
             feel_tile(t, base + i, 4 + 29 * (int32_t)(i % 8u), y + lh + (int32_t)(i / 8u) * (th + gap), 27, th, c,
-                      (int)half, fv, locks);
+                      (int)half, fv, locks, act);
         for (i = 0; nsel.a1 && i < 2u; i++) {          /* (a range: framed, a row at a time) */
             int32_t a = (int32_t)sel_lo() - (int32_t)(base + 8u * i), b = (int32_t)sel_hi() - (int32_t)(base + 8u * i);
             a = a < 0 ? 0 : a;
@@ -1173,9 +1182,9 @@ static void graph_transp(const track_t *t, uint16_t c)
     for (k = 0; k < 2u; k++) {
         int32_t y = 4 + (int32_t)k * (lh + bh + 4), j;
         int act = row == k + 1u;
-        cv_text(6, y + 1 - AF_S_CAP_Y, &AF_S, k ? "STEPS 5-8" : "STEPS 1-4", act ? T_TEXT : T_MID);
-        if (act)
-            cv_frame(4, y + lh - 2, 232, bh + 4, T_TEXT);
+        cv_text(6, y + 1 - AF_S_CAP_Y, &AF_S, k ? "STEPS 5-8" : "STEPS 1-4", act ? c : T_MID);
+        if (act)                                       /* ((Coracle 1.3) the row the knobs are on: the track's colour */
+            cv_frame(4, y + lh - 2, 232, bh + 4, c);
         for (j = 0; j < 4; j++) {
             uint32_t i = k * 4u + (uint32_t)j;
             int32_t x = 7 + j * 57, bw = 54, yb = y + lh, mid = yb + bh / 2, v = t->p[P_TRS0 + i];
@@ -1192,8 +1201,8 @@ static void graph_transp(const track_t *t, uint16_t c)
                 int32_t yt = mid - hi * (bh / 2) / 14, yl = mid - lo * (bh / 2) / 14;
                 cv_frame(x + 4, yt, bw - 8, yl - yt + 1, T_DIM);
             }
-            if (i == at)
-                cv_frame(x - 1, yb - 1, bw + 2, bh + 2, T_ACCENT);
+            if (i == at)                                /* (the step playing: white, the accent the row's) */
+                cv_frame(x - 1, yb - 1, bw + 2, bh + 2, T_TEXT);
             b[0] = v > 0 ? '+' : 0;
             fmt_int(b + (v > 0), v);
             GFX_HOOK_ALIGN(x, 0, x + bw, 0, AL_H, "transpose box value centred");
@@ -3343,7 +3352,7 @@ static void draw_graph(void)
         if (n > 1u) {
             char rb[8];
             fmt_kn(rb, (int32_t)r + 1, (int32_t)n);
-            cv_text_r(234, 3 - AF_S_CAP_Y, &AF_S, rb, T_ACCENT, cv_bg);
+            cv_text_r(234, 3 - AF_S_CAP_Y, &AF_S, rb, c, cv_bg);   /* (the track's colour) */
         }
     }
     if (ui.take_t && (int32_t)graph_h() >= TB_Y + TB_H + 1)   /* (Skiff: the TAKE box, ui_take.c) */
