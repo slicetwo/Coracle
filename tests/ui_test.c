@@ -9149,6 +9149,24 @@ static int test_select_pages(void)
         ok &= !row_hint(hb, sizeof hb);                 /* (no rows: no hint) */
         bad += check("(Coracle 1.3) rows: [SELECT] RATCHET, GENERATE, DIV, STEPS 1-4, AUTOMATION; FEEL and RATCHET "
                      "both 3/8, TRNSPS 6/8; PATTERN none", ok);
+        {   /* ((Coracle 1.3) FEEL's grids redraw as a knob turns, not when the cursor leaves the step: CHANCE, the
+             * ratchet's VEL, GATE in the panel's signature */
+            track_t *ft = TSEL;
+            uint32_t g0, g1, g2, g3;
+            ft->step[2] = (step_t){{60}, 1, ST_NOTE, 0, 100};
+            go_title("FEEL"); cursor_set(2); frame();
+            g0 = graph_signature();
+            turn(EN_K1, -10); frame();
+            g1 = graph_signature();
+            turn(EN_K4, 1); frame();
+            g2 = graph_signature();
+            go_title("RATCHET"); cursor_set(2); frame();
+            turn(EN_K1, 3); frame();
+            g3 = graph_signature();
+            turn(EN_K3, 10); frame();
+            ok = g1 != g0 && g2 != g1 && graph_signature() != g3 && step_chance(&ft->step[2]) == 90u;
+            bad += check("(Coracle 1.3) FEEL's grids redraw as CHANCE, GATE, the ratchet's VEL turn", ok);
+        }
     }
     go_home(); frame();
     ui.msg_t = 0; fm1_ms += 1200u;

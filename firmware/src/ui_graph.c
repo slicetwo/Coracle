@@ -1510,6 +1510,9 @@ static uint32_t steps_hash(const track_t *t)
             16777619u;
         h = (h ^ (st->hit | (uint32_t)st->acc << 8 | (uint32_t)st->note[2] << 16 | (uint32_t)st->note[3] << 24)) * 16777619u;
         h = (h ^ (uint8_t)st->nudge) * 16777619u;   /* ((Skiff) the roll and the grid draw it) */
+        h = (h ^ (st->probability | (uint32_t)st->cond << 8 | (uint32_t)st->vel << 16 | (uint32_t)st->rshape << 24)) *
+            16777619u;                              /* ((Coracle 1.3) FEEL's grids: CHANCE, the ratchet's bars as */
+        h = (h ^ st->rramp) * 16777619u;            /* they're turned, not when the cursor leaves the step */
     }
     return h;
 }
@@ -2096,9 +2099,14 @@ static uint32_t graph_signature(void)
             h = (h ^ nsel.vp[i] << (i & 15u)) * 16777619u;
         h ^= (sel_lo() * 64u + sel_hi() + 1u) * 2246822519u + nsel.view * 104729u;
     }
-    if (pg->graph == GR_ADSR)                        /* (Skiff) the point (curve) of the knob
-                                                      * just turned */
+    if (pg->graph == GR_ADSR || pg->graph == GR_KLANES)   /* (Skiff) the point (curve) of the knob just turned;
+                                                      * ((Coracle 1.3) LANES: the lane) */
         h ^= (ui.hot_t ? ui.hot_col + 1u : 0u) * 65537u;
+    if (pg->graph == GR_FEEL) {                      /* ((Coracle 1.3) FEEL's GATE: the steps' own (locks), shown on
+                                                      * its tiles */
+        for (i = 0; i < 16u; i++)
+            h = (h ^ (uint32_t)feel_gate(t, ui.bank * 16u + i)) * 16777619u;
+    }
     if (pg->graph == GR_MACRO)                       /* ((mutable-seq) the MACROs as they play, their routes) */
         for (i = 0; i < 8u; i++)
             h = (h ^ (uint32_t)mac_val[i] ^ mac_routes(i) << 8) * 16777619u;
