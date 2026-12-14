@@ -1,0 +1,9 @@
+{
+  "displayname": "Coracle",
+  "author": "slicetwo",
+  "what": "A Skiff-based FM-1 firmware with a deeper sequencer: chance and ratchets, Kria-style lanes, a randomised transpose lane, Euclid, Grill and Boxies generators, overlapping notes with span glide, plus ANALOG, TABLE and WEST engines, a mod matrix and four LFOs.",
+  "kinds": ["synth"],
+  "devices": ["m-vave-fm-1"],
+  "sounds": "CC0: Versilian Studios VSCO-2 Community Edition and VCSL",
+  "verify": "hub-5d81b591"
+}
