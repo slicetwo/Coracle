@@ -177,7 +177,7 @@ int main(int argc, char **argv)
                 printf(" [%s%s", q->time == ST_TIE ? "T" : q->time == ST_NOTE ? "N" : "-", q->hit ? "h" : "");
                 for (k = 0; k < q->n; k++)
                     printf(" %u%s", q->note[k], step_tied(q, k) ? "t" : "");
-                printf("]");
+                printf(" a%x]", q->acc);
             }
             printf("\n");
         }

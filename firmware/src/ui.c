@@ -993,7 +993,8 @@ static void steps_heal(track_t *t);   /* (ui_input.c) */
 static void grid_hit(track_t *t, uint32_t i, uint32_t l, uint32_t on)
 {
     step_t *s = &t->step[i % NSTEP];
-    uint32_t b = 1u << (l % NLANE), had = (s->time == ST_NOTE ? s->n : 0u) | (s->time == ST_TIE);
+    uint32_t b = 1u << (l % NLANE), had = (s->time == ST_NOTE ? s->n : 0u) | (s->time == ST_TIE),
+             wh = s->time == ST_NOTE && s->hit;
     if (on == 2u)
         on = !(step_lanes(s) & b);
     if (s->time != ST_NOTE) {                    /* a REST or a TIE: an empty step (nothing to turn off) */
@@ -1011,6 +1012,8 @@ static void grid_hit(track_t *t, uint32_t i, uint32_t l, uint32_t on)
         if (!s->n && !s->hit)
             step_clear(s);
     }
+    if (wh != (s->hit != 0u))                    /* ((Coracle 1.3.2) acc is the lanes' accents on a step of hits, its */
+        s->acc = 0;                              /* notes' ties on one without: neither means the other */
     if (had)                                     /* ((Coracle 1.3.2) its notes (a TIE's) hits now: what went on from */
         steps_heal(t);                           /* them out too */
 }
@@ -1026,7 +1029,12 @@ static void grid_acc(track_t *t, uint32_t i, uint32_t l, uint32_t on)
         grid_hit(t, i, l, 1);
     if (!(step_lanes(s) & b))
         return;
-    grid_own(s, l % NLANE);
+    if (!s->hit && s->time == ST_NOTE) {         /* ((Coracle 1.3.2) its notes' ties: no accents of lanes */
+        s->acc = 0;
+        grid_own(s, l % NLANE);
+        steps_heal(t);
+    } else
+        grid_own(s, l % NLANE);
     if (s->flags & SF_ACCENT) {                  /* a step accent: each hit's own from now on */
         s->acc |= s->hit;
         s->flags &= (uint8_t)~SF_ACCENT;
