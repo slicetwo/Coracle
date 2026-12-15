@@ -73,7 +73,7 @@ static uint32_t render(int32_t master, uint32_t eq)
     memset(lce, 0, sizeof lce);
     sb_lp1 = sb_lp2 = sb_lp3 = sb_lp4 = sb_env = sb_h1 = sb_h2 = sb_hl = 0;
     trk_note_on(&trk[0], 60, 100);
-    for (f = 0; f < SECS * 44100u; f += CTL) {
+    for (f = 0; f + CTL <= SECS * 44100u; f += CTL) {   /* ((Coracle 1.3.2) whole blocks: the last one ran past t_dac */
         if (f == 22048u)
             trk_note_off(&trk[0], 60);                 /* held half a second */
         audio_block(out, CTL);

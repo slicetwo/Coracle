@@ -1474,7 +1474,7 @@ static void setup(int s)
         song.g[G_DMODE] = s == S_DLY2_TAPE ? DM_TAPE : DM_MULTI;
         song.g[G_DA] = s == S_DLY2_MULTI ? 2 : 50; song.g[G_DD] = 30;
         go_title("DELAY 2"); break;
-    case S_DLY_SENDS: song.g[G_DREV] = 70; song.g[G_DCHO] = 20; go_title("DLY SENDS"); break;
+    case S_DLY_SENDS: song.g[G_DREV] = 70; song.g[G_DCHO] = 20; go_title("DLY MORE"); break;
     case S_PLATE: song.g[G_RTYPE] = RT_PLATE; go_title("PLATE"); break;
     case S_MACRO_A:                                     /* ((mutable-seq) MACRO A: M1 set, M2 moved by an LFO, routes */
         song.g[G_M1] = 40; song.g[G_M1 + 1] = -30; song.g[G_M1 + 2] = 0;

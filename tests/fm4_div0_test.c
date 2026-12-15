@@ -258,7 +258,7 @@ int main(void)
         memset(&v3, 0, sizeof v3);
         v3.magic = PROJ_MAGIC_V3;
         v3.size = sizeof v3;
-        for (i = 0; i < G_COUNT; i++)
+        for (i = 0; i < G_COUNT && i < sizeof v3.g / sizeof v3.g[0]; i++)
             v3.g[i] = GP[i].def;
         v3.parts = PROJ_PARTS;
         for (t = 0; t < PROJ_NT; t++) {                /* ORGAN PAD MARIMBA FUNK KEY, then E.PIANO BELL BASS BRASS */

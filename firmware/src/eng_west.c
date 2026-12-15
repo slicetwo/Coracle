@@ -109,7 +109,8 @@ static void west_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
         s = ((s * 3) >> 3) + kick;                    /* (some room under the knee; RING: the strike's click) */
         kick = 0;
         s = tsvf_lp(&flt, s, &ic1, &ic2);
-        dy = s - dx + ((dy * 32604) >> 15);           /* (the DC blocker, about 20 Hz: last, as the gate shuts the
+        dy = s - dx + (int32_t)(((int64_t)dy * 32604) >> 15);   /* ((Coracle 1.3.2) 64 bits: dy passes 65866 at
+                                                       * low notes with the filter at its rails, where 32 wrapped) (the DC blocker, about 20 Hz: last, as the gate shuts the
                                                        * filter holds where it was, and FM at whole ratios has sidebands
                                                        * at 0 Hz) */
         dx = s;

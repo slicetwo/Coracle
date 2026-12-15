@@ -1117,7 +1117,8 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
         m.inc = pitch_inc(m.pitch16);
         m.fine = v->fine + tune_fine + bend_fine + lfine;
         if (m.fine)                                     /* residual below 1/16 semitone */
-            m.inc += (uint32_t)((int32_t)(m.inc >> 12) * m.fine);
+            m.inc += (uint32_t)((int64_t)(m.inc >> 12) * m.fine);   /* ((Coracle 1.3.2) 64 bits: a wide bend's
+                                                                     * fine part wrapped 32) */
         m.cutoff = ((lfo * p[P_LD_FLT]) >> 7) + ((m.envq15 * p[P_ED_FLT]) >> 7);
         if (v->vel > 110)                               /* accent opens the filter with the env */
             m.cutoff += (m.envq15 * 24) >> 7;

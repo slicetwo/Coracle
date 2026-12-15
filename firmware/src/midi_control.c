@@ -229,7 +229,7 @@ static const uint8_t MIDI_CC_ENG[NENGINES] = {
 /* a CC sets parameter id of track t as a knob would: 0..127 over its range */
 static void midi_cc_set(track_t *t, uint32_t id, uint32_t value)
 {
-    const param_desc_t *d = param_desc_of(eng_idx(t->eng_req), id);
+    const param_desc_t *d = trk_desc_fit(t, id);
     int32_t v = d->min + ((int32_t)value * (d->max - d->min) + 63) / 127;
     if (d->max <= d->min || t->p[id] == v)
         return;
@@ -307,7 +307,7 @@ static uint32_t cc_out_of(const track_t *t, uint32_t id)
 /* .. its value, 0..127 over the parameter's range: midi_cc_set's inverse (that CC coming back sets the same value) */
 static uint32_t cc_value(const track_t *t, uint32_t id)
 {
-    const param_desc_t *d = param_desc_of(eng_idx(t->eng_req), id);
+    const param_desc_t *d = trk_desc_fit(t, id);
     int32_t r = d->max - d->min;
     return r > 0 ? (uint32_t)((clamp(t->p[id], d->min, d->max) - d->min) * 127 + r / 2) / (uint32_t)r : 0u;
 }

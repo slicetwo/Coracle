@@ -78,7 +78,7 @@ static int projects(void)
     bad += check("FUN8 with an engine past the last (a valid hash) is not a project", e0 >= 256u);
     memset(&v5, 0, sizeof v5);                              /* FUN5 the same */
     v5.magic = PROJ_MAGIC_V5; v5.size = sizeof v5;
-    for (i = 0; i < G_COUNT; i++) v5.g[i] = GP[i].def;
+    for (i = 0; i < G_COUNT && i < sizeof v5.g / sizeof v5.g[0]; i++) v5.g[i] = GP[i].def;
     for (i = 0; i < PROJ_NT; i++) { v5.t[i].engine = trk[i].engine; memcpy(v5.t[i].p, trk[i].p, sizeof v5.t[i].p); }
     v5.t[2].engine = NENGINES;
     v5.sum = proj_hash(&v5, sizeof v5 - 4u);

@@ -111,16 +111,16 @@ static __attribute__((noinline)) void table_render_c(track_t *t, voice_t *v, int
     }
     for (i = 0; i < n; i++) {
         int32_t a = wt_at(A, ph0), b = wt_at(B, ph0), s, za, zb;
-        za = ((a - pa) * ra) >> 12;
-        zb = ((b - pb) * rb) >> 12;
+        za = (int32_t)(((int64_t)(a - pa) * ra) >> 12);   /* ((Coracle 1.3.2) 64 bits: a low note's gain on a big step wrapped 32) */
+        zb = (int32_t)(((int64_t)(b - pb) * rb) >> 12);
         pa = a;
         pb = b;
         s = clamp(za + (((zb - za) * f) >> 15), -65535, 65535);
         ph0 += inc1;
         {                                             /* (OSC 2 always on: its integrals current, no jump at a knob) */
             int32_t c2 = wt_at(A2, ph1), d = wt_at(B2, ph1), s2;
-            za = ((c2 - qa) * ra2) >> 12;
-            zb = ((d - qb) * rb2) >> 12;
+            za = (int32_t)(((int64_t)(c2 - qa) * ra2) >> 12);
+            zb = (int32_t)(((int64_t)(d - qb) * rb2) >> 12);
             qa = c2;
             qb = d;
             ph1 += inc2;
@@ -192,8 +192,8 @@ static void table_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
     for (i = 0; i < n; i++) {
         int32_t a = wt_at(A, ph0), b = wt_at(B, ph0), s, za, zb;
         /* (32-bit: the change times its gain is the wave, Q15, under 2^27; ms19: no 64-bit multiply on the unit) */
-        za = ((a - pa) * ra) >> 12;
-        zb = ((b - pb) * rb) >> 12;
+        za = (int32_t)(((int64_t)(a - pa) * ra) >> 12);   /* ((Coracle 1.3.2) 64 bits: a low note's gain on a big step wrapped 32) */
+        zb = (int32_t)(((int64_t)(b - pb) * rb) >> 12);
         pa = a;
         pb = b;
         s = clamp(za + (((zb - za) * f) >> 15), -65535, 65535);

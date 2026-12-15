@@ -118,7 +118,7 @@ static int motion_lock_get(const track_t *t, uint32_t step, uint32_t id, int16_t
     uint32_t i, place = trk_index(t) << 6 | step;
     for (i = 0; i < motion.count; i++)
         if (motion.event[i].place == place && MOTION_ID(&motion.event[i]) == id && motion.event[i].lock) {
-            *v = (int16_t)MO_VAL(param_desc_of(eng_idx(t->eng_req), id), &motion.event[i]);
+            *v = (int16_t)MO_VAL(trk_desc_fit(t, id), &motion.event[i]);
             return 1;
         }
     return 0;
@@ -142,6 +142,19 @@ static int16_t motion_base_value(const track_t *t, uint32_t id)
 {
     uint32_t k = trk_index(t);
     return (motion_active[k][id / 32u] >> (id % 32u)) & 1u ? motion_base[k][id] : t->p[id];
+}
+/* ((Coracle 1.3.2) gen_adopt: t's generator block now another generator's, at its defaults. Automation of the block
+ * before that was the other's: none of it put back (motion_restore, motion_unlock) over the new values */
+static void motion_gen_own(track_t *t)
+{
+    uint32_t k = trk_index(t), id;
+    if (k >= NTRK)
+        return;
+    for (id = P_G0; id <= P_G23; id++) {
+        motion_active[k][id / 32u] &= ~(1u << (id % 32u));
+        motion_locked[k][id / 32u] &= ~(1u << (id % 32u));
+        motion_base[k][id] = t->p[id];
+    }
 }
 static void motion_restore(track_t *t)
 {
@@ -208,7 +221,7 @@ static int motion_put(track_t *t, uint32_t step, uint32_t id, int16_t value, uin
     const param_desc_t *d;
     if (k >= NTRK || step >= NSTEP || !motion_param(id)) return 1;
     if ((motion_lost >> k) & 1u) { motion_full = 1; return 2; }   /* (phase 5: the pattern's own did not fit) */
-    d = param_desc_of(eng_idx(t->eng_req), id);
+    d = trk_desc_fit(t, id);
     if (value < d->min || value > d->max || (!mo_wide(d) && (value < -64 || value > 127))) return 1;
     value = (int16_t)mo_enc(d, param_fit(d, value));         /* (a retired KIT: the kit it plays; (1.2.2) wide: its code) */
     f = motion_guard();
@@ -299,8 +312,8 @@ static __attribute__((noinline)) void motion_unlock(track_t *t, uint32_t step, c
             if ((e->place >> 6) != k || MOTION_ID(e) != id || e->lock || s > (int32_t)step || s <= best)
                 continue;                               /* (automation only, no lock) */
             best = s;
-            v = (int16_t)param_fit(param_desc_of(eng_idx(t->eng_req), id),
-                                   MO_VAL(param_desc_of(eng_idx(t->eng_req), id), e));
+            v = (int16_t)param_fit(trk_desc_fit(t, id),
+                                   MO_VAL(trk_desc_fit(t, id), e));
         }
         t->p[id] = v;
     }
@@ -323,7 +336,7 @@ static __attribute__((noinline)) void motion_step(track_t *t, uint32_t step, con
         const motion_event_t *e = &m->event[i];
         uint32_t id = MOTION_ID(e);
         if (e->place != (k << 6 | step) || (e->lock && !play)) continue;
-        const param_desc_t *d = param_desc_of(eng_idx(t->eng_req), id);
+        const param_desc_t *d = trk_desc_fit(t, id);
         t->p[id] = (int16_t)param_fit(d, MO_VAL(d, e));
         motion_active[k][id / 32u] |= 1u << (id % 32u);
         if (e->lock)
@@ -398,7 +411,7 @@ static int motion_move(track_t *t, uint32_t i, uint32_t step, uint32_t id, int16
     at = motion_find(t, step, id);
     if (at >= 0 && (uint32_t)at != i)
         return 1;
-    d = param_desc_of(eng_idx(t->eng_req), id);
+    d = trk_desc_fit(t, id);
     if (v < d->min || v > d->max || (!mo_wide(d) && (v < -64 || v > 127)))
         return 1;
     f = motion_guard();

@@ -713,6 +713,14 @@ static void ed_close(track_t *t, step_t *w, uint32_t len, uint64_t keep)
 {
     step_t o, po, pu, cur, last = w[len ? len - 1u : 0u];
     uint32_t i, k, m, held, same;
+    for (i = 1; i < len; i++)                           /* ((Coracle 1.3.2) a note going on from nothing (what it went on
+                                                         * from changed under it: a kit's hit now, a chord written over
+                                                         * it) out, and what it went on into: a tie never starts a note
+                                                         * (seq.c), so it sounded nothing, but it took a place and the
+                                                         * roll drew it */
+        for (k = w[i].hit ? 0u : w[i].n; k-- > 0u;)
+            if (step_tied(&w[i], k) && note_at(&w[i - 1u], w[i].note[k]) < 0)
+                ed_del(&w[i], k);
     for (i = 0; i < len; i++) {
         cur = w[i];
         ed_unfold(&o, &t->step[i], i ? &po : 0);
@@ -737,6 +745,15 @@ static void ed_close(track_t *t, step_t *w, uint32_t len, uint64_t keep)
     fm1_irq_on();
     if (len)                                            /* ((2.0, #44) a note no longer at the part's end: its tail */
         (void)chain_tails(trk_index(t), &last, 0, 0, 0, 0);   /* in a chain's next part goes) */
+}
+/* ((Coracle 1.3.2) t's steps folded again through the copy (ed_close): no note going on from nothing (an edit not
+ * through the copy: a kit's lane made a hit, grid_hit) */
+static void steps_heal(track_t *t)
+{
+    step_t w[NSTEP];
+    uint32_t len = (uint32_t)t->p[P_SLEN];
+    ed_open(w, t, len);
+    ed_close(t, w, len, 0);
 }
 /* (2.0, #44) .. as ed_close's after an edit not through the copy (EDIT's STEP CLEARED): t's last step unfolded */
 static void chain_sync(const track_t *t)
@@ -793,9 +810,9 @@ static void sel_pitch(track_t *t, int32_t d)
             if ((q = scale_step(t, w[j].note[k], d)) < 0)
                 return;
             for (x = 0; x < w[j].n; x++)
-                if (!((mv[j] >> x) & 1u) && w[j].note[x] == (uint32_t)q) {
-                    sel_taken(j);
-                    return;
+                if (x != k && (((mv[j] >> x) & 1u) ? scale_step(t, w[j].note[x], d) : (int32_t)w[j].note[x]) == q) {
+                    sel_taken(j);                       /* ((Coracle 1.3.2) two of a chord onto one pitch too (off the */
+                    return;                             /* scale, the scale's step the same for both): no pitch twice */
                 }
         }
     run_undo(t, SN_PITCH);
@@ -1917,8 +1934,10 @@ static void seq_entry(uint32_t pressed)
         if (!ui.entry_open) {
             ui.entry_open = 1;
             follow_hold();                                /* ((1.3) the roll stays on the step entered) */
-            if (step_tie(st) || step_ties(st) ||
-                (ui.cursor + 1u < (uint32_t)t->p[P_SLEN] && step_ties(&t->step[ui.cursor + 1u])))
+            uint32_t nx = ui.cursor + 1u, len = (uint32_t)t->p[P_SLEN];
+            while (nx < len && t->step[nx].time == ST_TIE)   /* ((Coracle 1.3.2) past its TIEs: a note of it going on */
+                nx++;                                     /* per note after them (N 79, T, N 83 79t) is lifted too */
+            if (step_tie(st) || step_ties(st) || (nx < len && step_ties(&t->step[nx])))
                 entry_open(t, ui.cursor);                 /* ((2.0, #25) notes going on here or its own: per note;
                                                            * (Coracle 1.3) in every voice mode: one over a long note */
             else {
@@ -1942,12 +1961,17 @@ static void seq_entry(uint32_t pressed)
             if (st->n < 4u && note_at(st, (uint32_t)clamp(r, 0, 127)) < 0)
                 st->note[st->n++] = (uint8_t)clamp(r, 0, 127);   /* (the chord's root: (2.0.3) with the ARP on, ch is
                                                            * the chord) */
+            else if (!st->hit && note_at(st, (uint32_t)clamp(r, 0, 127)) >= 0)   /* ((Coracle 1.3.2) its own pitch going */
+                st->acc &= (uint8_t)~(1u << note_at(st, (uint32_t)clamp(r, 0, 127)));   /* on: struck again here, the rest
+                                                           * of it this one's */
         } else {
-            for (i = 0; i < n && st->n < 4u; i++) {
+            for (i = 0; i < n; i++) {
                 for (j = 0; j < st->n && st->note[j] != ch[i]; j++)
                     ;
-                if (j == st->n)
+                if (j == st->n && st->n < 4u)
                     st->note[st->n++] = ch[i];
+                else if (j < st->n && !st->hit)         /* ((Coracle 1.3.2) a pitch going on through here: struck */
+                    st->acc &= (uint8_t)~(1u << j);     /* again, the rest of it this one's */
             }
         }
         last_note = (uint8_t)note;

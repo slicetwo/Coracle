@@ -377,7 +377,7 @@ static void fr_render(void)
         p = fr_pos(ti);
         s = s0 = any && ti - tl <= FR_CHORD ? sl : fr_step(p);   /* (a chord's notes, strummed too: its first one's step) */
         any = 1, tl = ti, sl = s0;
-        f = (int32_t)(((p - ((int64_t)s << 32)) * 64 + (1LL << 31)) >> 32);   /* how far off it: 64ths of a step */
+        f = (int32_t)(((p - (int64_t)s * 4294967296LL) * 64 + (1LL << 31)) >> 32);   /* how far off it: 64ths of a step */
         if (s < 0 && s >= -(int32_t)len)
             s += (int32_t)len;                          /* before the first beat: a pickup, at the loop's end */
         if (s < 0 || s >= (int32_t)len)

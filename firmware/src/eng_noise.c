@@ -222,15 +222,17 @@ static inline __attribute__((always_inline)) void noise_core(track_t *t, voice_t
         x = w;
         if (colr) {                                   /* pink: three leaky poles (Kellet), brown: a leaky integrator */
             int32_t pk;
-            b0 = ((b0 * 32690) >> 15) + ((w * 3245) >> 15);
-            b1 = ((b1 * 31555) >> 15) + ((w * 9716) >> 15);
+            b0 = b0 + ((-b0 * 78) >> 15) + ((w * 3245) >> 15);    /* ((Coracle 1.3.2) b0 32690 / 32768 as b0 - b0 78 /
+                                                                     * 32768: the same value, rounded the same, but b0
+                                                                     * (41 x w at DC) no longer wraps 32 bits */
+            b1 = b1 + ((-b1 * 1213) >> 15) + ((w * 9716) >> 15);  /* (31555: likewise) */
             b2 = ((b2 * 18678) >> 15) + ((w * 17247) >> 14);
             pk = (b0 + b1 + b2 + ((w * 6055) >> 15)) >> 2;
-            if (colr <= (64 << 8)) {
-                x = w + mulq15(pk - w, cf);
-            } else {
-                br = ((br * 32580) >> 15) + ((w * 3480) >> 15);
-                x = pk + mulq15(br - pk, cf);
+            if (colr <= (64 << 8)) {                  /* ((Coracle 1.3.2) these in 64 bits, br as b0: pink's poles and */
+                x = w + (int32_t)(((int64_t)(pk - w) * cf) >> 15);   /* brown's integrator pass 65535 (brown about */
+            } else {                                  /* 100000 at its peaks), where 32 bits wrapped: crackle */
+                br = br + ((-br * 188) >> 15) + ((w * 3480) >> 15);
+                x = pk + (int32_t)(((int64_t)(br - pk) * cf) >> 15);
             }
         }
         /* the SVF (dsp.c tsvf_lp, with the band-pass), rounded: at low cutoffs the floor of the shifts

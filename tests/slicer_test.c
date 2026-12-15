@@ -331,7 +331,7 @@ static void demo_song(const char *dir, const char *name, const int16_t (*s)[4], 
     if (!(w = fopen(path, "wb")))
         return;
     song_setup();
-    for (k = 0; k < NTRK; k++) {
+    for (k = 0; k < 4u; k++) {                         /* ((Coracle 1.3.2) the demos' four tracks (NTRK six: past them) */
         set_slicer(&trk[k], s[k][0], s[k][1], s[k][2], s[k][3]);
         if (solo && k + 1u != solo)
             trk[k].p[P_LEVEL] = 0;

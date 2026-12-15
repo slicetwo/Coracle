@@ -989,10 +989,11 @@ static void grid_own(step_t *s, uint32_t l)
 }
 
 /* lane l of step i: on 1, off 0, toggled 2 */
+static void steps_heal(track_t *t);   /* (ui_input.c) */
 static void grid_hit(track_t *t, uint32_t i, uint32_t l, uint32_t on)
 {
     step_t *s = &t->step[i % NSTEP];
-    uint32_t b = 1u << (l % NLANE);
+    uint32_t b = 1u << (l % NLANE), had = (s->time == ST_NOTE && !s->hit ? s->n : 0u) | (s->time == ST_TIE);
     if (on == 2u)
         on = !(step_lanes(s) & b);
     if (s->time != ST_NOTE) {                    /* a REST or a TIE: an empty step (nothing to turn off) */
@@ -1010,6 +1011,8 @@ static void grid_hit(track_t *t, uint32_t i, uint32_t l, uint32_t on)
         if (!s->n && !s->hit)
             step_clear(s);
     }
+    if (had)                                     /* ((Coracle 1.3.2) its notes (a TIE's) hits now: what went on from */
+        steps_heal(t);                           /* them out too */
 }
 
 /* the accent of lane l at step i (on 1, off 0, toggled 2); an accent on an empty lane adds the hit */
@@ -1994,6 +1997,9 @@ static int undo_swap(undo_t *c)
         c->fm6_slot = sl;
     }
     c->keep = 0;                                  /* the next load copies the track as it is now */
+    motion_rebase(t);                             /* ((Coracle 1.3.2) the values automation puts back at the loop's
+                                                   * start: these, not the ones from before the undo (another sound's
+                                                   * RATIO 90 back into FM6's -16..16) */
     if (t == TSEL)
         sync_reload = 1;
     ui.force = 1;

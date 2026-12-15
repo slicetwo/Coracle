@@ -145,7 +145,7 @@ def main():
 
             page, errors = page_for("FM-1_700")
             page.click("#connect")
-            page.wait_for_function("document.getElementById('device').textContent.includes('other firmware')",
+            page.wait_for_function("document.getElementById('device').textContent.includes('not running Coracle')",
                                    timeout=5000)
             check("an FM-1 on other firmware (Skiff's FM-1_700): Install only, no Back up or Restore",
                   page.is_enabled("#install") and page.is_disabled("#backup") and not errors)

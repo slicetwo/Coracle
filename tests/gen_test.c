@@ -689,7 +689,7 @@ static int marbles3(void)
             h[step_ratchet(l)]++;
             glo = gen_rt[0].goff < glo ? gen_rt[0].goff : glo;
             ghi = gen_rt[0].goff > ghi ? gen_rt[0].goff : ghi;
-            gseen |= 1u << (gen_rt[0].goff + 20);
+            gseen |= gen_rt[0].goff + 20 < 32 ? 1u << (gen_rt[0].goff + 20) : 0u;   /* ((Coracle 1.3.2) no shift past 31 */
         }
     }
     seq_stop();

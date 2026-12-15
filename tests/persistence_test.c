@@ -1030,7 +1030,7 @@ int main(void)
         memset(&v5, 0, sizeof v5);
         v5.magic = PROJ_MAGIC_V5;
         v5.size = sizeof v5;
-        for (i = 0; i < G_COUNT; i++)
+        for (i = 0; i < G_COUNT && i < sizeof v5.g / sizeof v5.g[0]; i++)
             v5.g[i] = GP[i].def;
         for (i = 0; i < PROJ_NT; i++) {
             v5.t[i].engine = trk[i].engine;

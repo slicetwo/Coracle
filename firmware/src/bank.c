@@ -802,7 +802,7 @@ static uint32_t ms_put(motion_store_t *ms, const track_t *t, uint32_t step, uint
     const param_desc_t *d;
     if (step >= NSTEP || !motion_param(id))
         return 0;
-    d = param_desc_of(eng_idx(t->eng_req), id);
+    d = trk_desc_fit(t, id);
     if (v < d->min || v > d->max || v < -64 || v > 127)
         return 0;
     for (i = 0; i < ms->count && !(ms->event[i].place == place && MOTION_ID(&ms->event[i]) == id); i++)

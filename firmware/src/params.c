@@ -417,6 +417,7 @@ static const param_desc_t *gen_desc_m(int32_t m, uint32_t k)
         return &MB_DESC[k];
     return &TP[P_G0 + k % 24u];
 }
+static void motion_gen_own(track_t *t);   /* (motion.c) */
 /* the block to the defaults of GENERATE's generator, when it held another's (or none): its values are its own */
 static void gen_adopt(track_t *t)
 {
@@ -427,6 +428,7 @@ static void gen_adopt(track_t *t)
     for (k = 0; k < 24u; k++)
         t->p[P_G0 + k] = gen_desc_m(m, k)->def;
     t->p[P_GOWN] = (int16_t)m;
+    motion_gen_own(t);                                /* ((Coracle 1.3.2) no lock of the generator before put back */
 }
 
 static const param_desc_t *track_desc(const track_t *t, uint32_t id)
@@ -447,6 +449,17 @@ static const param_desc_t *track_desc(const track_t *t, uint32_t id)
         return e->edit2[id - P_X0].label ? &e->edit2[id - P_X0] : &TP[id];
     }
     return &TP[id];
+}
+
+/* ((Coracle 1.3.2) the descriptor a value of track t is fitted to when it comes from outside a page (automation, a
+ * lock, a MIDI CC): param_desc_of's, but the generator block's as its generator names it (track_desc), not TP's: a
+ * Grids MAP X of 64 is no EUCLID HITS of 64 (0..32) */
+static const param_desc_t *param_desc_of(uint32_t e, uint32_t id);
+static const param_desc_t *trk_desc_fit(const track_t *t, uint32_t id)
+{
+    if (id >= P_G0 && id <= P_G23)
+        return track_desc(t, id);
+    return param_desc_of(eng_idx(t->eng_req), id);
 }
 
 /* the descriptor of parameter id for engine e without the engine's desc hook (the device display

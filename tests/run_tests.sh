@@ -342,6 +342,11 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "settings, the converter's build (FELUCCA_LEGACY): PER1..PER3 migration" "$OUT/settings_test_legacy"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test" tests/ui_test.c -lm
     run "UI: sounds keep steps, undo, recording, MIDI overflow, pending saves, panel recovery, drum grid, song chain, GREY gray, MONO neutral" "$OUT/ui_test"
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/fuzz_test" tests/fuzz_test.c -lm
+    for seed in 1 2 3; do                       # ((Coracle 1.3.2) a random hand on the panel: the data stays valid
+        run "fuzz: a random hand, seed $seed (8000 frames): steps, ties and every value in range" "$OUT/fuzz_test" $seed 8000
+        run "fuzz: the SEQ layer, seed $seed (8000 frames)" env FZ_SEQ=1 "$OUT/fuzz_test" $seed 8000
+    done
     $CC -w $LEGACY -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test_legacy" tests/ui_test.c -lm
     run "UI, the converter's build (FELUCCA_LEGACY): DIGITAL sounds, SAMPLE PERC and old GM projects converted as 1.x did" "$OUT/ui_test_legacy"
     $CC -w -DFELUCCA_CDC=0 -Ibuild/gen -Ifirmware/src -o "$OUT/ui_test_rel" tests/ui_test.c -lm
