@@ -735,47 +735,37 @@ static void graph_roll(const track_t *t, uint16_t c)
             cv_rect(x + 3, ybot + 3, 7, 2, T_ACCENT);
     }
     for (i = 0; i < ncol; i++) {                      /* the notes */
-        uint32_t si = base + i, s = pr_src(t, si, len), nx = (si + 1u) % len;
+        uint32_t si = base + i, s = pr_src(t, si, len), nx = (si + 1u) % len, v;
         const step_t *st, *ns = &t->step[nx];
-        int32_t x = PR_X0 + (int32_t)i * PR_CW, y = -10000;
-        uint16_t col;
+        int32_t x = PR_X0 + (int32_t)i * PR_CW, y = -10000, nxp;
         if (s == NSTEP)
             continue;                                 /* a REST, empty, or a TIE after one */
         st = &t->step[s];
-        r = sel_step(t, s);                           /* ((2.0) selected: lit; picked notes: only those, over it) */
-        col = (r && !nsel.picked) || (!nsel.a1 && si == ui.cursor) ? T_ACCENT : c;
-        for (k = 0; k < 1u + (uint32_t)(r && nsel.picked); k++) {
-            step_t pk = *st;
-            uint32_t v;
-            if (k) {                                  /* (the picked ones) */
-                for (pk.n = 0, v = 0; v < st->n; v++)
-                    if (sel_voice(s, v) && !step_tied(st, v))
-                        pk.note[pk.n++] = st->note[v];
-                pk.hit = 0;
-                col = T_ACCENT;
-            } else if (s == si && step_ties(st)) {    /* ((2.0, #25) the notes going on: on through the gap before, lit
-                                                       * as their start is; the ones starting here as below) */
-                for (pk.n = 0, v = 0; v < st->n; v++) {
-                    uint32_t b = pr_start(t, si, st->note[v]), lit;
-                    step_t one = *st;
-                    if (!step_tied(st, v)) {
-                        pk.note[pk.n++] = st->note[v];
-                        continue;
-                    }
-                    lit = b < NSTEP && sel_step(t, b) &&
-                          (!nsel.picked || ((nsel.vp[b] >> (uint32_t)note_at(&t->step[b], st->note[v])) & 1u));
-                    one.note[0] = st->note[v];
-                    one.n = 1;
-                    one.hit = 0;
-                    pr_bars(&one, x - 1, 12, lit || (!nsel.a1 && si == ui.cursor) ? T_ACCENT : c,
-                            b < NSTEP && (t->step[b].flags & SF_ACCENT), &y, 1u);
-                }
-            }
-            if (s == si)                              /* ((Skiff) where it plays: its NUDGE, inside the grid) */
-                pr_bars(&pk, clamp(x + 2 + st->nudge * PR_CW / 64, PR_X0 + 1, PR_X0 + gw - 10), 9, col,
-                        (st->flags & SF_ACCENT) != 0u, &y, step_ratchet(st));
-            else                                      /* a TIE: the bars on through the gap before */
-                pr_bars(&pk, x - 1, 12, col, (st->flags & SF_ACCENT) != 0u, &y, 1u);
+        nxp = clamp(x + 2 + st->nudge * PR_CW / 64, PR_X0 + 1, PR_X0 + gw - 10);   /* ((Skiff) where it plays: its
+                                                       * NUDGE, inside the grid) */
+        for (v = 0; v < st->n && !st->hit; v++) {     /* ((Coracle 1.3.2) a note at a time, lit as its own start is
+                                                       * (selected, the cursor's, picked): not as the step it goes
+                                                       * on through, so a note starting inside a long one is lit
+                                                       * from its own start, and the long one not with it */
+            uint32_t p = st->note[v], here = s == si && !step_tied(st, v), lit;
+            uint32_t b = !step_tied(st, v) ? s : pr_start(t, s, p);
+            step_t one = *st;
+            lit = b < NSTEP && sel_step(t, b) &&
+                  (!nsel.picked || ((nsel.vp[b] >> (uint32_t)note_at(&t->step[b], p)) & 1u));
+            one.note[0] = (uint8_t)p;
+            one.n = 1;
+            one.acc = 0;
+            if (here)
+                pr_bars(&one, nxp, 9, lit ? T_ACCENT : c, (st->flags & SF_ACCENT) != 0u, &y, step_ratchet(st));
+            else                                      /* (going on: through the gap before) */
+                pr_bars(&one, x - 1, 12, lit ? T_ACCENT : c, b < NSTEP && (t->step[b].flags & SF_ACCENT), &y, 1u);
+        }
+        if (st->hit) {                                /* (lane hits on a melodic step: the step's) */
+            uint16_t col = sel_step(t, s) && !nsel.picked ? T_ACCENT : c;
+            if (s == si)
+                pr_bars(st, nxp, 9, col, (st->flags & SF_ACCENT) != 0u, &y, step_ratchet(st));
+            else
+                pr_bars(st, x - 1, 12, col, (st->flags & SF_ACCENT) != 0u, &y, 1u);
         }
         if ((st->flags & SF_SLIDE) && step_ratchet(st) == 1u &&   /* (a ratcheted step never slides out) */
             ns->time == ST_NOTE && ns->n && y >= PR_Y0 && y < ybot) {
