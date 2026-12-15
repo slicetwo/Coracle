@@ -718,7 +718,8 @@ static void ed_close(track_t *t, step_t *w, uint32_t len, uint64_t keep)
                                                          * it) out, and what it went on into: a tie never starts a note
                                                          * (seq.c), so it sounded nothing, but it took a place and the
                                                          * roll drew it */
-        for (k = w[i].hit ? 0u : w[i].n; k-- > 0u;)
+        for (k = w[i].hit || w[i - 1u].time == ST_TIE ? 0u : w[i].n; k-- > 0u;)   /* (step 1's TIE, the loop's end's:
+                                                         * what it holds isn't known here, left as it is) */
             if (step_tied(&w[i], k) && note_at(&w[i - 1u], w[i].note[k]) < 0)
                 ed_del(&w[i], k);
     for (i = 0; i < len; i++) {
@@ -742,6 +743,16 @@ static void ed_close(track_t *t, step_t *w, uint32_t len, uint64_t keep)
     }
     fm1_irq_off();                                      /* the audio ISR must not see half a pattern */
     memcpy(t->step, w, len * sizeof *w);
+    for (i = len ? len : 1u; i < NSTEP; i++) {          /* ((Coracle 1.3.2) past LEN too (kept for a longer LEN): a */
+        step_t *s = &t->step[i];                        /* note going on there from one this edit moved or took away */
+        const step_t *b = &t->step[i - 1u];             /* goes too, or LEN made longer shows it, going on from nothing */
+        uint32_t q = i - 1u;
+        while (q && t->step[q].time == ST_TIE)
+            b = &t->step[--q];
+        for (k = s->time == ST_NOTE && !s->hit && b->time != ST_TIE ? s->n : 0u; k-- > 0u;)
+            if (step_tied(s, k) && (b->hit || note_at(b, s->note[k]) < 0))
+                ed_del(s, k);
+    }
     fm1_irq_on();
     if (len)                                            /* ((2.0, #44) a note no longer at the part's end: its tail */
         (void)chain_tails(trk_index(t), &last, 0, 0, 0, 0);   /* in a chain's next part goes) */
@@ -1672,6 +1683,10 @@ static void edit_param(uint32_t slot, int32_t steps)
         v = param_turn(d, *vp, accel(EN_K1 + slot, steps, d->fmt == F_ENUM ? 0 : d->max - d->min));
     if ((vp == &TSEL->p[P_DKSRC] || vp == &TSEL->p[P_FOLLOW]) && v == (int32_t)(song.sel % NTRK) + 1)
         v = v == d->max ? *vp : v + (steps > 0 ? 1 : -1);   /* (Skiff) DUCK BY, (2.1) FOLLOW: never the track itself */
+    if (vp == &TSEL->p[P_SLEN] && v > *vp) {         /* ((Coracle 1.3.2) LEN longer: the steps it shows again checked */
+        *vp = (int16_t)v;                               /* (a note there going on from one an edit since took away) */
+        steps_heal(TSEL);
+    }
     *vp = (int16_t)v;
     if (vp >= TSEL->p && vp < TSEL->p + P_COUNT) {     /* ((2.5) a track's own: FX > DELAY's SEND, not its TIME) */
         motion_capture(TSEL, (uint32_t)(vp - TSEL->p), *vp);

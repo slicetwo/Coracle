@@ -380,7 +380,10 @@ static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int g
         voice_t *v = &t->v[i];
         int32_t k = 2 * (int32_t)i - (int32_t)(nv - 1u);   /* -7 .. 7 */
         if (nv > 1u && nv < UNI_NV)
-            k = k * (UNI_NV - 1) / (int32_t)(nv - 1u);      /* fewer voices: the outer ones as wide */
+            k = k * (int32_t)(UNI_NV - 1u) / (int32_t)(nv - 1u);   /* fewer voices: the outer ones as wide ((Coracle
+                                                         * 1.3.2) signed: UNI_NV is unsigned, so k (negative on the
+                                                         * left half) went unsigned, 1431655758 for -3 of 4: those
+                                                         * voices' detune far off) */
         v->fine = nv > 1u ? k * t->p[P_DETUNE] * 56 / 889 : 0;   /* up to ~±40 cents */
         if (retrig || !v->active || !v->gate) {
             if ((!v->active || v->stage == 4u) && !voice_room(t, i > 0))

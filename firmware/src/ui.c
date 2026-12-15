@@ -993,7 +993,7 @@ static void steps_heal(track_t *t);   /* (ui_input.c) */
 static void grid_hit(track_t *t, uint32_t i, uint32_t l, uint32_t on)
 {
     step_t *s = &t->step[i % NSTEP];
-    uint32_t b = 1u << (l % NLANE), had = (s->time == ST_NOTE && !s->hit ? s->n : 0u) | (s->time == ST_TIE);
+    uint32_t b = 1u << (l % NLANE), had = (s->time == ST_NOTE ? s->n : 0u) | (s->time == ST_TIE);
     if (on == 2u)
         on = !(step_lanes(s) & b);
     if (s->time != ST_NOTE) {                    /* a REST or a TIE: an empty step (nothing to turn off) */

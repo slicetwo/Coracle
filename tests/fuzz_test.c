@@ -125,6 +125,8 @@ int main(int argc, char **argv)
             uint32_t b = FZ_BTN[fz(sizeof FZ_BTN)];
             if (b == B_SAVE && fz(3))                   /* (SAVE's dialogs: now and then) */
                 b = B_SEQ;
+            if (ui.menu && ui.menu_sel == MI_PANEL && (b == B_OCTUP || b == B_OCTDN))
+                b = B_SEQ;                              /* (PANEL SETUP waits on the hardware's own clock: not here) */
             snprintf(fz_last, sizeof fz_last, "%s on %s", B_NAME[b], ui_title_now());
             if (!fz(6))
                 hold(b);
