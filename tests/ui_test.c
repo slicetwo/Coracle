@@ -1413,6 +1413,24 @@ static int test_favorites(void)
     int bad = 0;
     uint32_t total, pos;
     track_t before;
+    {   /* ((Coracle 1.4) a TABLE, WEST or DRUM-X sound's mark kept off Skiff's settings (rows 14, 15: CPU 2 CORES ..) */
+        uint8_t r14[32], r15[32], r1[32];
+        uint32_t k, ok = 1;
+        memcpy(r14, favorites.factory[14], 32); memcpy(r15, favorites.factory[15], 32); memcpy(r1, favorites.factory[1], 32);
+        for (k = 0; k < 256u; k++) {
+            favorite_set(ENGI_TABLE, k, 1); favorite_set(ENGI_WEST, k, 1); favorite_set(ENGI_DRUMX, k, 1);
+            favorite_set(ENGI_DIGITAL, k, 1);
+        }
+        ok = !memcmp(r15, favorites.factory[15], 32) && !memcmp(r14 + 8, favorites.factory[14] + 8, 24) &&
+             !memcmp(r1 + 2, favorites.factory[1] + 2, 30) && favorite_has(ENGI_TABLE, 11) && favorite_has(ENGI_WEST, 10) &&
+             !favorite_has(ENGI_TABLE, 40);
+        for (k = 0; k < 256u; k++) {
+            favorite_set(ENGI_TABLE, k, 0); favorite_set(ENGI_WEST, k, 0); favorite_set(ENGI_DRUMX, k, 0);
+            favorite_set(ENGI_DIGITAL, k, 0);
+        }
+        bad += check("(1.4) TABLE, WEST, DRUM-X, DIGITAL marks: none in the settings' bytes (CPU 2 CORES), TABLE's and "
+                     "WEST's kept", ok && !favorite_has(ENGI_TABLE, 11));
+    }
     ui_power_on();
     my_steps(TSEL);
     TSEL->p[P_AMODE] = 2;

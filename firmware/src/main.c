@@ -142,6 +142,30 @@ static void felucca_init(void)
 static uint32_t crash_seen __attribute__((section(".noinit")));   /* fm1_crash.count at the last boot */
 static uint8_t boot_clean;                    /* no crash, hang (WDT) or failed boot before this one (boot_leds):
                                                * the sweep runs and the autosave is restored (project.c autosave_boot) */
+#if FELUCCA_CPU2
+/* ((Coracle 1.4) the second core's notice kept: a header word for 1.5 s was easily missed while playing. Said again
+ * (its two lines in turn) for at least 10 s and then until the panel is touched */
+static struct { char t[24], w[24]; uint32_t at, idle; uint8_t on; } c1_say;
+static void c1_say_keep(const char *w)
+{
+    str_cpy(c1_say.t, ui.msg, sizeof c1_say.t);
+    str_cpy(c1_say.w, w, sizeof c1_say.w);
+    c1_say.at = fm1_ms;
+    c1_say.idle = scrn.idle;
+    c1_say.on = 1;
+}
+static void c1_say_poll(void)
+{
+    if (!c1_say.on)
+        return;
+    if (fm1_ms - c1_say.at > 10000u && scrn.idle != c1_say.idle) {
+        c1_say.on = 0;
+        return;
+    }
+    if (ui.msg_t <= 1u && !ui.msg2[0])             /* (its way out shown, or another word over: again) */
+        ui_way(c1_say.t, c1_say.w);
+}
+#endif
 static uint32_t boot_crashed(void)            /* the last boot ended in a crash or a hang (WDT); ((2.7, #126)
                                                * fm1_main: 2 CORES then falls back to 1) */
 {
@@ -223,7 +247,7 @@ static void fm1_main(void)
     uint8_t c1_told = 0;
     uint32_t c1_crash0 = fm1_crash.magic == FM1_CRASH_MAGIC ? fm1_crash.count : 0u;   /* ((Coracle 1.3.3) core 2's
                                                          * faults before this boot: not this one's */                                /* (Skiff 1.3) CORE 2 FAILED said (and the setting cleared) */
-    uint8_t c1_fell = 0;                                /* ((2.7, #126) 2 CORES and the last boot crashed or hung) */
+    uint8_t c1_fell = 0, c1_nostart = 0;          /* ((Coracle 1.4) c1_nostart 1: it never answered, 2: a failed boot */                                /* ((2.7, #126) 2 CORES and the last boot crashed or hung) */
 #endif
     persist_boot();
     bank_boot();                                        /* (Skiff) the pattern bank (bank.c) */
@@ -292,9 +316,10 @@ static void fm1_main(void)
          * the loop as a core that stopped answering is; MENU > SYSTEM > CPU 2 CORES turns it on again. Before, a crash
          * after the first 30 s restarted on 2 CORES: a unit that crashes on 2 CORES did so again and again) */
         fm1_guard_pc_open();
-        fm1_cpu1_start();
+        c1_nostart = fm1_cpu1_start() != 0;      /* ((Coracle 1.4) said in the loop, as the others) */
         fm1_guard_enable(FM1_GUARD_PC);
-    }
+    } else if (CPU2_SET && bootguard.failed && c1_fell != 1u)
+        c1_nostart = 2;                         /* ((Coracle 1.4) left off after a failed boot: said, not silent */
 #endif
     audio_init();
     usb_start();
@@ -392,7 +417,15 @@ static void fm1_main(void)
                 str_cpy(w, c1_fell == 1u ? "LAST BOOT CRASHED" : fm1_c1_gave_up == 2u ? "NO ANSWER" : "MISREAD",
                         sizeof w);
             ui_way("CORE 2 FAILED: 1 CORE", w);
+            c1_say_keep(w);
         }
+        if (c1_nostart && !c1_told && fm1_ms > 1500u) {   /* ((Coracle 1.4) not started this boot: said (the setting
+                                                         * kept: the next power-on tries again) */
+            c1_told = 1;
+            ui_way("CORE 2 OFF THIS BOOT", c1_nostart == 1u ? "IT DID NOT START" : "LAST BOOT FAILED");
+            c1_say_keep(ui.msg2);
+        }
+        c1_say_poll();
 #endif
         {
             int32_t b = fm1_adc_read(FM1_ADC_BATT);     /* battery: slow IIR */
@@ -511,7 +544,10 @@ void fm1_cstart(void)
     src = fm1_boot.rst_src;
     wdt = fm1_boot.wdt_con;
     fm1_wdt_arm(0x0D);
-    if (bootguard.magic != BOOTGUARD_MAGIC) {
+    if (bootguard.magic != BOOTGUARD_MAGIC || ((p3 & 1u) && !(p3 & 0x44u))) {
+        /* ((Coracle 1.4) a power-on too: switched off and on again inside the first 30 s, the RAM kept, it counted as a
+         * failed boot: no second core and no 320 MHz the next time, unsaid (twice: UPDATE MODE). A crash or a hang
+         * resets without a power-on (the watchdog, a fault: fm1_crash), and still counts */
         bootguard.magic = BOOTGUARD_MAGIC;
         bootguard.failed = 0;
         bootguard.pending = 0;
