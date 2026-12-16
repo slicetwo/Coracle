@@ -214,7 +214,8 @@ static void lofi_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
             held = s;
         }
         ph0 += inc;
-        lp += mulq15(held - lp, lpk);
+        lp += (int32_t)(((int64_t)(held - lp) * lpk) >> 15);   /* ((Coracle 1.4) 64-bit: a narrow pulse less its mean
+                                                    * reaches 65535, past what a 32-bit product holds: it wrapped) */
         out[i] += voice_amp(lp, m, i);
     }
     v->ph[0] = ph0;

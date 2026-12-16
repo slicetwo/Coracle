@@ -1,9 +1,9 @@
 # Skiff UI golden (tests/ui_render.c): FNV-1a 64 of every picture ui_render writes, then its name.
 # Rewritten by UI_GOLDEN_UPDATE=1 tests/run_tests.sh -- only for an intended change of the look.
-9c29040cbb0b96a2 CRYPT_about
+2ba9afc6e026059d CRYPT_about
 7234ca8f3dd258b5 CRYPT_about_credits
 2b64e45f6443c3cb CRYPT_about_end
-f115a424d8553f45 CRYPT_about_rec
+e3e96c16a51f68f6 CRYPT_about_rec
 730911e67493929f CRYPT_arp
 ef9b954044efae9f CRYPT_arp_2
 79f2eccbe6fd82e4 CRYPT_arp_3
@@ -233,7 +233,7 @@ df5ab3b34ea6f104 CRYPT_perform_harm
 344df73119f5fc74 CRYPT_perform_held
 83a1cd5e3ed44ce3 CRYPT_perform_peek
 b328082b3cbb1a50 CRYPT_perform_wait
-fe1223d495a5eeef CRYPT_plate
+082fa2a525e60aa7 CRYPT_plate
 cf499750b2006257 CRYPT_play_dir
 695dc19e038ba953 CRYPT_play_gate
 9472e9a2d54112a1 CRYPT_pool
@@ -298,7 +298,7 @@ a55fe9ec99e2d2c1 CRYPT_song_playing
 9578fb4415cfc2ad CRYPT_song_sound
 dd5a885bfca9eb69 CRYPT_song_sounds
 483cb49dc3f3de98 CRYPT_song_strip
-bafeb181b76b3eec CRYPT_splash
+d06f1d6f33286f14 CRYPT_splash
 77ce6c8fd2ffdde5 CRYPT_step
 3a5c0ed1cd98941c CRYPT_step_mark
 6a951c0b64c9bc3e CRYPT_step_tiles
@@ -315,10 +315,10 @@ c7efe0f4f1e6984a CRYPT_take_box
 5f4037deffa641c8 CRYPT_voice_2_uni
 d0a75236e10aec6f CRYPT_voice_cap
 f7ea088bad657ffe CRYPT_voice_glide
-828a6a29daecbe12 CUSTOM_CRYPT_about
+af7d949d0295212e CUSTOM_CRYPT_about
 a7f0002022887d14 CUSTOM_CRYPT_about_credits
 6ce951efc91115d3 CUSTOM_CRYPT_about_end
-f05a1760901388d9 CUSTOM_CRYPT_about_rec
+e0ac203a9dde275d CUSTOM_CRYPT_about_rec
 dcd45277c15630cb CUSTOM_CRYPT_arp
 72ea7ba5e9fc941a CUSTOM_CRYPT_arp_2
 b50c3629d53acb15 CUSTOM_CRYPT_arp_3
@@ -546,7 +546,7 @@ d6357b616a4b8ad9 CUSTOM_CRYPT_pattern
 2a5370f5ba16d69d CUSTOM_CRYPT_perform_held
 efc69718425b1af0 CUSTOM_CRYPT_perform_peek
 729d5e15ec0e9664 CUSTOM_CRYPT_perform_wait
-5f73075d518ab4a9 CUSTOM_CRYPT_plate
+2923959041335486 CUSTOM_CRYPT_plate
 9f2e44218cca8249 CUSTOM_CRYPT_play_dir
 f9787b49c09fe5d1 CUSTOM_CRYPT_play_gate
 f5d8942fccd14b2d CUSTOM_CRYPT_pool
@@ -611,7 +611,7 @@ b36b47283c91cfc1 CUSTOM_CRYPT_song_copy
 26461f97032867f8 CUSTOM_CRYPT_song_sound
 885c62e5f2663999 CUSTOM_CRYPT_song_sounds
 581136f721a7beed CUSTOM_CRYPT_song_strip
-215b712e2c1b64a4 CUSTOM_CRYPT_splash
+c5718a2e5158a0b2 CUSTOM_CRYPT_splash
 3ef3db30636dda33 CUSTOM_CRYPT_step
 6cb9e8def4de6090 CUSTOM_CRYPT_step_mark
 a4c79348f349ab72 CUSTOM_CRYPT_step_tiles
@@ -628,10 +628,10 @@ eb4e366a58f2805d CUSTOM_CRYPT_voice_2
 b2f9dca7838c911c CUSTOM_CRYPT_voice_2_uni
 94a3862de8123f77 CUSTOM_CRYPT_voice_cap
 d3f995bcf948525b CUSTOM_CRYPT_voice_glide
-828a6a29daecbe12 CUSTOM_NEON_about
+af7d949d0295212e CUSTOM_NEON_about
 a7f0002022887d14 CUSTOM_NEON_about_credits
 6ce951efc91115d3 CUSTOM_NEON_about_end
-f05a1760901388d9 CUSTOM_NEON_about_rec
+e0ac203a9dde275d CUSTOM_NEON_about_rec
 dcd45277c15630cb CUSTOM_NEON_arp
 72ea7ba5e9fc941a CUSTOM_NEON_arp_2
 b50c3629d53acb15 CUSTOM_NEON_arp_3
@@ -859,7 +859,7 @@ d6357b616a4b8ad9 CUSTOM_NEON_pattern
 2a5370f5ba16d69d CUSTOM_NEON_perform_held
 efc69718425b1af0 CUSTOM_NEON_perform_peek
 729d5e15ec0e9664 CUSTOM_NEON_perform_wait
-5f73075d518ab4a9 CUSTOM_NEON_plate
+2923959041335486 CUSTOM_NEON_plate
 9f2e44218cca8249 CUSTOM_NEON_play_dir
 f9787b49c09fe5d1 CUSTOM_NEON_play_gate
 f5d8942fccd14b2d CUSTOM_NEON_pool
@@ -924,7 +924,7 @@ b36b47283c91cfc1 CUSTOM_NEON_song_copy
 26461f97032867f8 CUSTOM_NEON_song_sound
 885c62e5f2663999 CUSTOM_NEON_song_sounds
 581136f721a7beed CUSTOM_NEON_song_strip
-215b712e2c1b64a4 CUSTOM_NEON_splash
+c5718a2e5158a0b2 CUSTOM_NEON_splash
 3ef3db30636dda33 CUSTOM_NEON_step
 6cb9e8def4de6090 CUSTOM_NEON_step_mark
 a4c79348f349ab72 CUSTOM_NEON_step_tiles
@@ -941,10 +941,10 @@ eb4e366a58f2805d CUSTOM_NEON_voice_2
 b2f9dca7838c911c CUSTOM_NEON_voice_2_uni
 94a3862de8123f77 CUSTOM_NEON_voice_cap
 d3f995bcf948525b CUSTOM_NEON_voice_glide
-828a6a29daecbe12 CUSTOM_QUARK_about
+af7d949d0295212e CUSTOM_QUARK_about
 a7f0002022887d14 CUSTOM_QUARK_about_credits
 6ce951efc91115d3 CUSTOM_QUARK_about_end
-f05a1760901388d9 CUSTOM_QUARK_about_rec
+e0ac203a9dde275d CUSTOM_QUARK_about_rec
 dcd45277c15630cb CUSTOM_QUARK_arp
 72ea7ba5e9fc941a CUSTOM_QUARK_arp_2
 b50c3629d53acb15 CUSTOM_QUARK_arp_3
@@ -1172,7 +1172,7 @@ d6357b616a4b8ad9 CUSTOM_QUARK_pattern
 2a5370f5ba16d69d CUSTOM_QUARK_perform_held
 efc69718425b1af0 CUSTOM_QUARK_perform_peek
 729d5e15ec0e9664 CUSTOM_QUARK_perform_wait
-5f73075d518ab4a9 CUSTOM_QUARK_plate
+2923959041335486 CUSTOM_QUARK_plate
 9f2e44218cca8249 CUSTOM_QUARK_play_dir
 f9787b49c09fe5d1 CUSTOM_QUARK_play_gate
 f5d8942fccd14b2d CUSTOM_QUARK_pool
@@ -1237,7 +1237,7 @@ b36b47283c91cfc1 CUSTOM_QUARK_song_copy
 26461f97032867f8 CUSTOM_QUARK_song_sound
 885c62e5f2663999 CUSTOM_QUARK_song_sounds
 581136f721a7beed CUSTOM_QUARK_song_strip
-215b712e2c1b64a4 CUSTOM_QUARK_splash
+c5718a2e5158a0b2 CUSTOM_QUARK_splash
 3ef3db30636dda33 CUSTOM_QUARK_step
 6cb9e8def4de6090 CUSTOM_QUARK_step_mark
 a4c79348f349ab72 CUSTOM_QUARK_step_tiles
@@ -1254,10 +1254,10 @@ eb4e366a58f2805d CUSTOM_QUARK_voice_2
 b2f9dca7838c911c CUSTOM_QUARK_voice_2_uni
 94a3862de8123f77 CUSTOM_QUARK_voice_cap
 d3f995bcf948525b CUSTOM_QUARK_voice_glide
-828a6a29daecbe12 CUSTOM_SKIFF_about
+af7d949d0295212e CUSTOM_SKIFF_about
 a7f0002022887d14 CUSTOM_SKIFF_about_credits
 6ce951efc91115d3 CUSTOM_SKIFF_about_end
-f05a1760901388d9 CUSTOM_SKIFF_about_rec
+e0ac203a9dde275d CUSTOM_SKIFF_about_rec
 dcd45277c15630cb CUSTOM_SKIFF_arp
 72ea7ba5e9fc941a CUSTOM_SKIFF_arp_2
 b50c3629d53acb15 CUSTOM_SKIFF_arp_3
@@ -1485,7 +1485,7 @@ d6357b616a4b8ad9 CUSTOM_SKIFF_pattern
 2a5370f5ba16d69d CUSTOM_SKIFF_perform_held
 efc69718425b1af0 CUSTOM_SKIFF_perform_peek
 729d5e15ec0e9664 CUSTOM_SKIFF_perform_wait
-5f73075d518ab4a9 CUSTOM_SKIFF_plate
+2923959041335486 CUSTOM_SKIFF_plate
 9f2e44218cca8249 CUSTOM_SKIFF_play_dir
 f9787b49c09fe5d1 CUSTOM_SKIFF_play_gate
 f5d8942fccd14b2d CUSTOM_SKIFF_pool
@@ -1550,7 +1550,7 @@ b36b47283c91cfc1 CUSTOM_SKIFF_song_copy
 26461f97032867f8 CUSTOM_SKIFF_song_sound
 885c62e5f2663999 CUSTOM_SKIFF_song_sounds
 581136f721a7beed CUSTOM_SKIFF_song_strip
-215b712e2c1b64a4 CUSTOM_SKIFF_splash
+c5718a2e5158a0b2 CUSTOM_SKIFF_splash
 3ef3db30636dda33 CUSTOM_SKIFF_step
 6cb9e8def4de6090 CUSTOM_SKIFF_step_mark
 a4c79348f349ab72 CUSTOM_SKIFF_step_tiles
@@ -1567,10 +1567,10 @@ eb4e366a58f2805d CUSTOM_SKIFF_voice_2
 b2f9dca7838c911c CUSTOM_SKIFF_voice_2_uni
 94a3862de8123f77 CUSTOM_SKIFF_voice_cap
 d3f995bcf948525b CUSTOM_SKIFF_voice_glide
-125be2568fae5fb7 HI-CON_about
+a82395de49e1f652 HI-CON_about
 1f68e7802da6b22c HI-CON_about_credits
 1c6242db6cbcb829 HI-CON_about_end
-75874f78df9b476d HI-CON_about_rec
+27048aed047ba5d8 HI-CON_about_rec
 203ab4886e85143a HI-CON_arp
 a389f74f5232b944 HI-CON_arp_2
 517c48f46227c47e HI-CON_arp_3
@@ -1798,7 +1798,7 @@ b47ac97e1f743d5b HI-CON_perform_harm
 c7ac7f75eb23d770 HI-CON_perform_held
 d65ee93a5fcf4afd HI-CON_perform_peek
 9c4d3435443023c8 HI-CON_perform_wait
-4f69584b9192723a HI-CON_plate
+596c445c4b07f65c HI-CON_plate
 bcab17ef4d4b8d5b HI-CON_play_dir
 bc07198c6386603a HI-CON_play_gate
 aa1c03274eded87b HI-CON_pool
@@ -1863,7 +1863,7 @@ b6e5f13f1617ba9d HI-CON_song_playing
 8e8d14c56437d953 HI-CON_song_sound
 2b7bf862242e7aa8 HI-CON_song_sounds
 5491f0319ab0a1fc HI-CON_song_strip
-830b59c0bfc682a3 HI-CON_splash
+bb8a5fb1c38217d7 HI-CON_splash
 afbd268c8ed172d0 HI-CON_step
 bab628ddf95d3937 HI-CON_step_mark
 4b7b0da531d9f796 HI-CON_step_tiles
@@ -1880,10 +1880,10 @@ e8706f05775d97a3 HI-CON_voice
 7c0ba8eedc3b185e HI-CON_voice_2_uni
 70e1f4f9731174c2 HI-CON_voice_cap
 81bd36ccffd6824b HI-CON_voice_glide
-9c29040cbb0b96a2 LARGE_CRYPT_about
+2ba9afc6e026059d LARGE_CRYPT_about
 7234ca8f3dd258b5 LARGE_CRYPT_about_credits
 2b64e45f6443c3cb LARGE_CRYPT_about_end
-f115a424d8553f45 LARGE_CRYPT_about_rec
+e3e96c16a51f68f6 LARGE_CRYPT_about_rec
 2a61109ce372ccf0 LARGE_CRYPT_arp
 54ea30eb6ca778e0 LARGE_CRYPT_arp_2
 b2c8023ded27a409 LARGE_CRYPT_arp_3
@@ -2176,7 +2176,7 @@ a8cf852da6ed709a LARGE_CRYPT_song_rest
 592952247dbe8352 LARGE_CRYPT_song_sound
 f54c51ed461c15dd LARGE_CRYPT_song_sounds
 bb436beeb890261b LARGE_CRYPT_song_strip
-bafeb181b76b3eec LARGE_CRYPT_splash
+d06f1d6f33286f14 LARGE_CRYPT_splash
 df470816a28d18b3 LARGE_CRYPT_step
 34a9f1aff75f6b78 LARGE_CRYPT_step_mark
 e729a848f426372e LARGE_CRYPT_step_tiles
@@ -2193,10 +2193,10 @@ d90dca3c462bd520 LARGE_CRYPT_undo_box
 5283850c145c35c0 LARGE_CRYPT_voice_2_uni
 a2b900fda2bf2ea5 LARGE_CRYPT_voice_cap
 ac5e425b70bdc83a LARGE_CRYPT_voice_glide
-031d70331621409d LARGE_NEON_about
+424072a55b5b3c26 LARGE_NEON_about
 44b63cb640de26d8 LARGE_NEON_about_credits
 560fb60c814f2f53 LARGE_NEON_about_end
-1d9d803aaea0e1a7 LARGE_NEON_about_rec
+7fc99f8157672020 LARGE_NEON_about_rec
 a3e71ab6d54a2cb3 LARGE_NEON_arp
 92d7b6bfc9eff1bc LARGE_NEON_arp_2
 ec87ad417ce7f0fd LARGE_NEON_arp_3
@@ -2489,7 +2489,7 @@ a53c8027d19c022a LARGE_NEON_song_rest
 8d839df1aab59bee LARGE_NEON_song_sound
 c66804cf005e528f LARGE_NEON_song_sounds
 499061905bb6a910 LARGE_NEON_song_strip
-0730d99d3fc240a7 LARGE_NEON_splash
+169da5756b42b64a LARGE_NEON_splash
 f352270f93a185b7 LARGE_NEON_step
 dd0b60cc57dac44a LARGE_NEON_step_mark
 a3a5b5fefa110e76 LARGE_NEON_step_tiles
@@ -2506,10 +2506,10 @@ a2a7739f7b9df40b LARGE_NEON_voice
 518ddc3bdc7b783a LARGE_NEON_voice_2_uni
 c2cb39a8df77be88 LARGE_NEON_voice_cap
 fe07d85129549060 LARGE_NEON_voice_glide
-10815e882fbed33e LARGE_QUARK_about
+7f8be00be554b71c LARGE_QUARK_about
 3d747a00a12f39ae LARGE_QUARK_about_credits
 c6782b7c366d0600 LARGE_QUARK_about_end
-e1aa8181f3f0ab1a LARGE_QUARK_about_rec
+6bd46296afa95320 LARGE_QUARK_about_rec
 160f574303677a4c LARGE_QUARK_arp
 ca14e2f1f0e15224 LARGE_QUARK_arp_2
 e05750f788c19f98 LARGE_QUARK_arp_3
@@ -2802,7 +2802,7 @@ a7b6e3416e7054e1 LARGE_QUARK_song_rest_pick
 08d4548208797407 LARGE_QUARK_song_sound
 0cfc76b4e65ee40d LARGE_QUARK_song_sounds
 db6a1e5a5626f499 LARGE_QUARK_song_strip
-366dcf3df46921e5 LARGE_QUARK_splash
+a84e8cdb7588aff5 LARGE_QUARK_splash
 39b58a3d3c158f50 LARGE_QUARK_step
 274b7d7789ea992f LARGE_QUARK_step_mark
 2783e34eb78451b5 LARGE_QUARK_step_tiles
@@ -2819,10 +2819,10 @@ c60ba7f9ff584b65 LARGE_QUARK_user
 55410154cffe9694 LARGE_QUARK_voice_2_uni
 bc3ea48cc6b40b9a LARGE_QUARK_voice_cap
 1632963d2953f30f LARGE_QUARK_voice_glide
-274198e98d9c1f69 LARGE_SKIFF_about
+ca6625d757fbff7b LARGE_SKIFF_about
 6f1c0d3378bc0bcf LARGE_SKIFF_about_credits
 bb1572b46b53f1b0 LARGE_SKIFF_about_end
-6fb89b71982945f0 LARGE_SKIFF_about_rec
+11886d8ca53d0bba LARGE_SKIFF_about_rec
 e785e246d3bcb906 LARGE_SKIFF_arp
 909e5e70d474b90c LARGE_SKIFF_arp_2
 9153b3b547f8f03d LARGE_SKIFF_arp_3
@@ -3115,7 +3115,7 @@ e8038729e137c3b9 LARGE_SKIFF_song_rest
 b3158b22a8d745dc LARGE_SKIFF_song_sound
 f40f1ec112f24355 LARGE_SKIFF_song_sounds
 de9e5759a2850a71 LARGE_SKIFF_song_strip
-188d1d5ac01ff873 LARGE_SKIFF_splash
+a375ff6680cbad20 LARGE_SKIFF_splash
 35b5f35bdade787a LARGE_SKIFF_step
 f660935318fb17da LARGE_SKIFF_step_mark
 794b6c25ec865553 LARGE_SKIFF_step_tiles
@@ -3132,10 +3132,10 @@ fed8ac467c6c1e53 LARGE_SKIFF_user_foot
 25fd3f35f33e4534 LARGE_SKIFF_voice_2_uni
 547a1326930d83e8 LARGE_SKIFF_voice_cap
 b46bb9029a111509 LARGE_SKIFF_voice_glide
-031d70331621409d NEON_about
+424072a55b5b3c26 NEON_about
 44b63cb640de26d8 NEON_about_credits
 560fb60c814f2f53 NEON_about_end
-1d9d803aaea0e1a7 NEON_about_rec
+7fc99f8157672020 NEON_about_rec
 e02b1a72904a5750 NEON_arp
 3649d10c5509eda0 NEON_arp_2
 25e9111435f857ca NEON_arp_3
@@ -3365,7 +3365,7 @@ bff591c9b03b5618 NEON_perform_harm
 7b5f4b5441d3f1a1 NEON_perform_held
 2087640c80610082 NEON_perform_peek
 916c33698d901420 NEON_perform_wait
-2e3d70545b19c93d NEON_plate
+e51f026387b74fc6 NEON_plate
 c841fc6ba4fa9124 NEON_play_dir
 06914887767b6ce6 NEON_play_gate
 c43c3234d3ee0f7d NEON_pool
@@ -3430,7 +3430,7 @@ cf3428bdb2102581 NEON_song_playing
 ab8c1d55159607b8 NEON_song_sound
 08b5808186636799 NEON_song_sounds
 d1bfbd046e87fb15 NEON_song_strip
-0730d99d3fc240a7 NEON_splash
+169da5756b42b64a NEON_splash
 c5b9c31e5556abe4 NEON_step
 8c7d0400b30bee47 NEON_step_mark
 ce3a1d19bc91253f NEON_step_tiles
@@ -3447,10 +3447,10 @@ f7bf307fb0b48117 NEON_user
 76f6c07784ceef05 NEON_voice_2_uni
 9d6133311840eb05 NEON_voice_cap
 057c3c6bc25cbc46 NEON_voice_glide
-9548b1962bba2de2 PAPER_about
+daa7542550e02e06 PAPER_about
 6226375fb3fe542e PAPER_about_credits
 ab0bfbb963dc0bdc PAPER_about_end
-a782304021c54859 PAPER_about_rec
+596594f09f113495 PAPER_about_rec
 ce8d3d20f8571dc7 PAPER_arp
 f5320a656e926f95 PAPER_arp_2
 8db9ca1e8d5af233 PAPER_arp_3
@@ -3678,7 +3678,7 @@ d0a97ef3f918c7d1 PAPER_pattern_64
 3906fee9715948f8 PAPER_perform_held
 695624d31c48734d PAPER_perform_peek
 b69b569fc2eb63eb PAPER_perform_wait
-6e078f3a2edb802f PAPER_plate
+9e943ff922573578 PAPER_plate
 e5cb0fdb7ad7db0c PAPER_play_dir
 54a3133ae748ce8c PAPER_play_gate
 21b9a43462cde3c7 PAPER_pool
@@ -3743,7 +3743,7 @@ c565c88db2a3da69 PAPER_song_once
 70590a7a7f1796fc PAPER_song_sound
 e37d8755b2472a78 PAPER_song_sounds
 8f84174dfe7a3ec0 PAPER_song_strip
-496f4d48a2db90e8 PAPER_splash
+499b5ca3683b2729 PAPER_splash
 be7292d61e2c9159 PAPER_step
 1c5205d29c84e030 PAPER_step_mark
 ed2eabaaf75755a0 PAPER_step_tiles
@@ -3766,10 +3766,10 @@ d77778ba3ad93fef PHLINE_CRYPT_home
 89e548de6d468035 PHLINE_NEON_six_home
 6f0de12e8e768565 PHLINE_QUARK_home
 55c5d3fb1caee0c5 PHLINE_QUARK_six_home
-10815e882fbed33e QUARK_about
+7f8be00be554b71c QUARK_about
 3d747a00a12f39ae QUARK_about_credits
 c6782b7c366d0600 QUARK_about_end
-e1aa8181f3f0ab1a QUARK_about_rec
+6bd46296afa95320 QUARK_about_rec
 eb0f5a4cae2d8b30 QUARK_arp
 c9b2bfc63ac9cad4 QUARK_arp_2
 8cd0db249bc4acf0 QUARK_arp_3
@@ -3999,7 +3999,7 @@ f2b10182646bb977 QUARK_notes_range
 f30d27ac4476bc0c QUARK_perform_held
 a37d086451a8cf11 QUARK_perform_peek
 232a61699b286e6f QUARK_perform_wait
-9c9b83d42ad9ffa0 QUARK_plate
+2319effd39f1828c QUARK_plate
 7763ecf0945e2675 QUARK_play_dir
 5375fafc2b69dbc5 QUARK_play_gate
 5c4d3a44ea1bcdd1 QUARK_pool
@@ -4064,7 +4064,7 @@ e4cbc1d60997864d QUARK_song_rest_pick
 ca33bc4be8fff9e3 QUARK_song_sound
 52334e8453f978cd QUARK_song_sounds
 a959365b654e4ab3 QUARK_song_strip
-366dcf3df46921e5 QUARK_splash
+a84e8cdb7588aff5 QUARK_splash
 c9fa85a56fe34a5a QUARK_step
 50a3f746ca586ca9 QUARK_step_mark
 3ad2730085b4a763 QUARK_step_tiles
@@ -4081,10 +4081,10 @@ bd7b3f9538b972f9 QUARK_user_foot
 3ce3edeafcb12ea4 QUARK_voice_2_uni
 18cfb5fe79944d65 QUARK_voice_cap
 470cfca2739faa54 QUARK_voice_glide
-274198e98d9c1f69 SKIFF_about
+ca6625d757fbff7b SKIFF_about
 6f1c0d3378bc0bcf SKIFF_about_credits
 bb1572b46b53f1b0 SKIFF_about_end
-6fb89b71982945f0 SKIFF_about_rec
+11886d8ca53d0bba SKIFF_about_rec
 dabc0c9d6e5f58a0 SKIFF_arp
 8a999ba77a916e9a SKIFF_arp_2
 5e29a56d167cab10 SKIFF_arp_3
@@ -4314,7 +4314,7 @@ cbd184b584dbf627 SKIFF_pattern_64
 f85be3d7f38863a7 SKIFF_perform_held
 f4de351fbde1ba5c SKIFF_perform_peek
 f9b83db0d9e4ffd4 SKIFF_perform_wait
-a82ddf1ebe6e58f9 SKIFF_plate
+2d412c62cceab879 SKIFF_plate
 0f427be7e4c9da58 SKIFF_play_dir
 e8cc3357e8ed9b9e SKIFF_play_gate
 9b786efbb6b74a86 SKIFF_pool
@@ -4379,7 +4379,7 @@ f97c9b9c5ad4fdda SKIFF_song_once
 79b61f60897fa8bc SKIFF_song_sound
 45fd3102f8e0b83e SKIFF_song_sounds
 d2ff39cb1cc31257 SKIFF_song_strip
-188d1d5ac01ff873 SKIFF_splash
+a375ff6680cbad20 SKIFF_splash
 e74a97c55c09c892 SKIFF_step
 978cfdf83e778238 SKIFF_step_mark
 bb0fd1524f336725 SKIFF_step_tiles

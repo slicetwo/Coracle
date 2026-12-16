@@ -741,19 +741,25 @@ static void cv_squash(uint32_t h)
         GFX_HOOK_SQUASH(0);
         return;
     }
-    for (x = 0; x < cv_w; x++)
-        for (j = 0; j < h; j++) {
-            uint32_t a = j * H * 256u / h, e = (j + 1u) * H * 256u / h, r = 0, g = 0, b = 0;
-            for (k = a >> 8; k * 256u < e && k < H; k++) {
-                uint32_t lo = k * 256u > a ? k * 256u : a, hi = (k + 1u) * 256u < e ? (k + 1u) * 256u : e;
-                uint32_t w = hi - lo, c = swap16(cv_px[k * cv_w + x]);
-                r += (c >> 11) * w;
-                g += ((c >> 5) & 63u) * w;
-                b += (c & 31u) * w;
-            }
-            k = e - a;
-            cv_px[j * cv_w + x] = swap16(((r + k / 2u) / k) << 11 | ((g + k / 2u) / k) << 5 | (b + k / 2u) / k);
+    for (j = 0; j < h; j++) {                       /* (per row: its rows and weights once, summing to 256) */
+        uint32_t a = j * H * 256u / h, e = (j + 1u) * H * 256u / h, k0 = a >> 8, nk = 0, w[6], sum = 0;
+        for (k = k0; k * 256u < e && k < H && nk < 6u; k++, nk++) {   /* (138 into 45: up to 5) */
+            uint32_t lo = k * 256u > a ? k * 256u : a, hi = (k + 1u) * 256u < e ? (k + 1u) * 256u : e;
+            w[nk] = (hi - lo) * 256u / (e - a);
+            sum += w[nk];
         }
+        w[0] += 256u - sum;                         /* (rounding: the sum exact) */
+        for (x = 0; x < cv_w; x++) {
+            uint32_t r = 0, g = 0, b = 0;
+            for (i = 0; i < nk; i++) {
+                uint32_t c = swap16(cv_px[(k0 + i) * cv_w + x]);
+                r += (c >> 11) * w[i];
+                g += ((c >> 5) & 63u) * w[i];
+                b += (c & 31u) * w[i];
+            }
+            cv_px[j * cv_w + x] = swap16((uint16_t)(((r + 128u) >> 8) << 11 | ((g + 128u) >> 8) << 5 | (b + 128u) >> 8));
+        }
+    }
     cv_h = h;
     cv_cy0 = 0;
     cv_cy1 = (int16_t)h;
