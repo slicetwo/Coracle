@@ -468,6 +468,9 @@ def main():
         app = f"{stem}-{a.release}-app.bin"
         (rel / name).write_bytes(pkg)
         (rel / app).write_bytes(img)
+        code = sorted(ln for ln in syms.splitlines() if re.match(r"^[0-9a-f]{8} .* \.[a-z_0-9]*text", ln))
+        (rel / f"{stem}-{a.release}-symbols.txt").write_text("\n".join(code) + "\n")   # ((Coracle 1.3.3) a crash's
+                                    # or hang's PC -> its function: the code's symbols by address
         (rel / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(b).hexdigest()}  {n}\n"
                                                 for n, b in ((name, pkg), (app, bytes(img)))))
         for f in sorted((SRC / "LICENSES").glob("*.txt")):

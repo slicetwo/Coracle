@@ -151,6 +151,50 @@ static uint32_t boot_crashed(void)            /* the last boot ended in a crash 
 #endif
             ) || (fm1_boot.p3_rst & 4u);
 }
+/* ((Coracle 1.3.3) the dark freeze: the keys, their lights and fm1_ms all come from TIMER5's interrupt, the watchdog
+ * from this loop. With the interrupts left off (or that timer stopped) this loop runs on, feeds the watchdog, and the
+ * FM-1 sits dark until it is switched off. So: fm1_ms still after 2 s of TIMER4 (the crystal's, no interrupt needed) is
+ * a hang. Its record (fm1_crash: vec "HANG", pc the main loop's stage and page, rets ICFG, emu the audio ISR's
+ * in_audio and nesting, dbg TIMER5's count), the interrupts on again; ticking again within 100 ms: going on, and the
+ * header says so with the record's pc (MENU's last fault); else the crash screen and a restart */
+#define HANG_VEC 0x48414E47u                           /* "HANG" */
+static void hang_check(uint32_t m)
+{
+    static uint32_t last_ms, last_t4;
+    uint32_t t4 = fm1_ticks();
+    if (m != last_ms) {
+        last_ms = m;
+        last_t4 = t4;
+        return;
+    }
+    if ((uint32_t)(t4 - last_t4) < 2000u * 1000u * FM1_TICKS_PER_US)
+        return;
+    fm1_crash.count = (fm1_crash.magic == FM1_CRASH_MAGIC ? fm1_crash.count : 0u) + 1u;
+    fm1_crash.magic = FM1_CRASH_MAGIC;
+    fm1_crash.core = 0;
+    fm1_crash.vec = HANG_VEC;
+    fm1_crash.pc = (felucca_dbg.stage << 16) | (felucca_dbg.page & 0xFFFFu);
+    fm1_crash.rets = fm1_icfg();
+    fm1_crash.emu = (felucca_dbg.in_audio << 16) | (felucca_dbg.nested & 0xFFFFu);
+    fm1_crash.dbg = felucca_dbg.timer_irqs;
+    fm1_crash.uptime_ms = t4 / (1000u * FM1_TICKS_PER_US);
+    fm1_irq_enable_all();                              /* (the interrupts back on: the one thing a loop can do) */
+    last_t4 = fm1_ticks();
+    while ((uint32_t)(fm1_ticks() - last_t4) < 100u * 1000u * FM1_TICKS_PER_US && fm1_ms == m)
+        fm1_wdt_feed();
+    if (fm1_ms == m)
+        fm1_fault(&fm1_crash);                         /* (still stopped: the record on the screen, a restart) */
+    crash_seen = fm1_crash.count;                       /* (went on: no crash at the next boot) */
+    last_ms = fm1_ms;
+    last_t4 = fm1_ticks();
+    {
+        char b[16];
+        str_cpy(b, "HANG ", sizeof b);
+        hexs(b + 5, fm1_crash.pc);
+        ui_way("RECOVERED FROM", b);
+    }
+}
+
 static void boot_leds(void)
 {
     boot_clean = !boot_crashed() && !bootguard.failed;
@@ -176,7 +220,9 @@ static void fm1_main(void)
 {
     uint32_t ms;
 #if FELUCCA_CPU2
-    uint8_t c1_told = 0;                                /* (Skiff 1.3) CORE 2 FAILED said (and the setting cleared) */
+    uint8_t c1_told = 0;
+    uint32_t c1_crash0 = fm1_crash.magic == FM1_CRASH_MAGIC ? fm1_crash.count : 0u;   /* ((Coracle 1.3.3) core 2's
+                                                         * faults before this boot: not this one's */                                /* (Skiff 1.3) CORE 2 FAILED said (and the setting cleared) */
     uint8_t c1_fell = 0;                                /* ((2.7, #126) 2 CORES and the last boot crashed or hung) */
 #endif
     persist_boot();
@@ -301,6 +347,7 @@ static void fm1_main(void)
     for (;;) {
         uint32_t m = fm1_ms;
         fm1_wdt_feed();
+        hang_check(m);                                  /* ((Coracle 1.3.3) the timer stopped under the main loop */
 #if SKIFF_USB_HOST
         uh_task(fm1_ms);                                /* ((mutable-seq) before usb_retry: a host port is not retried as
                                                          * a device) */
@@ -328,12 +375,23 @@ static void fm1_main(void)
                                                          * the last boot crashed or hung on 2 CORES: above): one core
                                                          * from now on, the setting back to 1 CORE (MENU > CPU 2 CORES
                                                          * tries again at the next power-on); said once */
+            char w[16];                                 /* ((Coracle 1.3.3) why: core 2's own fault (where), no
+                                                         * answer, a misread job, or the last boot's crash */
             c1_told = 1;
             if (CPU2_SET) {
                 CPU2_BYTE &= (uint8_t)~1u;
                 settings_save();
             }
-            ui_message("CORE 2 FAILED: 1 CORE");
+            if (fm1_crash.magic == FM1_CRASH_MAGIC && fm1_crash.core == 1u && fm1_crash.count != c1_crash0) {
+                str_cpy(w, "AT ", sizeof w);
+                hexs(w + 3, fm1_crash.pc);
+            } else if (c1_fell == 1u && (fm1_boot.p3_rst & 4u)) {   /* (a watchdog reset: the main loop's stage, page) */
+                str_cpy(w, "HANG ", sizeof w);
+                hexs(w + 5, (felucca_dbg.prev_stage << 16) | (felucca_dbg.prev_page & 0xFFFFu));
+            } else
+                str_cpy(w, c1_fell == 1u ? "LAST BOOT CRASHED" : fm1_c1_gave_up == 2u ? "NO ANSWER" : "MISREAD",
+                        sizeof w);
+            ui_way("CORE 2 FAILED: 1 CORE", w);
         }
 #endif
         {
@@ -425,6 +483,7 @@ static void fm1_main(void)
         CAST(cast_rec('e', cast.px, 0u));             /* (Skiff Studio: drawn, its pixels' hash; the panel is read again) */
         felucca_dbg.stage = 9;
         while (fm1_ms - m < 15u) {                               /* ~60 UI frames/s at most */
+            hang_check(fm1_ms);                 /* ((Coracle 1.3.3) fm1_ms stopped: this wait never ends */
             ui_input();
 #if FELUCCA_OTA
 #if SKIFF_LIVE
