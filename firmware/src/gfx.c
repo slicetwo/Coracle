@@ -722,8 +722,8 @@ static int32_t text_run(int32_t x, int32_t y, const aafont_t *f, const char *s, 
 #define TQ_N 24
 static struct {
     uint8_t on, n;
-    struct { int16_t x, y; const aafont_t *f; uint16_t fg, bg; char s[30]; } e[TQ_N];
-} cv_tq __attribute__((section(".pool")));
+    struct { int16_t x, y; const aafont_t *f; uint16_t fg, bg; char s[44]; } e[TQ_N];
+} cv_tq;                                             /* (.bss: the pool keeps its 8 KiB spare, build.py) */
 static int32_t cv_text_flags(int32_t x, int32_t y, const aafont_t *f, const char *s, uint16_t fg, uint16_t bg,
                              uint32_t flags);
 /* the canvas's rows 0..cv_h-1 squashed into 0..h-1 (each row the average of the rows it covers), then the texts kept */

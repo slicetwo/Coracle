@@ -892,7 +892,7 @@ static const char *card_label(const page_t *pg, const char *l)
 {
     return pg->fam == FAM_LFO && l[0] >= '2' && l[0] <= '4' && l[1] == ' ' ? l + 2 : l;
 }
-static uint32_t stk_sig[4][4] __attribute__((section(".pool")));
+static uint32_t stk_sig[4][4];
 static void stk_cards(void)
 {
     uint32_t r, n = stk_rows(&r), h, j, k = 0, c;

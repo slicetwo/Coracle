@@ -296,7 +296,7 @@ static int kb_solo(const track_t *t, uint32_t k)
 /* ((Coracle 1.4) ARP 3's SOURCE (P_ASRC): the keys and MIDI in, as ever; the track's steps (their notes held for the
  * ARP while they sound, seq_on / seq_off: the keys play as with the ARP off); both. arp_sm: which of held[] a step's */
 enum { ASRC_KEYS, ASRC_STEPS, ASRC_BOTH };
-static uint16_t arp_sm[NTRK] __attribute__((section(".pool")));
+static uint16_t arp_sm[NTRK];
 static int arp_keys(const track_t *t) { return t->p[P_AMODE] && t->p[P_ASRC] != ASRC_STEPS; }
 static int arp_steps(const track_t *t) { return t->p[P_AMODE] && t->p[P_ASRC] != ASRC_KEYS; }
 static int arp_recs(const track_t *t);
