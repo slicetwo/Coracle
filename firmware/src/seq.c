@@ -293,6 +293,13 @@ static int kb_solo(const track_t *t, uint32_t k)
 
 /* ------------------------------------------------------------- arp --- */
 #define ARP_START 0xFFFFFFFu                    /* arp_pos: the first key just went down (arp_add) */
+/* ((Coracle 1.4) ARP 3's SOURCE (P_ASRC): the keys and MIDI in, as ever; the track's steps (their notes held for the
+ * ARP while they sound, seq_on / seq_off: the keys play as with the ARP off); both. arp_sm: which of held[] a step's */
+enum { ASRC_KEYS, ASRC_STEPS, ASRC_BOTH };
+static uint16_t arp_sm[NTRK] __attribute__((section(".pool")));
+static int arp_keys(const track_t *t) { return t->p[P_AMODE] && t->p[P_ASRC] != ASRC_STEPS; }
+static int arp_steps(const track_t *t) { return t->p[P_AMODE] && t->p[P_ASRC] != ASRC_KEYS; }
+static int arp_recs(const track_t *t);
 static void arp_add(track_t *t, uint32_t note)
 {
     uint32_t i, k = in_key - 1u;
@@ -310,6 +317,7 @@ static void arp_add(track_t *t, uint32_t note)
         hk[t->nheld] = in_key && !song.grid && kb_engine(t, k) < 0
                            ? (uint8_t)(in_key | (uint32_t)(song.octave + 3) << 5) : 0u;
         held_dt[trk_index(t)][t->nheld] = (int8_t)(hk[t->nheld] ? (int32_t)note - kb_note[k] : 0);
+        arp_sm[trk_index(t)] &= (uint16_t)~(1u << t->nheld);   /* (a key's) */
         t->held[t->nheld++] = (uint8_t)note;
     }
     if (t->nheld == 1u) {
@@ -318,28 +326,72 @@ static void arp_add(track_t *t, uint32_t note)
     }
 }
 
-static void arp_remove(track_t *t, uint32_t note)
+/* note out of held[] (steps 1: a step's, 0: a key's); 1: it was there */
+static int arp_drop(track_t *t, uint32_t note, int steps)
 {
-    uint32_t i, k = 0;
+    uint32_t i, k = 0, sm = arp_sm[trk_index(t)], m = 0, n = t->nheld;
     uint8_t *hk = held_key[trk_index(t)];
     int8_t *dt = held_dt[trk_index(t)];
+    for (i = 0; i < n; i++)
+        if (t->held[i] != note || (int)((sm >> i) & 1u) != steps) {
+            hk[k] = hk[i];
+            dt[k] = dt[i];
+            m |= ((sm >> i) & 1u) << k;
+            t->held[k++] = t->held[i];
+        }
+    t->nheld = (uint8_t)k;
+    arp_sm[trk_index(t)] = (uint16_t)m;
+    return k != n;
+}
+static void arp_remove(track_t *t, uint32_t note)
+{
     if (t->arp_phys)
         t->arp_phys--;
     if (t->p[P_AHOLD])
         return;
+    (void)arp_drop(t, note, 0);
+}
+/* ((Coracle 1.4) SOURCE STEPS, BOTH) a step's note into the ARP (not a key: no latch, no key count) */
+static void arp_step_add(track_t *t, uint32_t note)
+{
+    uint32_t i, k = trk_index(t);
     for (i = 0; i < t->nheld; i++)
-        if (t->held[i] != note) {
-            hk[k] = hk[i];
-            dt[k] = dt[i];
-            t->held[k++] = t->held[i];
+        if (t->held[i] == note) {
+            arp_sm[k] |= (uint16_t)(1u << i);       /* (a key holds it too: it stays a step's while the step sounds) */
+            return;
         }
-    t->nheld = (uint8_t)k;
+    if (t->nheld < 16u) {
+        held_key[k][t->nheld] = 0;                  /* (played as it is: the step's note) */
+        held_dt[k][t->nheld] = 0;
+        arp_sm[k] |= (uint16_t)(1u << t->nheld);
+        t->held[t->nheld++] = (uint8_t)note;
+    }
+    if (t->nheld == 1u) {
+        t->arp_pos = ARP_START;
+        t->arp_idx = 0xFFFFFFFFu;
+    }
+}
+/* the sequencer's notes on and off (seq_step, seq_release, seq_keep_only): to the voices, or with SOURCE STEPS or BOTH
+ * to the ARP. Off: one the ARP holds leaves it, else the voice ends (switched while it sounded: never stuck) */
+static void seq_on(track_t *t, uint32_t note, uint32_t vel)
+{
+    if (arp_steps(t))
+        arp_step_add(t, note);
+    else
+        trk_note_on(t, note, vel);
+}
+static void seq_off(track_t *t, uint32_t note)
+{
+    if (!arp_drop(t, note, 1))
+        trk_note_off(t, note);
 }
 
 static void rec_note(track_t *t, uint32_t note, uint32_t vel);
 static void rec_release(track_t *t, uint32_t note);
 static uint32_t step_samples(const track_t *t, uint32_t period, uint32_t idx);
 static int rec_on(const track_t *t) { return ((song.rec >> trk_index(t)) & 1u) && song.playing; }
+/* the ARP's notes recorded into the track's steps: from the keys only (a step's would play into itself) */
+static int arp_recs(const track_t *t) { return rec_on(t) && t->p[P_ASRC] == ASRC_KEYS; }
 
 /* Skiff: the play direction (P_DIR). FWD 1..LEN; REV LEN..1; PING up and down, each end once (1 2 3 4 3 2 1 2 ..);
  * RAND any step. A pass is LEN steps played in any direction (seq_cnt: TAKES' and the trig conditions' passes, a
@@ -555,7 +607,7 @@ static __attribute__((noinline)) void arp_chord(track_t *t, const uint32_t *list
             t->arp_note = (uint8_t)nt;
         else
             t->arp_ch[i - 1u] = (uint8_t)nt;
-        if (rec_on(t))
+        if (arp_recs(t))
             rec_note(t, nt, 100);
         else
             take_note(t, nt, 100);                  /* (Skiff: TAKES) */
@@ -574,9 +626,9 @@ static void arp_silence(track_t *t)              /* the sounding arp note(s) end
 static void arp_off(track_t *t)                  /* the sounding arp note(s) end (a recorded one too) */
 {
     if (t->arp_ch[0] | t->arp_ch[1] | t->arp_ch[2])
-        arp_chord_off(t, rec_on(t));
+        arp_chord_off(t, arp_recs(t));
     arp_note_off(t, t->arp_note);
-    if (rec_on(t))
+    if (arp_recs(t))
         rec_release(t, t->arp_note);
     else
         take_note(t, t->arp_note, 0);               /* (Skiff: TAKES) */
@@ -716,7 +768,7 @@ static __attribute__((noinline)) void arp_fire(track_t *t, uint32_t period)
             return;
         }
         t->arp_note = (uint8_t)list[j];
-        if (rec_on(t))
+        if (arp_recs(t))
             rec_note(t, t->arp_note, 100);           /* recording: what the arp plays */
         else
             take_note(t, t->arp_note, 100);         /* (Skiff: TAKES, the same) */
@@ -1036,7 +1088,7 @@ static void rec_release(track_t *t, uint32_t note)
 static __attribute__((noinline)) void cin_keep(track_t *t, uint32_t note, uint32_t vel)
 {
     uint32_t i = trk_index(t), k;
-    if (cin_left != 1u || cin_pos < click_beat_len() / 2u || !((song.rec >> i) & 1u) || (t->p[P_AMODE] && !in_solo))
+    if (cin_left != 1u || cin_pos < click_beat_len() / 2u || !((song.rec >> i) & 1u) || (arp_keys(t) && !in_solo))
         return;
     for (k = 0; k < cin_n[i] && cin_note[i][k] != note; k++)
         ;
@@ -1052,7 +1104,8 @@ static __attribute__((noinline)) void cin_keep(track_t *t, uint32_t note, uint32
 
 static void input_on(track_t *t, uint32_t note, uint32_t vel)
 {
-    uint32_t arp = t->p[P_AMODE] && !in_solo;      /* ((2.1, #74) a SOLO black key's: as with the ARP off) */
+    uint32_t arp = arp_keys(t) && !in_solo;        /* ((2.1, #74) a SOLO black key's: as with the ARP off; (1.4) SOURCE
+                                                     * STEPS: the keys too) */
     if (!in_solo)
         fol_key(t, note, 1);                        /* ((2.1) the chord it holds, for the tracks following it) */
     last_note = (uint8_t)note;
@@ -1084,11 +1137,11 @@ static void input_off(track_t *t, uint32_t note)
                 cin_up[i] |= (uint8_t)(1u << k);
     }
     rec_release(t, note);
-    if (!t->p[P_AMODE] || in_solo)
+    if (!arp_keys(t) || in_solo)
         take_note(t, note, 0);                      /* (Skiff: its end, for TAKES' holds) */
     if (!in_solo)                                   /* ((2.1, #74) a SOLO black key's never was the ARP's) */
         arp_remove(t, note);                        /* both: the note may have started in the */
-    if (!t->p[P_AMODE] || !kb_sol_held(t, note))    /* other mode (ARP switched while held); ((2.1, #74) */
+    if (!arp_keys(t) || !kb_sol_held(t, note))      /* other mode (ARP switched while held); ((2.1, #74) */
         trk_note_off(t, note);                      /* the ARP on: not one a SOLO black key sounds) */
 }
 
@@ -1414,7 +1467,7 @@ static void seq_release(track_t *t)
 {
     uint32_t i, k = trk_index(t);
     for (i = 0; i < t->seq_n; i++)
-        trk_note_off(t, t->seq_notes[i]);
+        seq_off(t, t->seq_notes[i]);
     t->seq_n = 0;
     t->seq_hold = 0;
     t->slide_glide = 0;                             /* live MONO / LEG keys must not glide after it */
@@ -1427,7 +1480,7 @@ static __attribute__((noinline)) void seq_keep_only(track_t *t, uint32_t keep)
     uint32_t k = trk_index(t), i, n = 0, km = 0, tm = 0;
     for (i = 0; i < t->seq_n; i++) {
         if (!((keep >> i) & 1u)) {
-            trk_note_off(t, t->seq_notes[i]);
+            seq_off(t, t->seq_notes[i]);
             continue;
         }
         km |= ((seq_k[k] >> i) & 1u) << n;
@@ -1780,14 +1833,14 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
                     }
                     t->glide_span = ((n - 1u) * period + gate) / CTL + 1u;
                 }
-                trk_note_on(t, nn[i], vv[i]);
+                seq_on(t, nn[i], vv[i]);
                 t->glide_span = 0;
             }
         for (i = 0; i < t->seq_n; i++) {            /* release what is not held over (nor plays again) */
             for (j = 0; j < m && (nn[j] != t->seq_notes[i] || ((xs >> j) & 1u)); j++)
                 ;
             if (j == m)
-                trk_note_off(t, t->seq_notes[i]);
+                seq_off(t, t->seq_notes[i]);
         }
         t->seq_n = 0;
         for (i = 0; i < m; i++)

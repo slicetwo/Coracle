@@ -171,6 +171,8 @@ enum {                          /* per-track parameters */
     P_TRRND, P_TRRNG,                          /* ((Coracle 1.3) TRNSPS: RND, the chance a step's transpose is varied,
                                                 * RANGE how far (1..7 scale steps, either way; gen.c lanes_apply): stored
                                                 * ids 234, 235 */
+    P_ASRC,                                    /* ((Coracle 1.4) ARP 3's SOURCE: what the ARP plays, the keys (and MIDI in),
+                                                * the track's steps or both (seq.c ASRC_*): stored id 244 */
     P_E0, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7,
     P_COUNT
 };
@@ -273,8 +275,8 @@ static int sound_kept(uint32_t i)
 {
     return i == P_LEVEL || i == P_PAN || i == P_MUTE || (i >= P_AMODE && i <= P_SGATE) || i == P_CHRD || i == P_VOIC ||
            i == P_DIR || (i >= P_DKSRC && i <= P_DKREL) || (i >= P_FOLLOW && i <= P_SDIR) || (i >= P_GEN && i <= P_G23) ||
-           (i >= P_LNNOTE && i <= P_TRS7) || i == P_TRRND || i == P_TRRNG;   /* ((ms17, ms18) LANES: the pattern's;
-                                                 * (Coracle 1.3) TRNSPS' RND RANGE) */
+           (i >= P_LNNOTE && i <= P_TRS7) || i == P_TRRND || i == P_TRRNG || i == P_ASRC;   /* ((ms17, ms18) LANES:
+                                                 * the pattern's; (Coracle 1.3) TRNSPS' RND RANGE; (1.4) the ARP's SOURCE) */
 }
 /* (Skiff 2.0, Tier B: design/TIER_B.md 4) stored parameter ids (SID): a parameter's number in a record, fixed for good.
  * One added later takes the next free number wherever it goes in the enum; one removed keeps its own, retired; 0..254.
@@ -309,8 +311,8 @@ enum { MBT_PATTERN, MBT_COIN, MBT_ALL, MBT_VARY };             /* MARBLES' T MOD
 #define P_MBPOLY (P_G0 + 12)                   /* ((Coracle 1.1) BOXIES 3: NOTES, 1..4 a step (gen.c mb_chord); 0, a
                                                 * block of before: 1) */
 #define SID_COUNT ((uint32_t)P_COUNT)          /* the SIDs this firmware knows: 0 .. SID_COUNT - 1 */
-_Static_assert(P_COUNT >= SID_NEW && P_COUNT <= 236u, "(mutable-seq) SID_NEW: the stored ids a record holds at least "
-               "(fewer: before LFO B..D); 236: a byte's (the editor's scope 2: ids to 255, SIDs 8 over); ((ms17) a sound's ids under 200, upreset.c UP_MAPB: LANES' "
+_Static_assert(P_COUNT >= SID_NEW && P_COUNT <= 247u, "(mutable-seq) SID_NEW: the stored ids a record holds at least "
+               "(fewer: before LFO B..D); 247: a byte's (the editor's scope 2: ids to 255, SIDs 8 over); ((ms17) a sound's ids under 200, upreset.c UP_MAPB: LANES' "
                "and after, the track's, never a sound's: upreset_test)");
 #define GSID_COUNT ((uint32_t)G_M1)              /* ((mutable-seq) the MACROs apart: project.c proj_pack4) */
 #define SID_E0 127u                            /* the engine values' first SID (P_E0 before #36): frozen */

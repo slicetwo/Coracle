@@ -34,7 +34,7 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
   8 steps with random variation (RND, RANGE).
 - **Pages as rows** (1.4): a sound's related knobs on one page, two to four rows of four, the row SELECT is on
   outlined and the others dimmed (OSC, TONE, FILTER, VOICE on every engine; LFO 1–4 each with its modes; FX with
-  DRIVE; GLO's DELAY and REVERB; GENERATE with BOXIES). See [Pages as rows](#pages-as-rows-coracle-14).
+  DRIVE; ARP 2 with SOURCE; GLO's DELAY and REVERB; GENERATE with BOXIES). See [Pages as rows](#pages-as-rows-coracle-14).
 - **Sequencer pages** (1.3): eight, some with rows SELECT steps through: NOTES, PATTERN, FEEL (CHANCE and RATCHET
   together), GENERATE (its generator's rows), LANES, TRNSPS, AUTOMATION, LISTS. See [the SEQ pages](#the-seq-pages-coracle-13).
 - **Play directions:** six more (CONV, DIVG, PEND, ODEV, WALK, SHUF); trig conditions **1ST** and **!1ST**.
@@ -415,7 +415,11 @@ MENU › DISPLAY › PLAYHEAD LINE leaves HOME's playhead a line, without the to
   arpeggiator on MONO, LEGATO and UNISON sounds too. **KBD HOLD** (2.0.3): ARP 2 › HOLD ON with the ARP's MODE OFF
   holds the notes you play without an arpeggio: let go and they go on sounding; the next key you press with no key
   down starts a new chord, keys pressed while others are still down join it. HOLD off, the ARP on or another track
-  ends them. **STRUM** (2.5, SCL › CHORD's KNOB 3 and 4): a chord's notes one after another, spread over 1 to 100
+  ends them. **ARP SOURCE** (1.4, ARP 2's second row): what the arpeggiator plays. **KEYS** the keys and MIDI in, as
+  before; **STEPS** the track's own steps, each step's notes held for the arp as long as they sound (a chord on a step
+  arpeggiated in time, the next step's chord taking over; the keys then play as with the ARP off); **BOTH** the two
+  together. Recording with the ARP on writes what the arp plays on KEYS only (from steps it would write into itself).
+  **STRUM** (2.5, SCL › CHORD's KNOB 3 and 4): a chord's notes one after another, spread over 1 to 100
   ms, DOWN, UP or ALT (down, then up), from the keys, MIDI and the chords in patterns alike. **QUANTIZE SOLO** (2.1, #74): chords on the white keys, a tune on the black ones, single notes of the
   same scale (see [Scale keyboard](#scale-keyboard)). **Chord follow** (2.1): a track set to FOLLOW another plays in
   that track's chords: a bass or an arp written in C moves to F as the chord track plays F (see
@@ -662,7 +666,7 @@ all back.
 
 ### MACROs (mutable-seq)
 
-Eight macro knobs on **MACRO A** (M1..M4) and **MACRO B** (M5..M8), right after MIXER on GLO. Each is a source in
+Eight macro knobs on **MACRO A** (M1..M4) and **MACRO B** (M5..M8), (1.4) after GLOBAL, the last of GLO's pages. Each is a source in
 every track's MOD slots (**M1** .. **M8**, bipolar: 0 at noon does nothing, right adds, left takes away), so one macro drives as many
 settings as you route it to, on one track or several, each with its own AMOUNT (negative turns things down). Each is
 also a destination (**MACRO 1** .. **MACRO 8**): an LFO, the mod wheel or anything else on it moves everything it
@@ -696,6 +700,7 @@ the right counts whole pages.
 | LFO › LFO 1 | RATE WAVE PHASE FADE; SYNC TRIG POLARITY ENV SYNC |
 | LFO › LFO 2, 3, 4 | RATE SHAPE SLOPE SMOOTH; MODE SYNC POL |
 | FX › FX | the sends; DRIVE's DIST TYPE TONE |
+| ARP › ARP 2 | SWING CHANCE HOLD ORDER; SOURCE (KEYS STEPS BOTH) |
 | GLO › DELAY | DELAY; the MODE's own (DELAY 2, TAPE REVERSE MULTI); DLY TONE; DLY MORE. No panel: the MODE is in the title |
 | GLO › REVERB | REVERB; REV TONE; PLATE (TYPE PLATE only) |
 | SEQ › GENERATE on BOXIES | GENERATE; BOXIES; BOXIES 2; BOXIES 3. No panel |

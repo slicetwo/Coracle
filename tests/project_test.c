@@ -228,10 +228,10 @@ int main(void)
                  P_LN7 + 1 == P_DIR && P_DIR + 1 == P_DKSRC && P_DKREL + 1 == P_DTYPE && P_LDECAY7 + 1 == P_LSYNC &&
                  P_ESYNC + 1 == P_LPAN0 && P_LPAN7 + 1 == P_FOLLOW && P_FNOTE + 1 == P_STRUM && P_SDIR + 1 == P_GEN &&
                  P_GOWN + 1 == P_G0 && P_G23 + 1 == P_M6SRC && P_M8AMT + 1 == P_ECRV && P_EG3CRV + 1 == P_XBPOL && P_XDPOL + 1 == P_SHRATE && P_SHSLEW + 1 == P_LNNOTE && P_TRS7 + 1 == P_VFMODE &&
-                 P_VFKEY + 1 == P_X0 && P_X7 + 1 == P_TRRND && P_TRRNG + 1 == P_E0 && P_E0 == 228 &&   /* ((Coracle 1.2) the FILTER, EDIT 3, 4) */                /* ((1.3) LFO SYNC .. ENV SYNC: P_COUNT past 127; (2.0, #36) the lane pans;
+                 P_VFKEY + 1 == P_X0 && P_X7 + 1 == P_TRRND && P_TRRNG + 1 == P_ASRC && P_ASRC + 1 == P_E0 && P_E0 == 229 &&   /* ((Coracle 1.2) the FILTER, EDIT 3, 4; 1.4 SOURCE) */                /* ((1.3) LFO SYNC .. ENV SYNC: P_COUNT past 127; (2.0, #36) the lane pans;
                                                * (2.1) the chord follow; (2.5) STRUM, DIR; (mutable-seq) GENERATE RESET,
                                                * the block's owner, its 24 values) */
-                 P_COUNT == PROJ_NP_V3 + 179u && PROJ_NP == 103u && PROJ_NX == 32u && PROJ_NX == PROJ_PX_MAX &&
+                 P_COUNT == PROJ_NP_V3 + 180u && PROJ_NP == 103u && PROJ_NX == 32u && PROJ_NX == PROJ_PX_MAX &&
                  PROJ_NP_V3 == PROJ_NP_V2 + 4u);
     bad += check("SKF1 fits one flash object, the retained cache in NOINIT", sizeof(project_store_t) <= 4096u - 256u &&
                  sizeof(project_store_t) == 3840u && 0xC8u + 4u * sizeof(project_store_t) <= 0x3D50u);

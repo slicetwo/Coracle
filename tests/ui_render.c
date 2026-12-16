@@ -799,7 +799,7 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
                                                                                               * before the mock scenes: setup) */
        S_SIX_HOME, S_SIX_SONG, S_SIX_PERF, S_SIX_MIXER, S_SIX_GLO, S_SIX_FX,                  /* (Skiff phase 6) */
        S_SIX_EDIT, S_SIX_EDIT_SAID,
-       S_MOD_GRID, S_VOICE2, S_VOICE2_UNI, S_ARP_ON, S_ARP2, S_EDIT_FLT, S_GLOBAL_SWING, S_VOICE_GLIDE,   /* (Skiff U5) */
+       S_MOD_GRID, S_VOICE2, S_VOICE2_UNI, S_ARP_ON, S_ARP2, S_ARP3, S_EDIT_FLT, S_GLOBAL_SWING, S_VOICE_GLIDE,   /* (Skiff U5) */
        S_SHIFT_ENV, S_SHIFT_STEP, S_SHIFT_HOME, S_LFO_RUN, S_HOME_SCOPE, S_HOME_SCOPE_PLAY,   /* (.. 2.5) */
        S_FM_TONE, S_FM_ENV, S_FM_KEYS, S_FM_ALGO, S_FM_PITCH, S_FM_LFO, S_FM_INIT,   /* (FM6 LAB) */
        S_DRIVE_SOFT, S_DRIVE_HARD, S_DRIVE_FOLD, S_DRIVE_CRUSH, S_DRIVE_FUZZ, S_INS_FUZZ, S_INS_CRUSH, S_INS_FLANG,
@@ -849,7 +849,7 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "song", "song_playing", "song_copy", "song_clear", "confirm_entry", "confirm_entry_last", "step_mark",
     "dx_sound", "dx_sound_2", "dx_sound_3", "confirm_init_dx",
     "six_home", "six_song", "six_perform", "six_mixer", "six_glo", "six_fx", "six_edit", "six_edit_said",
-    "mod_grid", "voice_2", "voice_2_uni", "arp_on", "arp_2", "edit_flt", "global_swing", "voice_glide",
+    "mod_grid", "voice_2", "voice_2_uni", "arp_on", "arp_2", "arp_3", "edit_flt", "global_swing", "voice_glide",
     "shift_env", "shift_step", "shift_home", "lfo_run", "home_scope", "home_scope_play",
     "fm_op_tone", "fm_op_env", "fm_op_keys", "fm_all_algo", "fm_all_pitch", "fm_all_lfo", "fm_init",
     "drive_soft", "drive_hard", "drive_fold", "drive_crush", "drive_fuzz", "insert_fuzz", "insert_crush", "insert_flanger",
@@ -1188,12 +1188,16 @@ static void setup(int s)
         go_title("VOICE 2");
         break;
     case S_ARP_ON:                                   /* C E G held, UP over 2 octaves .. */
-    case S_ARP2:                                     /* .. CHANCE 80 % just turned, SWING */
+    case S_ARP2:                                     /* .. CHANCE 80 % just turned, SWING; ((Coracle 1.4) ARP 3: SOURCE */
+    case S_ARP3:                                     /* STEPS just turned) */
         TSEL->p[P_AMODE] = 1; TSEL->p[P_AOCT] = 2;
         TSEL->held[0] = 60; TSEL->held[1] = 64; TSEL->held[2] = 67; TSEL->nheld = 3;
         if (s == S_ARP2) {
             TSEL->p[P_APROB] = 100; TSEL->p[P_ASWING] = 40;
             go_title("ARP 2"); ui.hot_col = 1; ui.hot_t = 30;
+        } else if (s == S_ARP3) {
+            TSEL->p[P_APROB] = 100; TSEL->p[P_ASWING] = 40; TSEL->p[P_ASRC] = ASRC_STEPS;
+            go_title("ARP 3"); ui.hot_col = 0; ui.hot_t = 30;
         } else
             go_title("ARP");
         break;

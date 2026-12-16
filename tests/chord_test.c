@@ -452,9 +452,68 @@ static int strum(void)
     return bad;
 }
 
+/* ((Coracle 1.4) ARP 3's SOURCE: STEPS, the step's chord into the ARP while it sounds (arpeggiated, not struck), the keys
+ * as with the ARP off; BOTH, keys and steps; KEYS, as ever; nothing stuck when the ARP goes off under a step */
+static int arp_source(void)
+{
+    int bad = 0, ok;
+    track_t *t = &trk[0];
+    uint32_t b, most = 0, n;
+    reset();
+    t->p[P_CHRD] = CH_OFF;
+    memset(t->step, 0, sizeof t->step);                 /* C E G on step 1, a whole pattern of it: tied on */
+    t->step[0].note[0] = 60; t->step[0].note[1] = 64; t->step[0].note[2] = 67;
+    t->step[0].n = 3; t->step[0].time = ST_NOTE; t->step[0].vel = 100;
+    for (n = 1; n < 16u; n++)
+        t->step[n].time = ST_TIE;
+    t->p[P_SLEN] = 16;
+    t->p[P_AMODE] = AM_UP; t->p[P_ARATE] = 3; t->p[P_ASRC] = ASRC_STEPS;   /* (1/32) */
+    memset(heard, 0, sizeof heard);
+    blk = 0;
+    transport_req = 1;
+    for (b = 0; b < 800u; b++) {
+        blocks(t, 1);
+        n = ngated(t);
+        most = n > most ? n : most;
+    }
+    ok = heard[60] && heard[64] && heard[67] && heard[60] < heard[64] && heard[64] < heard[67] && most == 1u;
+    bad += check("ARP SOURCE STEPS: a step's chord (C E G) played by the ARP, a note at a time, up", ok);
+    fm1_in.notes |= 1u << K_D4; host_notes |= 1u << K_D4;
+    blocks(t, 8);
+    ok = gate_note(t, 62);
+    for (n = 0; n < t->nheld; n++)
+        ok &= t->held[n] != 62;
+    fm1_in.notes &= ~(1u << K_D4);
+    blocks(t, 8);
+    bad += check("  a key plays as with the ARP off (D sounds, not held for the ARP), let go it ends", ok && !gate_note(t, 62));
+    t->p[P_ASRC] = ASRC_BOTH;
+    fm1_in.notes |= 1u << K_D4; host_notes |= 1u << K_D4;
+    blocks(t, 8);
+    for (n = 0, ok = 0; n < t->nheld; n++)
+        ok |= t->held[n] == 62;
+    fm1_in.notes &= ~(1u << K_D4);
+    blocks(t, 8);
+    for (n = 0; n < t->nheld; n++)
+        ok &= t->held[n] != 62;
+    bad += check("  BOTH: the key joins the step's notes in the ARP, and leaves it let go; the step's stay", ok && t->nheld == 3u);
+    t->p[P_AMODE] = AM_OFF;
+    blocks(t, 200);
+    transport_req = 2;
+    blocks(t, 8);
+    bad += check("  the ARP off under it, then STOP: nothing held, nothing sounding", !t->nheld && !ngated(t));
+    t->p[P_AMODE] = AM_UP; t->p[P_ASRC] = ASRC_KEYS;
+    transport_req = 1;
+    blocks(t, 40);
+    bad += check("  KEYS: the step's chord struck as ever, the ARP holds nothing", !t->nheld && ngated(t) == 3u);
+    transport_req = 2;
+    blocks(t, 8);
+    t->p[P_AMODE] = AM_OFF;
+    return bad;
+}
+
 int main(void)
 {
-    int bad = theory() + shapes_voicings() + keys() + arp_rec() + midi_in() + kits() + solo() + strum();
+    int bad = theory() + shapes_voicings() + keys() + arp_rec() + midi_in() + kits() + solo() + strum() + arp_source();
     printf("%s\n", bad ? "CHORD TEST FAILED" : "chord keys test passed");
     return bad != 0;
 }

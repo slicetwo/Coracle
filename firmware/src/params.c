@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Parameter descriptors, formatting and the page table. */
 static const char *const N_LWAVE[] = {"SIN", "TRI", "SAW", "SQR", "S&H"};
+static const char *const N_ASRC[] = {"KEYS", "STEPS", "BOTH"};   /* ((Coracle 1.4) P_ASRC: seq.c ASRC_*) */
 static const char *const N_AMODE[] = {"OFF", "UP", "DN", "UPDN", "RND", "ORD", "REPEAT",   /* (append-only: seq.c AM_*) */
                                        "DNUP", "UP+8", "CONV", "DIVG", "PINKY", "THUMB", "WALK", "CHORD"};
 static const char *const N_DIV[] = {"1/4", "1/8", "1/16", "1/32", "8T", "16T", "1/2", "1/1", "2BAR", "4BAR"};
@@ -156,6 +157,7 @@ static const param_desc_t TP[P_COUNT] = {
     [P_APROB] = PD("CHANCE", F_PCT, 0, 127, 127),
     [P_AHOLD] = PE("HOLD", N_ONOFF, 0),
     [P_AORDER] = PE("ORDER", N_ORDER, 0),
+    [P_ASRC] = PE("SOURCE", N_ASRC, 0),             /* ((Coracle 1.4) KEYS STEPS BOTH: seq.c ASRC_*) */
     [P_ROOT] = PD("ROOT", F_NOTE, 0, 11, 0),
     [P_SCALE] = PE("SCALE", N_SCALE, 0),
     [P_QUANT] = PE("QUANTIZE", N_QUANT, 0),
@@ -864,8 +866,6 @@ static const page_t PAGES[] = {
     {"VOICE 2", FAM_EDIT, SC_TRACK, GR_VOICE2, {P_ALLOC, P_DETUNE, P_SPRD, 0xFF}, 2},   /* ((U3, R4) PAN MUTE: MIXER's;
                                                                                      * (1.3) SPREAD) */
     {"MIXER", FAM_TRK, SC_TRK, GR_TRK, {0, 1, 2, 3}},   /* GLO button; LEVEL PAN REV MUTE */
-    {"MACRO A", FAM_GLO, SC_GLOBAL, GR_MACRO, {G_M1, G_M1 + 1, G_M1 + 2, G_M1 + 3}},   /* ((mutable-seq) the MACROs: mod.c */
-    {"MACRO B", FAM_GLO, SC_GLOBAL, GR_MACRO, {G_M1 + 4, G_M1 + 5, G_M1 + 6, G_M8}},   /* M1..M8, MACRO 1..8) */
     {"DELAY", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DSYNC, G_DTIME, G_DFDBK, G_DMIX}},   /* ((U3, N4) the buses: FX's before;
                                                     * (ms12.4) SYNC by TIME (page_desc: its note or MS), COLOR on DLY TONE */
     {"DELAY 2", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DA, G_DB, G_DC, G_DD}, 2},   /* ((mutable-seq) the MODE's own: DLY_DESC) */
@@ -876,12 +876,15 @@ static const page_t PAGES[] = {
     {"PLATE", FAM_GLO, SC_GLOBAL, GR_REVERB, {G_RPRE, G_RDIFF, G_RMOD, 0xFF}, 2},   /* ((mutable-seq) TYPE PLATE's own */
     {"CHORUS", FAM_GLO, SC_GLOBAL, GR_CHORUS, {G_CRATE, G_CDEPTH, G_CMODE, G_CFDBK}},   /* ((phase 9) MODE, FEEDBACK) */
     {"GLOBAL", FAM_GLO, SC_GLOBAL, GR_GLOBAL, {G_BPM, G_SWING, 0xFF, 0xFF}},   /* ((U3, R8) CLK TUNE: the MENU's) */
+    {"MACRO A", FAM_GLO, SC_GLOBAL, GR_MACRO, {G_M1, G_M1 + 1, G_M1 + 2, G_M1 + 3}},   /* ((mutable-seq) the MACROs: mod.c */
+    {"MACRO B", FAM_GLO, SC_GLOBAL, GR_MACRO, {G_M1 + 4, G_M1 + 5, G_M1 + 6, G_M8}},   /* M1..M8, MACRO 1..8) */
     {"PRESETS", FAM_SAVE, SC_GLOBAL, GR_BROWSE, {0xFF, 0xFF, 0xFF, 0xFF}},   /* browser: PRESETS knob / KNOB 1 */
     {"USER", FAM_SAVE, SC_GLOBAL, GR_USER, {0xFF, 0xFF, 0xFF, 0xFF}},       /* user presets: SLOT LOAD ERASE SAVE */
     {"PATTERNS", FAM_SAVE, SC_GLOBAL, GR_BANK, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (Skiff phase 5) the pool: PATTERN LEN USED CLEAR */
     {"PROJECT", FAM_SAVE, SC_GLOBAL, GR_SLOTS, {G_SLOT, 0xFF, G_LOAD, G_SAVE}},
     {"ARP", FAM_ARP, SC_TRACK, GR_ARP, {P_AMODE, P_ARATE, P_AOCT, P_AGATE}},
     {"ARP 2", FAM_ARP, SC_TRACK, GR_ARP2, {P_ASWING, P_APROB, P_AHOLD, P_AORDER}},
+    {"ARP 3", FAM_ARP, SC_TRACK, GR_ARP2, {P_ASRC, 0xFF, 0xFF, 0xFF}, 2},   /* ((Coracle 1.4) ARP 2's second row: SOURCE */
     {"NOTES", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3}},   /* (Skiff 2.0, D: STEP ROLL CHANCE PLAY as two pages) the roll:
                                                          * PITCH START LENGTH VELOCITY of the selection (a DRUM track:
                                                          * the grid, LANE HIT ACC VELOCITY); PRESETS the step */
