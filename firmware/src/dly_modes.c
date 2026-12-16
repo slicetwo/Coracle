@@ -79,7 +79,7 @@ static __attribute__((noinline)) void dly_mono_mod(const int32_t *in, int32_t *w
         fx.dlq = (int32_t)dl << 8;
     for (i = 0; i < n; i++) {
         int32_t x = dget(w, dly_step(t), L), f = dly_fbf(x, col);   /* ((ms12) DLY TONE's, or COLOR's as before) */
-        dly_buf[w] = (int16_t)clamp((in[i] >> 1) + mulq15(f, fb), -32768, 32767);
+        dly_buf[w] = (int16_t)clamp((in[i] >> 1) + rm_mulz(f, fb), -32768, 32767);   /* ((Coracle 1.4) towards 0 */
         w = w + 1u == L ? 0u : w + 1u;
         wet[i] += mulq15(x << 1, dmix);
     }
@@ -113,8 +113,9 @@ static __attribute__((noinline)) void dly_tape(const int32_t *in, int32_t *wet, 
         dm.ph[1] += 613566u;
         q = dly_step(t) + ((osc_sine(dm.ph[0]) * wow) >> 9) + ((osc_sine(dm.ph[1]) * flut) >> 12) + (34 << 8);
         x = dget(w, q, L);
-        f = dx.on ? dly_fbf(x, col) : (fx.dly_lp += mulq15z(x - fx.dly_lp, col));   /* ((ms12.1) COLOR towards 0 */
-        dm.lp2 += mulq15z(f - dm.lp2, ka);              /* (AGE: darker each time round) */
+        f = dx.on ? dly_fbf(x, col) : (fx.dly_lp = x + rm_mulz(fx.dly_lp - x, 32767 - col));   /* ((ms12.1) COLOR towards 0 */
+        dm.lp2 = f + rm_mulz(dm.lp2 - f, 32767 - ka);   /* (AGE: darker each time round; (Coracle 1.4) towards f, to
+                                                         * exact silence: a step rounded towards 0 stopped at -1) */
         y = dm_sat(dm.lp2, g, kc);
         if (age) {                                      /* (its hiss: (ms12.1) only under what the loop carries, as a
                                                          * tape's is heard: none in an empty loop, none piling up) */
@@ -145,7 +146,7 @@ static __attribute__((noinline)) void dly_reverse(const int32_t *in, int32_t *we
         g = dm.rc < fd ? (int32_t)(dm.rc * 32767u / fd) : ch - dm.rc < fd ? (int32_t)((ch - dm.rc) * 32767u / fd) : 32767;
         x = mulq15(x, g);
         dm.rc++;
-        dly_buf[w] = (int16_t)clamp((in[i] >> 1) + mulq15(dly_fbf(x, col), fb), -32768, 32767);
+        dly_buf[w] = (int16_t)clamp((in[i] >> 1) + rm_mulz(dly_fbf(x, col), fb), -32768, 32767);
         w = w + 1u == L ? 0u : w + 1u;
         wet[i] += mulq15(x << 1, dmix);
     }
@@ -170,7 +171,7 @@ static __attribute__((noinline)) void dly_multi(const int32_t *in, int32_t *wet,
             s += mulq15(mulq15(y, MT_G[k]), MT_PAN[k]);
             x = y;                                      /* (the last: TIME's) */
         }
-        dly_buf[w] = (int16_t)clamp((in[i] >> 1) + mulq15(dly_fbf(x, col), fb), -32768, 32767);
+        dly_buf[w] = (int16_t)clamp((in[i] >> 1) + rm_mulz(dly_fbf(x, col), fb), -32768, 32767);
         w = w + 1u == L ? 0u : w + 1u;
         wet[i] += mulq15(m, dmix);
         sd[i] += mulq15(mulq15(s, spr), dmix);

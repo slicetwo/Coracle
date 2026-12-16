@@ -1684,6 +1684,7 @@ static void ui_draw_page(uint32_t counting)
         }
     }
     cursor_fix();
+    lfox_view = (uint8_t)(!ui.home && !ui.layer && ui.page < NPAGES && cur_page()->graph == GR_LFOX ? song.sel + 1u : 0u);
     {   /* ((Coracle 1.4) stacked rows: another layout (rows shown, the row on, the track's outline): all drawn again */
         static uint32_t stk_key;
         uint32_t r, n = stk_rows(&r), k = n ? (n | r << 3 | song.sel << 6 | page_of_row(ui.page) << 10) + 1u : 0u;

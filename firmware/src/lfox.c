@@ -101,23 +101,35 @@ static void shx_tick(track_t *t)
     }
 }
 
-/* a block of track t's LFO B..D (track_render, on the track's own core) */
+/* ((Coracle 1.4) the track (+1) whose LFO 2..4 page is on screen (ui_draw.c): they run for its dots */
+static volatile uint8_t lfox_view;
+/* a block of track t's LFO B..D (track_render, on the track's own core). ((Coracle 1.4) Only an LFO something listens to
+ * runs: a slot with it as its source, or its page on screen; the others stand where they are (their phase picks up from
+ * there when one is routed: free LFOs, no start to keep) */
 static __attribute__((noinline)) void lfox_tick(track_t *t)
 {
     shx_tick(t);
-    uint32_t i = (uint32_t)(t - trk) % NTRK, j, k;
+    uint32_t i = (uint32_t)(t - trk) % NTRK, j, k, use = lfox_view == i + 1u ? 7u : 0u;
     int32_t off[9] = {0};
     const int16_t *p = t->p;
+    if (!use && MOD_DEAD(i))                            /* (no slot set on the track: none listens) */
+        return;
     for (k = 0; k < NMSLOT; k++) {                      /* the matrix on their RATE SHAPE SLOPE: one pass */
-        uint32_t d = (uint32_t)p[MSL(k, 1)];
-        if (d >= MD_LX && d < MD_LX + 9u && p[MSL(k, 0)] && p[MSL(k, 2)])
+        uint32_t d = (uint32_t)p[MSL(k, 1)], s = (uint32_t)p[MSL(k, 0)];
+        if (d >= MD_LX && d < MD_LX + 9u && s && p[MSL(k, 2)])
             off[d - MD_LX] = 1;
+        if (s >= MS_LFOB && s <= MS_LFOD && d && p[MSL(k, 2)])
+            use |= 1u << (s - MS_LFOB);
     }
+    if (!use)
+        return;
     for (k = 0; k < 9u; k++)
         if (off[k])
             off[k] = mod_dsum(t, MD_LX + k, 127);
     for (j = 0; j < 3u; j++) {
         lfox_t *l = &lfox[i][j];
+        if (!((use >> j) & 1u))
+            continue;
         uint32_t mode = LXM_BASE((uint32_t)p[P_LX(j, LXF_MODE)] % LXM_N), sync = (uint32_t)p[P_LX(j, LXF_SYNC)], old = l->ph, inc;
         int32_t rate = clamp(p[P_LX(j, LXF_RATE)] + off[3u * j], 0, 127);
         int32_t shape = clamp(p[P_LX(j, LXF_SHAPE)] + off[3u * j + 1u], 0, 127);

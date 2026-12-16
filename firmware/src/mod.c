@@ -264,13 +264,31 @@ static int32_t mod_dsum(const track_t *t, uint32_t dst, int32_t range)   /* ((mu
  * range; DLY TIME's 127, fx.c fx_mod). 0: none */
 /* (mutable-seq) the MACROs for this block (fx.c, before the tracks): each set value with every track's slots on its
  * MACRO n (AMT 64: the whole 0 .. 127); the sources as the block before left them */
+/* ((Coracle 1.4) which tracks have a slot set (a source, a destination, an amount), found once a block here, before
+ * the tracks: mod_begin, mod_fx and the MACROs' sums pass the others by (most tracks most of the time: no slot) */
+static uint32_t mod_live;
+static uint8_t mod_live_ok;                             /* (set by mod_macros, the block's first; mod_fx, its last, ends it:
+                                                         * a call outside a block (the tests) looks at every slot) */
+#define MOD_DEAD(i) (mod_live_ok && !((mod_live >> (i)) & 1u))
 static void mod_macros(void)
 {
     int32_t off[8] = {0};
-    uint32_t t, k;
+    uint32_t t, k, live = 0;
+    for (t = 0; t < NTRK; t++) {
+        const int16_t *p = trk[t].p;
+        for (k = 0; k < NMSLOT; k++)
+            if (p[MSL(k, 0)] && p[MSL(k, 1)] && p[MSL(k, 2)]) {
+                live |= 1u << t;
+                break;
+            }
+    }
+    mod_live = live;
+    mod_live_ok = 1;
     for (t = 0; t < NTRK; t++) {
         const track_t *tr = &trk[t];
         const int16_t *p = tr->p;
+        if (!((live >> t) & 1u))
+            continue;
         for (k = 0; k < NMSLOT; k++) {
             uint32_t s = (uint32_t)p[MSL(k, 0)], d = (uint32_t)p[MSL(k, 1)];
             int32_t a = p[MSL(k, 2)];
@@ -300,6 +318,8 @@ static int mod_fx(int32_t *off)
     for (t = 0; t < NTRK; t++) {
         const track_t *tr = &trk[t];
         const int16_t *p = tr->p;
+        if (MOD_DEAD(t))                                /* ((Coracle 1.4) no slot set */
+            continue;
         for (k = 0; k < NMSLOT; k++) {
             uint32_t s = (uint32_t)p[MSL(k, 0)], d = (uint32_t)p[MSL(k, 1)], g;
             int32_t a = p[MSL(k, 2)], x, r;
@@ -313,6 +333,7 @@ static int mod_fx(int32_t *off)
             any = 1;
         }
     }
+    mod_live_ok = 0;
     return any;
 }
 static int32_t mod_gen(const track_t *t, uint32_t id, int32_t lo, int32_t hi)
@@ -368,6 +389,8 @@ static __attribute__((noinline)) AUDIO_RAM int mod_begin(track_t *t)
     int32_t lfo, off[NMSLOT];
     uint32_t k, j;
     mw->on = 0;
+    if (MOD_DEAD((uint32_t)(t - trk) % NTRK))           /* ((Coracle 1.4) no slot set (mod_macros) */
+        return 0;
     for (k = 0; k < NMSLOT; k++)                        /* ((1.3) VEL and TIME: at the notes, not here) */
         if (p[MSL(k, 0)] && p[MSL(k, 1)] && p[MSL(k, 2)] && (p[MSL(k, 1)] < MD_VEL ||   /* ((mutable-seq) and the */
                                                               (p[MSL(k, 1)] >= MD_INS && p[MSL(k, 1)] < MD_FX) ||   /* INSERT's, */

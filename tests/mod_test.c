@@ -768,6 +768,12 @@ static void test_lfox_pol(void)
     t->p[P_XBMODE] = t->p[P_XCMODE] = LXM_CYCLE; t->p[P_XDMODE] = LXM_RANDOM;
     t->p[P_XBRATE] = t->p[P_XCRATE] = t->p[P_XDRATE] = 90;
     t->p[P_XBPOL] = 1; t->p[P_XCPOL] = 0; t->p[P_XDPOL] = 1;
+    {   /* ((Coracle 1.4) an LFO nothing listens to stands still (lfox.c lfox_tick) .. */
+        uint32_t ph = l[0].ph;
+        blocks(50);
+        ok = l[0].ph == ph;
+    }
+    lfox_view = 1;                                      /* (.. and runs with its page on screen: track 1's) */
     for (i = 0; i < 2000u; i++) {
         blocks(1);
         for (j = 0; j < 3u; j++) {
@@ -775,10 +781,11 @@ static void test_lfox_pol(void)
             hi[j] = l[j].out > hi[j] ? l[j].out : hi[j];
         }
     }
-    ok = lo[0] >= 0 && hi[0] > 30000 && lo[0] < 2000 && lo[1] < -30000 && hi[1] > 30000 && lo[2] >= 0 && hi[2] > 16000;
+    lfox_view = 0;
+    ok &= lo[0] >= 0 && hi[0] > 30000 && lo[0] < 2000 && lo[1] < -30000 && hi[1] > 30000 && lo[2] >= 0 && hi[2] > 16000;
     ok &= MS_ONESIDED(t, MS_LFOB) && !MS_ONESIDED(t, MS_LFOC) && MS_ONESIDED(t, MS_LFOD);
     ok &= str_eq(N_MSRC[MS_LFOB], "LFO 2") && str_eq(N_MSRC[MS_LFOD], "LFO 4") && str_eq(N_MSRC[MS_LFO], "LFO 1");
-    check("(ms14) LFO 2..4 POLARITY: UNI 0..+1 and one-sided, BI around 0; named LFO 1..4", ok);
+    check("(ms14) LFO 2..4 POLARITY: UNI 0..+1 and one-sided, BI around 0; named LFO 1..4; ((1.4) still when unheard)", ok);
 }
 
 /* ((ms15) the matrix in order: SOURCE and DEST step through MSRC_ORDER / MDST_ORDER, each value once; the envelopes'

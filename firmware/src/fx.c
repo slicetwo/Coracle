@@ -35,6 +35,8 @@ static struct {
     int32_t dlq, tmod;                   /* (.. the delay's length as read (Q8: glides to DLY TIME's modulation), the
                                           * matrix's offset of it (-127 .. 127: -/+ half)) */
 } fx = {.dlen = 65536u};
+typedef struct { uint32_t quiet; uint8_t on; } fxs_t;   /* ((Coracle 1.4) a bus asleep: fxs_sleep */
+static fxs_t fxs_rev, fxs_dly, fxs_cho;
 /* (mutable-seq) the FX's globals as the block runs them: song.g with the matrix's offsets (fx_mod, mod.c mod_fx) */
 static int16_t fxg[G_COUNT];
 static uint8_t fxg_on;                   /* (some slot on the FX: fxg; none: song.g as it is) */
@@ -380,6 +382,13 @@ static uint32_t delay_samples(void)
 }
 
 /* ROOM (G_RTYPE 0): 4 damped combs + 2 allpasses (Freeverb-like, mono), added to out */
+/* ((Coracle 1.4) x g in Q15 rounded towards zero: ROOM's loops end in exact silence (floors held -1 in the combs' and
+ * allpasses' lines for ever; as HALL's sh_tz). Below the last bit: the same sound */
+static inline int32_t rm_mulz(int32_t x, int32_t g)
+{
+    int32_t v = x * g;
+    return (v + ((v >> 31) & 32767)) >> 15;
+}
 static __attribute__((noinline)) void rev_room(const int32_t *rev_in, int32_t *out, uint32_t n)
 {
     uint32_t i, k;
@@ -390,8 +399,8 @@ static __attribute__((noinline)) void rev_room(const int32_t *rev_in, int32_t *o
         int32_t in = mulq15(rev_in[i], 2580);           /* 1/8 at -4 dB: level as before the allpass fix */
         for (k = 0; k < 4u; k++) {
             int32_t o = c[fx.comb_i[k]];
-            fx.comb_lp[k] = o + mulq15(fx.comb_lp[k] - o, 32767 - damp);
-            c[fx.comb_i[k]] = (int16_t)clamp(in + mulq15(fx.comb_lp[k], size), -32768, 32767);
+            fx.comb_lp[k] = o + rm_mulz(fx.comb_lp[k] - o, 32767 - damp);
+            c[fx.comb_i[k]] = (int16_t)clamp(in + rm_mulz(fx.comb_lp[k], size), -32768, 32767);
             if (++fx.comb_i[k] >= REV_COMB[k])
                 fx.comb_i[k] = 0;
             a += o;
@@ -400,7 +409,7 @@ static __attribute__((noinline)) void rev_room(const int32_t *rev_in, int32_t *o
         c = rev_ap;
         for (k = 0; k < 2u; k++) {
             int32_t o = c[fx.ap_i[k]];
-            int32_t v = a + (o >> 1);
+            int32_t v = a + ((o + (int32_t)((uint32_t)o >> 31)) >> 1);   /* ((1.4) o / 2 towards zero, as above) */
             c[fx.ap_i[k]] = (int16_t)clamp(v, -32768, 32767);
             a = o - a;                                  /* Freeverb: out = buf - in (o - v is a notch comb) */
             if (++fx.ap_i[k] >= REV_AP[k])
@@ -778,8 +787,8 @@ static inline int32_t dx_mulz(int32_t x, int32_t g)    /* x g in Q15, towards 0:
 static inline int32_t dly_fbf(int32_t x, int32_t col)
 {
     int32_t y;
-    if (!dx.on) {
-        fx.dly_lp += mulq15(x - fx.dly_lp, col);
+    if (!dx.on) {                                       /* ((Coracle 1.4) towards x, rounded towards it: the tail ends */
+        fx.dly_lp = x + rm_mulz(fx.dly_lp - x, 32767 - col);   /* in exact silence (a floor held -4 for ever) */
         return fx.dly_lp;
     }
     y = dx_svf(x, dx.z, &dx.c);
@@ -851,7 +860,7 @@ static __attribute__((noinline)) void dly_mono(const int32_t *in, int32_t *wet, 
     }
     for (i = 0; i < n; i++) {
         int32_t x = dly_buf[w >= dl ? w - dl : w + L - dl], f = dly_fbf(x, col);
-        dly_buf[w] = (int16_t)clamp((in[i] >> 1) + mulq15(f, fb), -32768, 32767);
+        dly_buf[w] = (int16_t)clamp((in[i] >> 1) + rm_mulz(f, fb), -32768, 32767);   /* ((1.4) towards 0) */
         w = w + 1u == L ? 0u : w + 1u;
         wet[i] += mulq15(x << 1, dmix);
     }
@@ -1006,6 +1015,8 @@ static __attribute__((noinline)) void rev_switch(const int32_t *rev_in, int32_t 
     if (rt == RT_PLATE)                                 /* ((mutable-seq) its lines, the delay line's last quarter too: */
         pl_clear();                                     /* the delay, running on, wrote there this block) */
     fx.rtype = (uint8_t)rt;
+    fxs_rev.on = 0;                                     /* ((Coracle 1.4) awake: its look again from now) */
+    fxs_rev.quiet = 0;
 }
 
 /* (mutable-seq) the FX's globals for this block: song.g, the matrix's offsets on them (every track's slots: mod.c
@@ -1030,6 +1041,94 @@ static void fx_mod(void)
     }
 }
 
+/* ((Coracle 1.4) the buses asleep: a bus whose send is silent and whose state (lines, filters) has come to exact zero
+ * would only add zeros, so it is skipped until its send plays again. Bit for bit what running it gives: a line of zeros
+ * reads zeros wherever its index stands, and what moves on regardless (the drifts' and wobbles' phases, TAPE's own
+ * generator) is moved on as running would. A bus is looked at once its send has been silent 0.5 s, then every 0.19 s
+ * (a look reads its lines once: under 0.1 ms); a tail that never comes to exact zero simply keeps it awake. REVERSE
+ * never sleeps (where in its TIME follows the line's index) */
+#define FXS_WAIT 22050u
+#define FXS_EVERY 8192u
+static int fxs_z32(const int32_t *a, uint32_t n)
+{
+    uint32_t i, o = 0;
+    for (i = 0; i < n; i++)
+        o |= (uint32_t)a[i];
+    return !o;
+}
+static int fxs_z16(const int16_t *a, uint32_t n)
+{
+    uint32_t i, o = 0;
+    for (i = 0; i < n; i++)
+        o |= (uint16_t)a[i];
+    return !o;
+}
+/* 1: the bus sleeps this block (its send zero, and its state zero: zero(), looked at when due) */
+static uint8_t fxs_never;                               /* (tests/fxsleep_test.c: the same render awake, to compare) */
+static int fxs_sleep(fxs_t *s, int in_zero, uint32_t n, int (*zero)(uint32_t), uint32_t arg)
+{
+    if (!in_zero || fxs_never) {
+        s->quiet = 0;
+        s->on = 0;
+        return 0;
+    }
+    if (s->on)
+        return 1;
+    if (s->quiet < 0x40000000u)
+        s->quiet += n;
+    if (s->quiet >= FXS_WAIT && (s->quiet - FXS_WAIT) % FXS_EVERY < n && zero(arg))
+        s->on = 1;
+    return s->on;
+}
+static int rev_zero(uint32_t rt)
+{
+    uint32_t k;
+    for (k = 0; k < 4u; k++)
+        if (fx.comb_lp[k])
+            return 0;
+    for (k = 0; k < HL_NL; k++)                         /* (the steps' remainders, hl.le, hl.he, sp_he, left as they are:
+                                                         * with their filter at 0 and silence in they stay, and add nothing) */
+        if (hl.lp[k])
+            return 0;
+    if (fx.sp_lp | fx.sp_hp | hl.x | hl.m | hl.s | hl.hp)
+        return 0;
+    if (rt == RT_PLATE && (pl.lpa | pl.lpb | pl.xp | pl.mp | pl.sp || !fxs_z16(dly_buf + DLY_PLATE, DLY_LEN - DLY_PLATE)))
+        return 0;
+    return fxs_z16(rev_comb, sizeof rev_comb / 2u) && fxs_z16(rev_u.ap, sizeof rev_u.ap / 2u);
+}
+static void rev_asleep(uint32_t rt)                     /* (what moves on: the drifts, SPRING's wobble) */
+{
+    if (rt == RT_PLATE)
+        pl.ph += 155833u * HL_NC;
+    else if (rt == 1u)
+        fx.sp_ph += 2u * LFO_INC_WOBBLE;
+    else if (rt == 2u)
+        hl.ph += HL_LFO;
+}
+/* the reverb's block (its model rt, running): asleep, or rev_model */
+static void rev_run(uint32_t rt, const int32_t *rev_in, int32_t *out, uint32_t n)
+{
+    if (fxs_sleep(&fxs_rev, fxs_z32(rev_in, n), n, rev_zero, rt))
+        rev_asleep(rt);
+    else
+        rev_model(rt, rev_in, out, n);
+}
+static int dly_zero(uint32_t len)
+{
+    return !(fx.dly_lp | fx.dly_lpr | fx.dpl | fx.dpr | fx.dmp | fx.dsp | dm.lp2 | dm.sat | dm.hev |
+             dx.z[0] | dx.z[1] | dx.z[2] | dx.z[3]) &&
+           fxs_z16(dly_buf, len);
+}
+static int cho_zero(uint32_t u)                         /* (u: bit 0 its last output feeds back, 1 PHASER's states run;
+                                                         * one not running is left as it is: it adds nothing) */
+{
+    if ((u & 1u) && fx.cho_y)
+        return 0;
+    if ((u & 2u) && (fx.ph_s[0] | fx.ph_s[1] | fx.ph_s[2] | fx.ph_s[3]))
+        return 0;
+    return fxs_z16(cho_buf, CHO_LEN);
+}
+
 /* the delay's block: its line clearing after a MODE (or layout: PLATE's) change, the change, or the MODE running */
 static void dly_block(const int32_t *in, const int32_t *inr, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
                       int32_t col, int32_t dmix, uint32_t want, uint32_t plate)
@@ -1038,7 +1137,17 @@ static void dly_block(const int32_t *in, const int32_t *inr, int32_t *wet, int32
         dly_clear(want, plate);
     else if (want != fx.dmode || plate != fx.dplate)    /* changing now; */
         dly_switch(in, inr, wet, sd, n, fb, col, dmix);
-    else                                                /* the MODE running) */
+    else if (fx.dmode != DM_REVERSE &&                  /* ((Coracle 1.4) asleep: see fxs_sleep) */
+             fxs_sleep(&fxs_dly, fxs_z32(in, n) && (!inr || fxs_z32(inr, n)), n, dly_zero, fx.dlen)) {
+        if (fx.dmode == DM_TAPE) {                      /* (TAPE: WOW, FLUTTER, its hiss's generator move on) */
+            uint32_t i;
+            dm.ph[0] += 48695u * n;
+            dm.ph[1] += 613566u * n;
+            if (clamp(FXG(G_DD), 0, 127))               /* (AGE on: a draw a sample, as dly_tape) */
+                for (i = 0; i < n; i++)
+                    (void)dm_rng();
+        }
+    } else                                              /* the MODE running) */
         dly_run(in, inr, wet, sd, n, fb, col, dmix);
 }
 
@@ -1094,7 +1203,12 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
             rev_in = fx_rin;
         }
     }
-    if (sd && song.g[G_CMODE] != 2)                     /* ((2.5) a stereo MODE: CHORUS, FLANGER in stereo) */
+    if (fxs_sleep(&fxs_cho, fxs_z32(cho_in, n), n, cho_zero,
+                  (sd && song.g[G_CMODE] != 2) || song.g[G_CMODE] || FXG(G_CFDBK) ? 1u | (song.g[G_CMODE] == 2) << 1 : 0u)) {   /* ((Coracle 1.4) asleep: zeros, its sweep on */
+        for (i = 0; i < n; i++)
+            wet[i] = 0;
+        fx.cho_ph += cinc * n;
+    } else if (sd && song.g[G_CMODE] != 2)              /* ((2.5) a stereo MODE: CHORUS, FLANGER in stereo) */
         cho_st(cho_in, wet, sd, n, cinc);
     else if (song.g[G_CMODE] || FXG(G_CFDBK))           /* (Skiff phase 9) another MODE, FEEDBACK: cho_mode */
         cho_mode(cho_in, wet, n, cinc);
@@ -1134,7 +1248,7 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
         if (rt != fx.rtype)
             rev_switch(rev_in, fx_rout, n, (int32_t)rt);
         else
-            rev_model(rt, rev_in, fx_rout, n);
+            rev_run(rt, rev_in, fx_rout, n);
         dx_duck(rev_in, 0, &dx.renv, &dx.rgain, rduck, fx_rout, hl.side ? rev_side : 0, n);
         for (i = 0; i < n; i++)
             wet[i] += fx_rout[i];
@@ -1143,7 +1257,7 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
     if (rt != fx.rtype)
         rev_switch(rev_in, wet, n, (int32_t)rt);
     else
-        rev_model(rt, rev_in, wet, n);
+        rev_run(rt, rev_in, wet, n);
     }
     if (sd) {                                           /* ((2.5) the chorus's and the delay's sides, with HALL's) */
         for (i = 0; i < n; i++)
@@ -1754,6 +1868,18 @@ static inline int32_t master_q22(int32_t x, int32_t mg)
     return ((x >> 2) * mg + (((x & 3) * mg) >> 2)) >> 3;
 }
 
+/* ((Coracle 1.4) the master's block on silence: the mix and the buses all zero, its states at rest (the DC blocker, SPEAKER
+ * EQ's, BASS+'s, the limiter let go): master_out would give zeros and change nothing, so zeros out at once */
+static int master_rest(uint32_t n)
+{
+    if (dc_l | dc_r | dce_l | dce_r || lim_env > LIM_T || fxs_never)
+        return 0;
+    if (fx_lowcut && (lc_l1 | lc_l2 | lc_r1 | lc_r2 | lce[0] | lce[1] | lce[2] | lce[3] |
+                      sb_lp1 | sb_lp2 | sb_lp3 | sb_lp4 | sb_env | sb_h1 | sb_h2 | sb_hl))
+        return 0;
+    return fxs_z32(mix_l, n) && fxs_z32(mix_r, n) && fxs_z32(wet, n);
+}
+
 /* the master with the FX layer's effects between its level and master_out (perform.c) */
 static __attribute__((noinline)) AUDIO_RAM void perf_master(int32_t *out, uint32_t n)
 {
@@ -1829,6 +1955,13 @@ static void mix_block(int32_t *out, uint32_t n)
         rev_side_mix(mix_l, mix_r, n);                  /* HALL, (2.5) a stereo delay and chorus: stereo */
     if (perf) {
         AUDIO_FAR(perf_master)(out, n);
+        return;
+    }
+    if (master_rest(n)) {                               /* ((Coracle 1.4) silence through a master at rest */
+        for (i = 0; i < 2u * n; i++) {
+            out[i] = 0;
+            dac_lo[i] = 0;
+        }
         return;
     }
     for (i = 0; i < n; i++) {

@@ -445,6 +445,9 @@ if [ -f build/gen/felucca_tables.h ]; then
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -DFELUCCA_OTA=1 -DSKIFF_EDITOR=0 -DFELUCCA_CAST=0 -DSKIFF_SONG=0 -DSKIFF_USMP=0 \
         -o "$OUT/fxmodes_unit" tests/fxmodes_test.c -lm
     run "(mutable-seq) the same as the unit builds: no editor, no cast, no song" "$OUT/fxmodes_unit"
+    $CC -O2 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/fxsleep_test" tests/fxsleep_test.c -lm
+    run "(Coracle 1.4) the buses asleep and the master at rest: bit for bit the renders awake, every model and MODE" \
+        "$OUT/fxsleep_test"
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/regress" tests/regress.c -lm
     run "regression: golden renders, health, voices, CPU budget" "$OUT/regress" tests/golden.txt tests/cpu_baseline.txt
     # (Skiff 1.3) the second core (MENU > CPU 2 CORES: fx.c mix_block, tests/c1_host.h): a thread renders the tracks

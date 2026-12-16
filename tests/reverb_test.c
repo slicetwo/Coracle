@@ -88,8 +88,8 @@ static void ref_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_
         }
         rf.cho_w++;
         x = ref_dly[(rf.dly_w - dl) & (DLY_LEN - 1u)];
-        rf.dly_lp += mulq15(x - rf.dly_lp, col);
-        ref_dly[rf.dly_w & (DLY_LEN - 1u)] = (int16_t)clamp((dly_in[i] >> 1) + mulq15(rf.dly_lp, fb), -32768, 32767);
+        rf.dly_lp = x + rm_mulz(rf.dly_lp - x, 32767 - col);   /* ((Coracle 1.4) towards zero: the tail to silence */
+        ref_dly[rf.dly_w & (DLY_LEN - 1u)] = (int16_t)clamp((dly_in[i] >> 1) + rm_mulz(rf.dly_lp, fb), -32768, 32767);
         rf.dly_w++;
         y += mulq15(x << 1, dmix);
         a = 0;
@@ -98,8 +98,8 @@ static void ref_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_
             int32_t in = mulq15(rev_in[i], 2580);
             for (k = 0; k < 4u; k++) {
                 int32_t o = c[rf.comb_i[k]];
-                rf.comb_lp[k] = o + mulq15(rf.comb_lp[k] - o, 32767 - damp);
-                c[rf.comb_i[k]] = (int16_t)clamp(in + mulq15(rf.comb_lp[k], size), -32768, 32767);
+                rf.comb_lp[k] = o + rm_mulz(rf.comb_lp[k] - o, 32767 - damp);   /* ((Coracle 1.4) towards zero */
+                c[rf.comb_i[k]] = (int16_t)clamp(in + rm_mulz(rf.comb_lp[k], size), -32768, 32767);
                 if (++rf.comb_i[k] >= REV_COMB[k])
                     rf.comb_i[k] = 0;
                 a += o;
@@ -108,7 +108,7 @@ static void ref_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_
             c = ref_ap;
             for (k = 0; k < 2u; k++) {
                 int32_t o = c[rf.ap_i[k]];
-                int32_t v = a + (o >> 1);
+                int32_t v = a + ((o + (int32_t)((uint32_t)o >> 31)) >> 1);   /* ((Coracle 1.4) towards zero */
                 c[rf.ap_i[k]] = (int16_t)clamp(v, -32768, 32767);
                 a = o - a;
                 if (++rf.ap_i[k] >= REV_AP[k])

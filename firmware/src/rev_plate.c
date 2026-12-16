@@ -4,7 +4,8 @@
  * drifting allpass (MOD: the drift's depth), a line, a low-pass (DAMP), the decay (SIZE), a second allpass, a second
  * line, each half fed the other's end. Left and right: his seven taps each. The tank's lines in the delay line's last
  * quarter (dly_buf from DLY_PLATE: the delay keeps 1.11 s while PLATE runs, fx.c), the pre-delay and the diffusers in
- * ROOM's own (rev_comb). Its stereo difference into rev_side, as HALL's. Included by fx.c after rev_spring */
+ * ROOM's own (rev_comb). Its stereo difference into rev_side, as HALL's. Included by fx.c after rev_spring. ((Coracle
+ * 1.4) Its loop's products round towards zero (rm_mulz): the tail ends in exact silence, and the reverb can sleep) */
 
 enum { PL_PRE, PL_D1, PL_D2, PL_D3, PL_D4, PL_AA, PL_A1, PL_AA2, PL_A2, PL_AB, PL_B1, PL_AB2, PL_B2, PL_N };
 static const uint16_t PL_LEN[PL_N] = {4096, 105, 79, 281, 205,          /* (rev_comb: 4766 of its 4937) */
@@ -40,12 +41,12 @@ static inline int32_t pl_ap(int16_t *b, uint32_t k, int32_t x, int32_t g, int32_
     if (q8) {
         uint32_t d = PL_LEN[k] - (uint32_t)(q8 >> 8);
         int32_t a = pl_tap(b, k, d), c = pl_tap(b, k, d + 1u);
-        z = a + (((c - a) * (q8 & 255)) >> 8);
+        z = a + sh_tz((c - a) * (q8 & 255), 8);   /* ((Coracle 1.4) towards zero, as rm_mulz */
     } else
         z = b[pl.w[k]];
-    u = clamp(x - mulq15(z, g), -32768, 32767);
+    u = clamp(x - rm_mulz(z, g), -32768, 32767);
     pl_put(b, k, u);
-    return z + mulq15(u, g);
+    return z + rm_mulz(u, g);
 }
 
 static __attribute__((noinline)) void rev_plate(const int32_t *rev_in, int32_t *out, uint32_t n)
@@ -74,17 +75,17 @@ static __attribute__((noinline)) void rev_plate(const int32_t *rev_in, int32_t *
         pl.ph += 155833u;                               /* (MOD's drift: 0.8 Hz; the halves a quarter apart) */
         qa = ((osc_sine(pl.ph) * md) >> 11) + (8 << 8);
         qb = ((osc_sine(pl.ph + 0x40000000u) * md) >> 11) + (8 << 8);
-        a = pl_ap(ba, PL_AA, x + mulq15(eb, dec), -22938, qa);   /* (his -0.7) */
+        a = pl_ap(ba, PL_AA, x + rm_mulz(eb, dec), -22938, qa);   /* (his -0.7) */
         b = b1[pl.w[PL_A1]];
         pl_put(b1, PL_A1, a);
-        pl.lpa = b + mulq15(pl.lpa - b, damp);
-        a = pl_ap(ba2, PL_AA2, mulq15(pl.lpa, dec), gd2, 0);
+        pl.lpa = b + rm_mulz(pl.lpa - b, damp);
+        a = pl_ap(ba2, PL_AA2, rm_mulz(pl.lpa, dec), gd2, 0);
         pl_put(b2, PL_A2, a);
-        b = pl_ap(bb, PL_AB, x + mulq15(ea, dec), -22938, qb);
+        b = pl_ap(bb, PL_AB, x + rm_mulz(ea, dec), -22938, qb);
         a = bb1[pl.w[PL_B1]];
         pl_put(bb1, PL_B1, b);
-        pl.lpb = a + mulq15(pl.lpb - a, damp);
-        b = pl_ap(bb2, PL_AB2, mulq15(pl.lpb, dec), gd2, 0);
+        pl.lpb = a + rm_mulz(pl.lpb - a, damp);
+        b = pl_ap(bb2, PL_AB2, rm_mulz(pl.lpb, dec), gd2, 0);
         pl_put(bbo, PL_B2, b);
         pl.l[i] = pl_tap(bb1, PL_B1, 197) + pl_tap(bb1, PL_B1, 2203) - pl_tap(bb2, PL_AB2, 1417) +
                   pl_tap(bbo, PL_B2, 1479) - pl_tap(b1, PL_A1, 1474) - pl_tap(ba2, PL_AA2, 139) - pl_tap(b2, PL_A2, 790);
