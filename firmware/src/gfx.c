@@ -87,6 +87,9 @@ static struct { const aafont_t *const *f; const uint8_t (*cap)[2]; } uf = {UF_FA
 #ifndef GFX_HOOKS
 #define GFX_HOOKS 1
 #endif
+#ifndef GFX_HOOK_SQUASH
+#define GFX_HOOK_SQUASH(on) ((void)0)   /* ((Coracle 1.4) a panel drawn full size to be squashed (1), squashed (0): cv_squash */
+#endif
 #ifndef GFX_HOOK_CELL
 #define GFX_HOOK_CELL(x0, y0, x1, y1) ((void)0)    /* a cell, card, row or button (cv_rrect): a box touching it lies inside it */
 #endif
@@ -712,10 +715,81 @@ static int32_t text_run(int32_t x, int32_t y, const aafont_t *f, const char *s, 
  * truest and no glyph is a whole step from its true place (tools/aa_raster.py, text_spacing_test.py).
  * A glyph with one phase (its phases share one bitmap: figures and .) sits at the rounded pen, as when it
  * is drawn alone at text_w of what precedes it (ui_draw.c roll_text). */
+/* ((Coracle 1.4) a page with stacked rows: its panel drawn full size, then squashed into the room the rows leave
+ * (cv_squash). Its texts are kept aside while it is drawn (cv_tq.on) and set after at their own size (squashed glyphs
+ * could not be read), each where its baseline lands; one in the bottom 20 rows (an axis's words) as far from the bottom
+ * as it was */
+#define TQ_N 24
+static struct {
+    uint8_t on, n;
+    struct { int16_t x, y; const aafont_t *f; uint16_t fg, bg; char s[30]; } e[TQ_N];
+} cv_tq __attribute__((section(".pool")));
+static int32_t cv_text_flags(int32_t x, int32_t y, const aafont_t *f, const char *s, uint16_t fg, uint16_t bg,
+                             uint32_t flags);
+/* the canvas's rows 0..cv_h-1 squashed into 0..h-1 (each row the average of the rows it covers), then the texts kept */
+static void cv_squash_begin(void)
+{
+    cv_tq.on = 1;
+    cv_tq.n = 0;
+    GFX_HOOK_SQUASH(1);
+}
+static void cv_squash(uint32_t h)
+{
+    uint32_t H = cv_h, x, j, k, i;
+    if (h >= H || !h) {
+        cv_tq.on = 0;
+        GFX_HOOK_SQUASH(0);
+        return;
+    }
+    for (x = 0; x < cv_w; x++)
+        for (j = 0; j < h; j++) {
+            uint32_t a = j * H * 256u / h, e = (j + 1u) * H * 256u / h, r = 0, g = 0, b = 0;
+            for (k = a >> 8; k * 256u < e && k < H; k++) {
+                uint32_t lo = k * 256u > a ? k * 256u : a, hi = (k + 1u) * 256u < e ? (k + 1u) * 256u : e;
+                uint32_t w = hi - lo, c = swap16(cv_px[k * cv_w + x]);
+                r += (c >> 11) * w;
+                g += ((c >> 5) & 63u) * w;
+                b += (c & 31u) * w;
+            }
+            k = e - a;
+            cv_px[j * cv_w + x] = swap16(((r + k / 2u) / k) << 11 | ((g + k / 2u) / k) << 5 | (b + k / 2u) / k);
+        }
+    cv_h = h;
+    cv_cy0 = 0;
+    cv_cy1 = (int16_t)h;
+    cv_tq.on = 0;
+    GFX_HOOK_SQUASH(0);
+    for (i = 0; i < cv_tq.n; i++) {
+        int32_t base = cv_tq.e[i].y + cv_tq.e[i].f->asc, d = (int32_t)(H - h);
+        base = base > (int32_t)H - 20 ? base - d : base * (int32_t)h / (int32_t)H;
+        if (base < cv_tq.e[i].f->asc + 1)            /* (none above the top) */
+            base = cv_tq.e[i].f->asc + 1;
+        cv_text_flags(cv_tq.e[i].x, base - cv_tq.e[i].f->asc, cv_tq.e[i].f, cv_tq.e[i].s,
+                      cv_tq.e[i].fg, cv_tq.e[i].bg, 0);
+    }
+    cv_tq.n = 0;
+}
 static int32_t cv_text_flags(int32_t x, int32_t y, const aafont_t *f, const char *s, uint16_t fg, uint16_t bg,
                              uint32_t flags)
 {
-    int32_t b[4], pen = text_run(x, y, f, s, ramp(fg, bg), b);
+    int32_t b[4], pen;
+    if (cv_tq.on) {                                  /* (kept aside: cv_squash sets it) */
+        if (cv_tq.n < TQ_N) {
+            uint32_t i;
+            cv_tq.e[cv_tq.n].x = (int16_t)x;
+            cv_tq.e[cv_tq.n].y = (int16_t)(y + cv_oy);
+            cv_tq.e[cv_tq.n].f = f;
+            cv_tq.e[cv_tq.n].fg = fg;
+            cv_tq.e[cv_tq.n].bg = bg;
+            for (i = 0; s[i] && i + 1u < sizeof cv_tq.e[0].s; i++)
+                cv_tq.e[cv_tq.n].s[i] = s[i];
+            cv_tq.e[cv_tq.n].s[i] = 0;
+            cv_tq.n++;
+        }
+        pen = text_run(x, y, f, s, 0, b);
+        return x + ((pen + 8) >> 4);
+    }
+    pen = text_run(x, y, f, s, ramp(fg, bg), b);
     if (GFX_HOOKS && b[2] > b[0]) {
         int32_t y0 = b[1], y1 = b[3];
         if (b[0] < 0 || b[2] > (int32_t)cv_w || y0 + cv_oy < cv_cy0 || y1 + cv_oy > cv_cy1)

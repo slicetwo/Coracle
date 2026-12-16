@@ -64,6 +64,7 @@ typedef struct { int32_t x0, y0, x1, y1, ix0, iy0, ix1, iy1; uint32_t mode, left
 typedef struct { const char *tag; uint32_t n, nfail, half_lo, half_hi; int32_t wh2, wv2; char ex_h[112], ex_v[112]; } alstat_t;
 static al_t al_stk[8];
 static uint32_t al_n, al_fail, al_lost, al_count, al_off;
+static uint8_t hk_squash;                        /* ((Coracle 1.4) a stacked page's panel drawn full size: its places not checked */
 static int32_t al_cy0, al_cy1;                  /* GFX_HOOK_PEN: the capitals' band of the text being hooked */
 static alstat_t al_st[160];
 static uint32_t al_nst;
@@ -104,6 +105,7 @@ static void al_record(const char *tag, int32_t h2, int32_t v2, const char *s, in
 static void hk_align(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint32_t mode, const char *tag)
 {
     al_t *a;
+    if (hk_squash) return;
     if (al_off) return;                         /* (the draw cost: timed without the check)  */
     if (al_n >= 8u) { al_lost++; return; }
     a = &al_stk[al_n++];
@@ -183,6 +185,7 @@ static void hk_text(int32_t x0, int32_t y0, int32_t x1, int32_t y1, const char *
 }
 static void hk_cell(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 {
+    if (hk_squash) return;
     al_item_k(x0, y0, x1, y1, 1, "cell", 1);
     if (ncells < 64u) {
         cells[ncells][0] = (int16_t)x0; cells[ncells][1] = (int16_t)y0;
@@ -225,6 +228,7 @@ static void rules_cover(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
 #define GFX_HOOK_TEXT(x0, y0, x1, y1, s, flags) hk_text(x0, y0, x1, y1, s, flags)
 #define GFX_HOOK_BLIT(x, y, r0) hk_blit(x, y, r0, cv_w, cv_h)
 #define GFX_HOOK_BEGIN() (npend = ncells = 0, al_flush())
+#define GFX_HOOK_SQUASH(on) (hk_squash = (uint8_t)(on), al_n = 0)   /* ((1.4) gfx.c cv_squash) */
 #define GFX_HOOK_CELL(x0, y0, x1, y1) hk_cell(x0, y0, x1, y1)
 #define GFX_HOOK_RULE(x, y, w, h) hk_rule(x, y, w, h)
 static uint32_t nink;                           /* GFX_HOOK_INK: inks drawn on their own colour */
@@ -287,6 +291,7 @@ static void icon_unpack(const uint8_t *d, uint8_t *out, uint32_t n)
 }
 static void hk_icon(int32_t x, int32_t y, uint32_t size, uint32_t id)
 {
+    if (hk_squash) return;
     int32_t k, x0 = 99, y0 = 99, x1 = -1, y1 = -1;
     uint32_t i;
     const uint8_t *c;
@@ -1519,9 +1524,9 @@ static void setup(int s)
         TSEL->p[P_XCSYNC] = 5; lfox[0][1].run = 1; lfox[0][1].ph = 0x30000000u; lfox[0][1].out = 20000; go_title("LFO 3"); break;
     case S_LFOX_RANDOM:                                 /* LFO D: RANDOM, stepped */
         TSEL->p[P_XDMODE] = LXM_RANDOM; TSEL->p[P_XDSHAPE] = 127; go_title("LFO 4"); break;
-    case S_LFOX_MODES: case S_LFOX_SYNCS:               /* the three side by side */
+    case S_LFOX_MODES: case S_LFOX_SYNCS:               /* ((1.4) LFO 3's and LFO 2's second rows) */
         TSEL->p[P_XCMODE] = LXM_SHOT; TSEL->p[P_XDMODE] = LXM_RANDOM; TSEL->p[P_XDSHAPE] = 110; TSEL->p[P_XBSYNC] = 8;
-        TSEL->p[P_XCSYNC] = 1; go_title(s == S_LFOX_MODES ? "LFO MODES" : "LFO SYNCS"); break;
+        TSEL->p[P_XCSYNC] = 1; go_title(s == S_LFOX_MODES ? "LFO 3 MORE" : "LFO 2 MORE"); break;
     case S_MOD_SLOT6:                                   /* MOD: slot 6 (route 13), LFO B to CUT; slots 5..8 shown */
         TSEL->p[P_M6SRC] = MS_LFOB; TSEL->p[P_M6DST] = MD_CUT; TSEL->p[P_M6AMT] = 30; TSEL->p[P_M5SRC] = MS_LFOD;
         TSEL->p[P_M5DST] = MD_LX + 3; TSEL->p[P_M5AMT] = -20; mod_ui_route = MOD_SLOT0 + 5u;

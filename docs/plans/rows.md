@@ -1,4 +1,4 @@
-# Pages as rows (planned, after the 1.3.3 freeze is found)
+# Pages as rows (built on mutable-seq after 1.3.3; not released yet)
 
 Approved by the user (2026-12-16) from the mockups: related sets of four knobs share one page as rows, as the 1.3 SEQ
 pages do (page_t.row). SELECT steps row by row, then to the next page; the footer names the next row, the row number in
@@ -35,6 +35,14 @@ The graph follows the active row (TONE: the filter curve on row 1, the waveform 
 - GLO REVERB: REVERB / REV TONE / PLATE (only on PLATE); the decay graph.
 - CHORUS, GLOBAL as now.
 - Track FX: FX sends / DRIVE on one page with DRIVE's curve; DELAY, REVERB, INSERT, SLICER, DUCK as now.
+
+## As built
+- page_t.row 2: a stacked row (1 stays the SEQ rows' one page each). ui.c stk_rows: how many show; under LARGE's tall
+  cards, HOME, SHIFT, a layer or a FREE TAKE one row a page as before.
+- The panel is drawn full size and squashed into the room left (gfx.c cv_squash), its texts set after at their own
+  size; FILTER's LOW / HIGH left out there. GLO DELAY has no panel even with three rows.
+- The row counter stays in the panel's corner (none where there is no panel); the footer's page count counts pages.
+- EUCLID and GRILL keep their 1.3 rows (not stacked) for now.
 
 ## Open
 - ENV: each envelope's CURVE beside its ADSR (CURVES page gone)? Not yet asked for.

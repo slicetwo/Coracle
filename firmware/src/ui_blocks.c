@@ -264,7 +264,7 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
         const aafont_t *lf = kind == LK_LABEL && text_w(&AF_M, label) <= room ? &AF_M : &AF_S;
         int32_t ly = lf == &AF_M ? 0 : BK_LY, cy = ly + (lf == &AF_M ? AF_M_CAP_Y : AF_S_CAP_Y);
         int32_t ch = lf == &AF_M ? AF_M_CAP_H : AF_S_CAP_H, lx = BK_L, lw = room;
-        uint16_t lc = hot ? T_INK : T_MID;
+        uint16_t lc = hot ? T_INK : col_dim ? T_DIM : T_MID;
         if (icon - ICON_TRK < NTRK) {                 /* the track's cushion before the label (DIM: the track silent) */
             GFX_HOOK_ALIGN(0, cy, 0, cy + ch, AL_V, "card icon on its label's line");
             lx += cv_icon_in(BK_L, cy, 0, ch, ICON_CELL, icon, vc == T_DIM ? T_DIM : T_ACCENT, fill) + ICON_GAP;
@@ -315,7 +315,7 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
         cv_fx_off();
         if (unit[0]) {
             GFX_HOOK_ALIGN(0, 0, 0, BK_BASE, AL_B, "card unit on its value's baseline");
-            cv_text_on(COL_W - BK_R - ub[2], BK_BASE - AF_S.asc, &AF_S, unit, hot ? T_INK : T_MID, fill);
+            cv_text_on(COL_W - BK_R - ub[2], BK_BASE - AF_S.asc, &AF_S, unit, hot ? T_INK : col_dim ? T_DIM : T_MID, fill);
         }
     }
     if (ratio >= 0 && UX_QUARK)                       /* (Skiff Q2) QUARK: energy levels */
@@ -329,7 +329,7 @@ static void draw_column_blocks(uint32_t c, const char *label, const char *val, c
         int32_t fx = ratio * COL_W / 1000;
         cv_rect(0, COL_H - BK_GH, fx < 3 ? 3 : fx, BK_GH, hot ? T_INK : vc == T_DIM ? T_DIM : T_TRK(tk));
     }
-    cv_blit((uint32_t)CARD_X(c), Y_LABEL);
+    cv_blit((uint32_t)CARD_X(c), Y_LABEL + col_dy);
 }
 
 /* the OCT- / OCT+ dialog (ui_draw.c draw_confirm draws through it): a SURF tile on the cleared page; the question (M,

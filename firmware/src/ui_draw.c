@@ -262,9 +262,36 @@ static uint32_t span_face(uint32_t c, const card_span_t *sp, uint32_t (*face)(co
 
 static void draw_head(void) { draw_head_blocks(); }   /* (U2: BLOCKS, the only look: ui_blocks.c) */
 /* full redraw: the strips (header, cards, panel, footer) cover the rest; only the BG between them is filled */
+/* ((Coracle 1.4) stacked rows: the BG round each row's cards and under them, the row SELECT is on outlined (2 px, the
+ * track's colour) */
+static void draw_frame_stk(uint32_t n, uint32_t r)
+{
+    uint32_t i, k, gy = graph_y(), gh = graph_h(), y;
+    uint16_t c = UX_QUARK ? T_THEME : T_TRK(song.sel);
+    lcd_fill(0, H_HEAD, 240, Y_LABEL - H_HEAD, T_BG);
+    for (k = 0; k < n; k++) {
+        y = Y_LABEL + k * STK_P;
+        lcd_fill(0, y, (uint32_t)CARD_X(0), CARD_H, T_BG);
+        for (i = 0; i < 4u; i++)
+            lcd_fill((uint32_t)(CARD_X(i) + CARD_W), y, i < 3u ? (uint32_t)(CARD_X(i + 1u) - CARD_X(i) - CARD_W) :
+                     240u - (uint32_t)(CARD_X(i) + CARD_W), CARD_H, T_BG);
+        lcd_fill(0, y + CARD_H, 240, k + 1u < n ? STK_P - CARD_H : gy - y - CARD_H, T_BG);
+    }
+    lcd_fill(0, gy + gh, 240, foot_y() - gy - gh, T_BG);
+    y = Y_LABEL + r * STK_P;
+    lcd_fill(0, y - 2u, 240, 2, c);
+    lcd_fill(0, y + CARD_H, 240, 2, c);
+    lcd_fill(0, y, 2, CARD_H, c);
+    lcd_fill(238, y, 2, CARD_H, c);
+}
 static void draw_frame(void)
 {
     uint32_t i, ch = card_h(), gy = graph_y(), gh = graph_h();   /* (MENU > LARGE: tall cards, a strip) */
+    uint32_t r, n = stk_rows(&r);
+    if (n) {
+        draw_frame_stk(n, r);
+        return;
+    }
     lcd_fill(0, H_HEAD, 240, Y_LABEL - H_HEAD, T_BG);
     lcd_fill(0, Y_LABEL + ch, 240, gy - Y_LABEL - ch, T_BG);
     lcd_fill(0, gy + gh, 240, foot_y() - gy - gh, T_BG);
@@ -543,7 +570,7 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
         }
     }
     cv_oy = 0;
-    cv_blit((uint32_t)CARD_X(c), Y_LABEL + (strip ? ROLL_Y : 0));
+    cv_blit((uint32_t)CARD_X(c), Y_LABEL + col_dy + (strip ? ROLL_Y : 0));
 }
 
 /* an action's column (act_cols): picked, the OCT+ keycap (accent while it would do something); else "--" */
@@ -857,6 +884,61 @@ static void fr_columns(void)
     draw_column(2, "FROM", val, "", fr.nst > 1u ? VR_LIVE : VR_DIM,
                 fr.nst > 1u ? (int32_t)fr.start * 1000 / (int32_t)(fr.nst - 1u) : -1, ICON_PHASE);
     draw_column(3, "TEMPO", fr.set ? "SET" : "KEEP", "", song.g[G_CLOCK] ? VR_DIM : VR_LIVE, fr.set ? 1000 : 0, ICON_TEMPO);
+}
+/* ((Coracle 1.4) a page with stacked rows (ui.c stk_rows): the rows SELECT is not on, dimmed (their cards drawn again
+ * only when what they show changes: stk_sig), and col_dy for the one it is on (draw_columns' cards) */
+/* ((Coracle 1.4) a card's label: LFO 2..4's without their "2 " (the page says which: AUTO LIST and the rest keep it) */
+static const char *card_label(const page_t *pg, const char *l)
+{
+    return pg->fam == FAM_LFO && l[0] >= '2' && l[0] <= '4' && l[1] == ' ' ? l + 2 : l;
+}
+static uint32_t stk_sig[4][4] __attribute__((section(".pool")));
+static void stk_cards(void)
+{
+    uint32_t r, n = stk_rows(&r), h, j, k = 0, c;
+    col_dy = n ? r * STK_P : 0u;
+    if (!n)
+        return;
+    h = page_of_row(ui.page);
+    for (j = h; j < NPAGES && (j == h || PAGES[j].row) && k < 4u; j++) {
+        if (!page_visible(j))
+            continue;
+        if (j != ui.page)
+            for (c = 0; c < 4u; c++) {
+                int16_t *vp;
+                const param_desc_t *d = page_desc(&PAGES[j], c, &vp);
+                char val[12];
+                const char *unit = "", *label = "";
+                int32_t ratio = -1;
+                uint32_t sig, icon = ICON_NONE;
+                val[0] = 0;
+                if (PAGES[j].graph == GR_GEN && c == 3u) {   /* (GENERATE's PRINT) */
+                    label = "PRINT";
+                    str_cpy(val, "--", sizeof val);
+                } else if (d && d->label && d->label[0] != '-') {
+                    label = card_label(&PAGES[j], d->label);
+                    param_format(d, *vp, val, &unit);
+                    fmt_named = 0;
+                    if (str_eq(unit, label))
+                        unit = "";
+                    ratio = d->fmt == F_ENUM && d->max < 2 ? -1 : RATIO(d, enum_rank(d, *vp));
+                    icon = param_icon(d, *vp);
+                    if (icon == ICON_AUTO)
+                        icon = icon_for_label(label);
+                }
+                sig = str_hash(str_hash(str_hash((uint32_t)ratio * 31u + song.sel + ux.gen * 977u + j * 7919u, label), val),
+                               unit) | 1u;
+                if (!ui.force && sig == stk_sig[k][c])
+                    continue;
+                stk_sig[k][c] = sig;
+                col_dy = k * STK_P;
+                col_dim = 1;
+                draw_column_blocks(c, label, val, unit, T_DIM, ratio, icon, 0, 0, -1, large_kind());
+                col_dim = 0;
+            }
+        k++;
+    }
+    col_dy = r * STK_P;
 }
 static void draw_columns(void)
 {
@@ -1215,6 +1297,7 @@ static void draw_columns(void)
                     f < NSTEP ? (int32_t)step_vel(&t->step[f]) * 1000 / 127 : -1, ICON_AUTO);
         return;
     }
+    stk_cards();                                        /* ((Coracle 1.4) stacked rows: the others, dimmed; col_dy: this */
     for (c = 0; c < 4u; c++) {
         int16_t *vp;
         const param_desc_t *d = page_desc(cur_page(), c, &vp);
@@ -1245,11 +1328,13 @@ static void draw_columns(void)
         param_format(d, *vp, val, &unit);
         card_mot_of(vp);                                /* (a global: never) */
         card_span_of(d);
-        draw_column(c, (cur_page()->graph == GR_LANES || cur_page()->graph == GR_LMIX) && c == 1u ? "LEVEL" : d->label,
+        draw_column(c, (cur_page()->graph == GR_LANES || cur_page()->graph == GR_LMIX) && c == 1u ? "LEVEL" :
+                    card_label(cur_page(), d->label),
                     val, unit,                          /* ((phase 9) TUNE DECAY; (2.0) LANE MIX's PAN) */
                     card_dead(cur_page(), c) ? VR_DIM : VR_LIVE,
                     d->fmt == F_ENUM && d->max < 2 ? -1 : RATIO(d, enum_rank(d, *vp)), param_icon(d, *vp));
     }
+    col_dy = 0;
 }
 
 
@@ -1599,6 +1684,14 @@ static void ui_draw_page(uint32_t counting)
         }
     }
     cursor_fix();
+    {   /* ((Coracle 1.4) stacked rows: another layout (rows shown, the row on, the track's outline): all drawn again */
+        static uint32_t stk_key;
+        uint32_t r, n = stk_rows(&r), k = n ? (n | r << 3 | song.sel << 6 | page_of_row(ui.page) << 10) + 1u : 0u;
+        if (k != stk_key) {
+            stk_key = k;
+            ui.force = 1;
+        }
+    }
     if (ui.force)
         draw_frame();
     felucca_dbg.stage = 3;

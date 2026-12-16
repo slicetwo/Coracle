@@ -580,13 +580,31 @@ static uint32_t large_kind(void)
            g == GR_FEEL || g == GR_SLICES || g == GR_EVENTS || g == GR_SONG || sheet_of(g) ? LK_LABEL : LK_TALL;
 }
 /* the geometry of the page shown: the cards' height, the panel's top and height */
+/* ((Coracle 1.4) a page with stacked rows (page_t.row 2, ui.c stk_rows): its rows' cards one under another, STK_P apart,
+ * the row SELECT is on outlined; the panel under them (STK_END its bottom, as without rows), drawn full size and
+ * squashed into that room (ui_graph.c draw_graph, gfx.c cv_squash; stk_full while it is drawn); four rows: none */
+#define STK_P 47
+#define STK_END (Y_GRAPH + H_GRAPH + FOOT_LINE)
+static uint8_t stk_full, col_dim;                /* (col_dim: a row SELECT is not on: its labels DIM) */
+static uint32_t col_dy;                          /* (the cards drawn: their row's offset) */
+static uint32_t stk_rows(uint32_t *r);
 static uint32_t card_h(void) { return large_kind() == LK_TALL ? LG_CARD_H : CARD_H; }
-static uint32_t graph_y(void) { return large_kind() == LK_TALL ? LG_Y_GRAPH : Y_GRAPH; }
+static uint32_t graph_y(void)
+{
+    uint32_t r, n = stk_full ? 0u : stk_rows(&r);
+    return n ? Y_LABEL + n * STK_P : large_kind() == LK_TALL ? LG_Y_GRAPH : Y_GRAPH;
+}
 /* (Skiff) BLOCKS: the footer is one line, as the B mockup's (no step strip): its canvas 16 px lower, the panel 16 px
  * taller (ADSR and LFO grow into it, the fixed layouts sit centred: graph_pad) */
 #define FOOT_LINE 16u
 static uint32_t foot_less(void) { return FOOT_LINE; }
-static uint32_t graph_h(void) { return (large_kind() == LK_TALL ? LG_H_GRAPH : H_GRAPH) + foot_less(); }
+static uint32_t graph_h(void)
+{
+    uint32_t r, n = stk_full ? 0u : stk_rows(&r);
+    if (n)                                       /* (GLO > DELAY: none, its MODE in the title) */
+        return Y_LABEL + n * STK_P < STK_END && cur_page()->graph != GR_DELAY ? STK_END - Y_LABEL - n * STK_P : 0u;
+    return (large_kind() == LK_TALL ? LG_H_GRAPH : H_GRAPH) + foot_less();
+}
 static int32_t graph_pad(void) { return (int32_t)foot_less() / 2; }
 static uint32_t foot_y(void) { return Y_FOOT + foot_less(); }
 static uint32_t foot_h(void) { return H_FOOT - foot_less(); }
@@ -1437,8 +1455,8 @@ static int row_hint(char *b, uint32_t n)
     }
     if (ui.home || ((page_rows(i, &r) < 2u) && !(sh && sh->nwin > 1u)) || (nx = page_after(i)) == NPAGES)
         return 0;
-    ti = PAGES[nx].title;
-    if (PAGES[nx].row && page_of_row(nx) == page_of_row(i)) {
+    ti = PAGES[nx].scope == SC_ENGINE ? eng_page_title(ENGINES[TSEL->eng_req % NENGINES], PAGES[nx].id[0]) : PAGES[nx].title;   /* ((1.4) OSC 2) */
+    if (PAGES[nx].row == 1u && page_of_row(nx) == page_of_row(i)) {   /* ((1.4) a stacked row: its own name whole) */
         uint32_t k = str_len(ht = PAGES[page_of_row(i)].title);
         if (!memcmp(ti, ht, k) && ti[k] == ' ') {
             ti += k + 1u;
@@ -1485,7 +1503,8 @@ static uint32_t step_off(uint32_t *all, uint32_t u)
 static const char *page_head(void)
 {
     static char hb[16];
-    const page_t *pg = cur_page();
+    uint32_t r;
+    const page_t *pg = stk_rows(&r) ? &PAGES[page_of_row(ui.page)] : cur_page();   /* ((1.4) stacked: the page's */
     const sheet_t *sh = sheet_of(pg->graph);
     uint32_t off, all;
     if (sh)
@@ -1493,6 +1512,11 @@ static const char *page_head(void)
     if (pg->scope == SC_ENGINE)                         /* ((Skiff U4, L5) EDIT: the engine's own name (OSC, KIT), the
                                                          * footer only where it is (n/m); the footer said it before) */
         return eng_page_title(ENGINES[TSEL->eng_req % NENGINES], pg->id[0]);
+    if (pg->graph == GR_DELAY && pg->fam == FAM_GLO && stk_rows(&r)) {   /* ((1.4) GLO > DELAY, its rows stacked: its MODE */
+        str_cpy(hb, "DELAY ", sizeof hb);
+        str_cpy(hb + 6, N_DMODE[(uint32_t)song.g[G_DMODE] % NELEM(N_DMODE)], sizeof hb - 6u);
+        return hb;
+    }
     if (!(step_page(pg->graph) || pg->graph == GR_FEEL))
         return pg->title;
     off = step_off(&all, 1);                            /* ((2.0, #44) a chain's steps counted on: NOTES 69) */
@@ -1870,6 +1894,23 @@ static void load_end(track_t *t)
 }
 
 #include "ui_take.c"                                  /* Skiff: SHIFT + SAVE, TAKES into the track (take_commit) */
+/* ((Coracle 1.4) the rows of the page shown when they stack (page_t.row 2: one under another, ui_draw.c draw_columns):
+ * how many are shown, *r the one SELECT is on; 0: they do not (one row, HOME, a layer, SHIFT, a FREE TAKE, LARGE's tall
+ * cards: a row a page, as the SEQ pages' rows) */
+static uint32_t stk_rows(uint32_t *r)
+{
+    uint32_t h, n, j, on = 0;
+    *r = 0;
+    if (ui.home || ui.layer || ui.shift || fr.on || ui.page >= NPAGES)
+        return 0;
+    h = page_of_row(ui.page);
+    for (j = h + 1u; j < NPAGES && PAGES[j].row && !on; j++)   /* (GENERATE: BOXIES' rows stack, GRILL's not) */
+        on = PAGES[j].row == 2u && page_visible(j);
+    if (!on || large_kind() == LK_TALL)
+        return 0;
+    n = page_rows(ui.page, r);
+    return n >= 2u ? (n > 4u ? 4u : n) : 0u;
+}
 
 /* the editor's SET right after a load on the selected track (an audition: G_ENGSEL, then the patch's
  * values): part of that load, the copy from before it stays */

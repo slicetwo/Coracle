@@ -776,8 +776,10 @@ static void graph_fcurve(uint16_t c, int32_t cut, int32_t res, uint32_t type, co
         pg_text(xc + 5, 20, b, T_TEXT);
     else
         pg_text_r(xc - 4, 20, b, T_TEXT);
-    pg_text(12, 135, "LOW", T_DIM);
-    pg_text_r(228, 135, "HIGH", T_DIM);
+    if (!stk_full) {                                 /* ((1.4) under stacked rows: no room under the curve) */
+        pg_text(12, 135, "LOW", T_DIM);
+        pg_text_r(228, 135, "HIGH", T_DIM);
+    }
 }
 /* TONE: ANALOG's or TABLE's (FTYPE CUTOFF RES: E0.. 4, 5, 6) */
 static void graph_tone(const track_t *t, uint16_t c)

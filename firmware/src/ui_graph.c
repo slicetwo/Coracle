@@ -1439,37 +1439,21 @@ static void lfox_draw(const track_t *t, uint32_t j, int32_t x0, int32_t w, int32
     if (mode != LXM_SHOT || l->run)
         cv_rect(x0 + clamp(x, 1, w - 2) - 2, cy - v * a / 32768 - 2, 5, 5, T_ACCENT);
 }
-/* LFO 2, 3, 4 ((ms14) B, C, D before): the page's LFO large, its MODE (and SYNC) over it; LFO MODES, SYNCS: the three side by side, each with
- * its own value under it */
+/* LFO 2, 3, 4 ((ms14) B, C, D before): the page's LFO large, its MODE (and SYNC) over it ((Coracle 1.4) on both its
+ * rows; LFO MODES, SYNCS, POLS, the three side by side, gone) */
 static void graph_lfox(const track_t *t, const page_t *pg, uint16_t c)
 {
     char b[24];
-    uint32_t j;
-    if (pg->id[0] >= P_XBRATE && (pg->id[0] - P_XBRATE) % 6u == LXF_RATE) {
-        const int16_t *p;
-        j = (pg->id[0] - P_XBRATE) / 6u;
-        p = &t->p[P_LX(j, 0)];
-        str_cpy(b, N_LXMODE[(uint32_t)p[LXF_MODE] % LXM_N], sizeof b);
-        if (p[LXF_SYNC]) {
-            str_cpy(b + str_len(b), "  SYNC ", sizeof b - str_len(b));
-            str_cpy(b + str_len(b), N_LSYNC[(uint32_t)p[LXF_SYNC] % NELEM(N_LSYNC)], sizeof b - str_len(b));
-        }
-        cv_text(PANEL_X0 + 2, 6, &AF_S, b, T_MID);
-        lfox_draw(t, j, PANEL_X0, PANEL_W, graph_ht / 2 + 6, 34 * graph_ht / 100, c);
-        return;
+    const int16_t *p;
+    uint32_t j = (pg->id[0] - P_XBRATE) / 6u % 3u;   /* (its RATE's row or its MODE's: the same LFO) */
+    p = &t->p[P_LX(j, 0)];
+    str_cpy(b, N_LXMODE[(uint32_t)p[LXF_MODE] % LXM_N], sizeof b);
+    if (p[LXF_SYNC]) {
+        str_cpy(b + str_len(b), "  SYNC ", sizeof b - str_len(b));
+        str_cpy(b + str_len(b), N_LSYNC[(uint32_t)p[LXF_SYNC] % NELEM(N_LSYNC)], sizeof b - str_len(b));
     }
-    for (j = 0; j < 3u; j++) {
-        int32_t x0 = PANEL_X0 + (int32_t)j * 77, w = 66;
-        uint32_t f = pg->id[0] == P_XBSYNC ? LXF_SYNC : LXF_MODE;
-        int32_t v = t->p[P_LX(j, f)];
-        const char *n = pg->id[0] == P_XBPOL ? N_LPOL[(uint32_t)t->p[P_XPOL(j)] & 1u] :
-                        f == LXF_SYNC ? N_LSYNC[(uint32_t)v % NELEM(N_LSYNC)] : N_LXMODE[(uint32_t)v % LXM_N];
-        b[0] = (char)('2' + j);                         /* ((ms14) LFO 2..4) */
-        b[1] = 0;
-        cv_text(x0 + w / 2 - text_w(&AF_S, b) / 2, 4, &AF_S, b, T_TEXT);
-        lfox_draw(t, j, x0, w, graph_ht / 2, 26 * graph_ht / 100, c);
-        cv_text(x0 + w / 2 - text_w(&AF_S, n) / 2, graph_ht - 4 - AF_S.asc, &AF_S, n, T_MID);
-    }
+    cv_text(PANEL_X0 + 2, 6, &AF_S, b, T_MID);
+    lfox_draw(t, j, PANEL_X0, PANEL_W, graph_ht / 2 + 6, 34 * graph_ht / 100, c);
 }
 
 /* (mutable-seq) MACRO A, B: the page's four MACROs, each a bar as it plays (mac_val: its LFOs on it too), a line where
@@ -3118,6 +3102,9 @@ static void draw_graph(void)
     uint32_t sig;
     int32_t pad = graph_pad();                       /* (Skiff) BLOCKS: the panel 16 px taller (ui.c foot_less): ADSR and
                                                       * LFO grow into it, the fixed layouts sit centred, pad lower */
+    uint32_t sr, sn = stk_rows(&sr), sh = graph_h(); /* ((Coracle 1.4) stacked rows: drawn full size, squashed to sh */
+    if (sn && !sh)                                   /* (four rows: none) */
+        return;
     if (!ui.home && pg->graph == GR_TRK && !fr.on) {
         draw_tracks();
         return;
@@ -3129,6 +3116,10 @@ static void draw_graph(void)
     if (!ui.force && sig == ui.graph_sig)
         return;
     ui.graph_sig = sig;
+    if (sn) {
+        stk_full = 1;
+        cv_squash_begin();
+    }
     cv_begin(240, graph_h(), T_BG);
     if (UX_CRYPT) {                                  /* (Skiff C3) CRYPT: stone in a double frame */
         cr_stone(3, 0, 234, (int32_t)graph_h(), T_SURF);
@@ -3358,6 +3349,10 @@ static void draw_graph(void)
         }
     }
     cv_oy = 0;
+    if (sn) {
+        stk_full = 0;
+        cv_squash(sh);
+    }
     if (!ui.home && !fr.on && strip_kind() == SK_NONE) {   /* ((Coracle 1.3) a page with rows: the row, "1/2", top right */
         uint32_t r, n = page_rows(ui.page, &r);
         if (n > 1u) {

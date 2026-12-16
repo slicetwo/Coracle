@@ -803,25 +803,28 @@ static const page_t PAGES[] = {
     {"CURVES", FAM_ENV, SC_TRACK, GR_CURVE, {P_ECRV, P_EG2CRV, P_EG3CRV, 0xFF}},          /* the three's CURVEs) */
     {"LFO 1", FAM_LFO, SC_TRACK, GR_LFO, {P_LRATE, P_LWAVE, P_LPHASE, P_LFADE}},   /* ((ms14) LFO, LFO 2 before: LFO 2..4
                                                                                * the three below) */
-    {"LFO 1 MORE", FAM_LFO, SC_TRACK, GR_LFO, {P_LSYNC, P_LTRIG, P_LPOL, P_ESYNC}},   /* (1.3, #16) SYNC TRIG POLARITY; (2.0)
-                                                                               * ENV SYNC, ENV DEST's of before */
-    /* (mutable-seq) LFO B, C, D (lfox.c): each its RATE SHAPE SLOPE SMOOTH, then the three's MODE and SYNC */
+    {"LFO 1 MORE", FAM_LFO, SC_TRACK, GR_LFO, {P_LSYNC, P_LTRIG, P_LPOL, P_ESYNC}, 2},   /* (1.3, #16) SYNC TRIG POLARITY;
+                                                                               * (2.0) ENV SYNC, ENV DEST's of before;
+                                                                               * ((Coracle 1.4) LFO 1's second row) */
+    /* (mutable-seq) LFO B, C, D (lfox.c): each its RATE SHAPE SLOPE SMOOTH; ((Coracle 1.4) under them its MODE SYNC POL,
+     * LFO MODES, SYNCS, POLS before) */
 #if !FELUCCA_FM4
     {"LFO 2", FAM_LFO, SC_TRACK, GR_LFOX, {P_XBRATE, P_XBSHAPE, P_XBSLOPE, P_XBSMOOTH}},
+    {"LFO 2 MORE", FAM_LFO, SC_TRACK, GR_LFOX, {P_XBMODE, P_XBSYNC, P_XBPOL, 0xFF}, 2},
     {"LFO 3", FAM_LFO, SC_TRACK, GR_LFOX, {P_XCRATE, P_XCSHAPE, P_XCSLOPE, P_XCSMOOTH}},
+    {"LFO 3 MORE", FAM_LFO, SC_TRACK, GR_LFOX, {P_XCMODE, P_XCSYNC, P_XCPOL, 0xFF}, 2},
     {"LFO 4", FAM_LFO, SC_TRACK, GR_LFOX, {P_XDRATE, P_XDSHAPE, P_XDSLOPE, P_XDSMOOTH}},
-    {"LFO MODES", FAM_LFO, SC_TRACK, GR_LFOX, {P_XBMODE, P_XCMODE, P_XDMODE, 0xFF}},
-    {"LFO SYNCS", FAM_LFO, SC_TRACK, GR_LFOX, {P_XBSYNC, P_XCSYNC, P_XDSYNC, 0xFF}},
-    {"LFO POLS", FAM_LFO, SC_TRACK, GR_LFOX, {P_XBPOL, P_XCPOL, P_XDPOL, 0xFF}},   /* ((ms14)) */
+    {"LFO 4 MORE", FAM_LFO, SC_TRACK, GR_LFOX, {P_XDMODE, P_XDSYNC, P_XDPOL, 0xFF}, 2},
     {"S&H", FAM_LFO, SC_TRACK, GR_NONE, {P_SHRATE, P_SHSYNC, P_SHSLEW, 0xFF}},   /* ((ms16) S&H and SLEW's clock) */
 #endif
     {"MOD", FAM_LFO, SC_TRACK, GR_MOD, {0xFF, P_M1SRC, P_M1DST, P_M1AMT}},   /* KNOB 1: the route (mod_ui_route; (2.0,
                                                                          * D 1A) LFO DEST and ENV DEST are its first 7) */
     {"FX", FAM_FX, SC_TRACK, GR_FX, {P_DIST, P_CHOR, P_DLY, P_REV}},
+    {"DRIVE", FAM_FX, SC_TRACK, GR_DRIVE, {P_DIST, P_DTYPE, P_DTONE, 0xFF}, 2},   /* (Skiff phase 9) DIST's TYPE, TONE;
+                                                                              * ((Coracle 1.4) FX's second row) */
     {"DELAY", FAM_FX, SC_TRACK, GR_FXDLY, {P_DLY, G_DTIME, G_DFDBK, G_DCOLOR}},   /* (2.5) the track's SEND, then GLO >
                                                                           * DELAY's (page_desc); PRESETS: MODE */
     {"REVERB", FAM_FX, SC_TRACK, GR_FXREV, {P_REV, G_RTYPE, G_RSIZE, G_RDAMP}},  /* (2.5) .. GLO > REVERB's */
-    {"DRIVE", FAM_FX, SC_TRACK, GR_DRIVE, {P_DIST, P_DTYPE, P_DTONE, 0xFF}},   /* (Skiff phase 9) DIST's TYPE, TONE */
     {"INSERT", FAM_FX, SC_TRACK, GR_INS, {P_ITYPE, P_IA, P_IB, P_IC}},   /* (1.3, from Felucca 1.5) the track's INSERT;
                                                                           * (2.5) PRESETS: its MIX (INSERT 2 before) */
     {"SLICER", FAM_FX, SC_TRACK, GR_SLCR, {P_SLCR, P_SLPAT, P_SLRATE, P_SLDEPTH}},
@@ -831,11 +834,11 @@ static const page_t PAGES[] = {
                                                                           * (2.5) STRUM, its DIR (voice.c) */
     {"FOLLOW", FAM_SCL, SC_TRACK, GR_FOLLOW, {P_FOLLOW, P_FMODE, P_FNOTE, 0xFF}},   /* (2.1) again: the chord follow */
     {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E0, P_E1, P_E2, P_E3}},
-    {"EDIT 3", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X0, P_X1, P_X2, P_X3}},   /* ((Coracle 1.2) the engine's eight more */
+    {"EDIT 3", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X0, P_X1, P_X2, P_X3}, 2},   /* ((Coracle 1.2) the engine's eight more */
     {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E4, P_E5, P_E6, P_E7}},   /* ((1.2.2) as the sound flows: EDIT 1, 3 the
                                                        * source, EDIT 2 its filter (ANALOG, TABLE: TONE), EDIT 4 after it
                                                        * (COLOR), then FILTER, FILTER 2, then VOICE */
-    {"EDIT 4", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X4, P_X5, P_X6, P_X7}},   /* (engine_t.edit2; none: not shown) */
+    {"EDIT 4", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X4, P_X5, P_X6, P_X7}, 2},   /* (engine_t.edit2; none: not shown) */
     {"OPERATOR", FAM_EDIT, SC_TRACK, GR_FMOP, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (FM6 LAB) FM6 only: an operator's values */
     {"ALL OPS", FAM_EDIT, SC_TRACK, GR_FMALL, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (FM6 LAB) FM6 only: the voice's (ui_fm6.c) */
     {"LANES", FAM_EDIT, SC_TRACK, GR_LANES, {0xFF, 0xFF, 0xFF, 0xFF}},   /* DRUM only: LANE, its LEVEL TUNE DECAY
@@ -856,21 +859,21 @@ static const page_t PAGES[] = {
     {"OP LEVEL", FAM_EDIT, SC_TRACK, GR_NONE, {P_FM1_LEVEL, P_FM2_LEVEL, P_FM3_LEVEL, P_FM4_LEVEL}},
 #endif
     {"FILTER", FAM_EDIT, SC_TRACK, GR_NONE, {P_VFMODE, P_VFTYPE, P_VFCUT, P_VFRES}},   /* ((Coracle 1.2) after any engine, its own */
-    {"FILTER 2", FAM_EDIT, SC_TRACK, GR_NONE, {P_VFENV, P_VFKEY, P_EG2_ATK, P_EG2_DEC}},   /* pages before it: vfilter.c; ENV AMT: ENV 2 */
+    {"FILTER 2", FAM_EDIT, SC_TRACK, GR_NONE, {P_VFENV, P_VFKEY, P_EG2_ATK, P_EG2_DEC}, 2},   /* pages before it: vfilter.c; ENV AMT: ENV 2 */
     {"VOICE", FAM_EDIT, SC_TRACK, GR_VOICE, {P_VOICE, P_GLIDE, P_GLMODE, P_PRIO}},
-    {"VOICE 2", FAM_EDIT, SC_TRACK, GR_VOICE2, {P_ALLOC, P_DETUNE, P_SPRD, 0xFF}},   /* ((U3, R4) PAN MUTE: MIXER's;
+    {"VOICE 2", FAM_EDIT, SC_TRACK, GR_VOICE2, {P_ALLOC, P_DETUNE, P_SPRD, 0xFF}, 2},   /* ((U3, R4) PAN MUTE: MIXER's;
                                                                                      * (1.3) SPREAD) */
     {"MIXER", FAM_TRK, SC_TRK, GR_TRK, {0, 1, 2, 3}},   /* GLO button; LEVEL PAN REV MUTE */
     {"MACRO A", FAM_GLO, SC_GLOBAL, GR_MACRO, {G_M1, G_M1 + 1, G_M1 + 2, G_M1 + 3}},   /* ((mutable-seq) the MACROs: mod.c */
     {"MACRO B", FAM_GLO, SC_GLOBAL, GR_MACRO, {G_M1 + 4, G_M1 + 5, G_M1 + 6, G_M8}},   /* M1..M8, MACRO 1..8) */
     {"DELAY", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DSYNC, G_DTIME, G_DFDBK, G_DMIX}},   /* ((U3, N4) the buses: FX's before;
                                                     * (ms12.4) SYNC by TIME (page_desc: its note or MS), COLOR on DLY TONE */
-    {"DELAY 2", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DA, G_DB, G_DC, G_DD}},   /* ((mutable-seq) the MODE's own: DLY_DESC) */
-    {"DLY TONE", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DFILT, G_DCOLOR, G_DRES, 0xFF}},   /* ((ms21) DIFFUSE gone) */   /* ((mutable-seq, ms12)) */
-    {"DLY MORE", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DREV, G_DCHO, G_DDRIFT, G_DDUCK}},   /* ((mutable-seq) its return onward; (ms12.4) DRIFT, DUCK) */
+    {"DELAY 2", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DA, G_DB, G_DC, G_DD}, 2},   /* ((mutable-seq) the MODE's own: DLY_DESC) */
+    {"DLY TONE", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DFILT, G_DCOLOR, G_DRES, 0xFF}, 2},   /* ((ms21) DIFFUSE gone) */   /* ((mutable-seq, ms12)) */
+    {"DLY MORE", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DREV, G_DCHO, G_DDRIFT, G_DDUCK}, 2},   /* ((mutable-seq) its return onward; (ms12.4) DRIFT, DUCK) */
     {"REVERB", FAM_GLO, SC_GLOBAL, GR_REVERB, {G_RTYPE, G_RSIZE, G_RDAMP, 0xFF}},   /* TYPE: ROOM / SPRING / HALL */
-    {"REV TONE", FAM_GLO, SC_GLOBAL, GR_REVERB, {G_RLOW, G_RHIGH, G_RDUCK, 0xFF}},   /* ((mutable-seq, ms12)) */
-    {"PLATE", FAM_GLO, SC_GLOBAL, GR_REVERB, {G_RPRE, G_RDIFF, G_RMOD, 0xFF}},   /* ((mutable-seq) TYPE PLATE's own */
+    {"REV TONE", FAM_GLO, SC_GLOBAL, GR_REVERB, {G_RLOW, G_RHIGH, G_RDUCK, 0xFF}, 2},   /* ((mutable-seq, ms12)) */
+    {"PLATE", FAM_GLO, SC_GLOBAL, GR_REVERB, {G_RPRE, G_RDIFF, G_RMOD, 0xFF}, 2},   /* ((mutable-seq) TYPE PLATE's own */
     {"CHORUS", FAM_GLO, SC_GLOBAL, GR_CHORUS, {G_CRATE, G_CDEPTH, G_CMODE, G_CFDBK}},   /* ((phase 9) MODE, FEEDBACK) */
     {"GLOBAL", FAM_GLO, SC_GLOBAL, GR_GLOBAL, {G_BPM, G_SWING, 0xFF, 0xFF}},   /* ((U3, R8) CLK TUNE: the MENU's) */
     {"PRESETS", FAM_SAVE, SC_GLOBAL, GR_BROWSE, {0xFF, 0xFF, 0xFF, 0xFF}},   /* browser: PRESETS knob / KNOB 1 */
@@ -889,14 +892,14 @@ static const page_t PAGES[] = {
     {"RATCHET", FAM_SEQ, SC_STEP, GR_FEEL, {0xFF, 0xFF, 0xFF, 0xFF}, 1},   /* ((Coracle 1.1) RATCHET RHYTHM VEL SPEED
                                                          * (ui.c feel_base); (1.3) FEEL's second row */
     /* (mutable-seq) the generators (gen.c): GENERATE always; EUCLID and GRIDS on a kit, MARBLES on the others, while
-     * GENERATE is on them (ui.c page_visible); (Coracle 1.3) GENERATE's rows */
+     * GENERATE is on them (ui.c page_visible); (Coracle 1.3) GENERATE's rows ((1.4) BOXIES': stacked, 2) */
     {"GENERATE", FAM_SEQ, SC_TRACK, GR_GEN, {P_GEN, P_GRST, 0xFF, 0xFF}},
     {"EUCLID", FAM_SEQ, SC_TRACK, GR_EUCLID, {0xFF, 0xFF, 0xFF, 0xFF}, 1},
     {"GRILL", FAM_SEQ, SC_TRACK, GR_GRIDS, {P_GRX, P_GRY, P_GRCHAOS, 0xFF}, 1},
     {"DENSITY", FAM_SEQ, SC_TRACK, GR_GRIDS, {P_GRDK, P_GRDS, P_GRDH, 0xFF}, 1},
-    {"BOXIES", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBSPRD, P_MBBIAS, P_MBSTEPS, P_MBDEJA}, 1},
-    {"BOXIES 2", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBLEN, P_MBRANGE, P_MBT, P_MBTBIAS}, 1},
-    {"BOXIES 3", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBRAT, P_MBGRND, P_MBPOLY, 0xFF}, 1},   /* ((ms20); (Coracle 1.1) NOTES) */
+    {"BOXIES", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBSPRD, P_MBBIAS, P_MBSTEPS, P_MBDEJA}, 2},
+    {"BOXIES 2", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBLEN, P_MBRANGE, P_MBT, P_MBTBIAS}, 2},
+    {"BOXIES 3", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBRAT, P_MBGRND, P_MBPOLY, 0xFF}, 2},   /* ((ms20); (Coracle 1.1) NOTES) */
     /* ((ms17) after Kria; (Coracle 1.3) LANES: each lane's LENGTH, then its DIV (no DIR: forward); TRNSPS its own */
     {"LANES", FAM_SEQ, SC_TRACK, GR_KLANES, {P_LNNOTE, P_LNVEL, P_LNPROB, P_LNRAT}},
     {"LANES DIV", FAM_SEQ, SC_TRACK, GR_KLANES, {P_LDNOTE, P_LDVEL, P_LDPROB, P_LDRAT}, 1},

@@ -32,6 +32,9 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
   notes on the track.
 - **Lanes** after Kria: NOTE, VEL, CHANCE, RATCH, each with its own length and clock division, and a TRANSPOSE lane of
   8 steps with random variation (RND, RANGE).
+- **Pages as rows** (1.4): a sound's related knobs on one page, two to four rows of four, the row SELECT is on
+  outlined and the others dimmed (OSC, TONE, FILTER, VOICE on every engine; LFO 1–4 each with its modes; FX with
+  DRIVE; GLO's DELAY and REVERB; GENERATE with BOXIES). See [Pages as rows](#pages-as-rows-coracle-14).
 - **Sequencer pages** (1.3): eight, some with rows SELECT steps through: NOTES, PATTERN, FEEL (CHANCE and RATCHET
   together), GENERATE (its generator's rows), LANES, TRNSPS, AUTOMATION, LISTS. See [the SEQ pages](#the-seq-pages-coracle-13).
 - **Play directions:** six more (CONV, DIVG, PEND, ODEV, WALK, SHUF); trig conditions **1ST** and **!1ST**.
@@ -222,7 +225,7 @@ too. Switching a track to DRUM-X keeps the kit the project has.
 <tr>
 <td><img src="docs/img/filter.png" alt="FILTER"><br><sub><b>FILTER</b>: the second filter, per note or per track, its type's curve</sub></td>
 <td><img src="docs/img/filter_2.png" alt="FILTER 2"><br><sub><b>FILTER 2</b>: its envelope and key tracking</sub></td>
-<td><img src="docs/img/lfox_modes.png" alt="LFO MODES"><br><sub><b>LFO MODES</b>: LFO 2 to 4 cycling, one-shot or random</sub></td>
+<td><img src="docs/img/lfox_modes.png" alt="LFO 3"><br><sub><b>LFO 3</b>: its MODE row, one-shot here, under its shape</sub></td>
 </tr>
 </table>
 
@@ -534,16 +537,18 @@ step, from any source (LFO, ENV, MODW, S&H, ..).
 
 ### LFO 2, 3, 4 and the 8-slot matrix (mutable-seq)
 
-(ms14) The LFOs are numbered: the first is **LFO 1** (its pages **LFO 1** and **LFO 1 MORE**, the latter "LFO 2"
-before), the three below **LFO 2**, **LFO 3**, **LFO 4** (B, C, D before), in the pages and the matrix alike.
+(ms14) The LFOs are numbered: the first is **LFO 1** (its rows **LFO 1** and **LFO 1 MORE**, the latter "LFO 2"
+before), the three below **LFO 2**, **LFO 3**, **LFO 4** (B, C, D before), in the pages and the matrix alike. (1.4)
+Each LFO is one page: LFO 2, 3 and 4 have RATE SHAPE SLOPE SMOOTH on the first row and MODE SYNC POL on the second
+(the LFO MODES, LFO SYNCS and LFO POLS pages are gone).
 
 Each track has three more LFOs after Mutable Instruments' Tides (its ideas; none of its code), on LFO › **LFO 2**,
 **LFO 3**, **LFO 4**: RATE, SHAPE (exponential › linear › sine › logarithmic › steps), SLOPE (ramp down › triangle ›
 ramp up: where the rise ends) and SMOOTH (below the middle a lowpass that rounds it alike at any rate; above it a
-wavefolder). **LFO MODES**: CYCLE (free, bipolar), SHOT (one cycle from each note, 0..+1 and resting at its end: an
+wavefolder). **MODE**: CYCLE (free, bipolar), SHOT (one cycle from each note, 0..+1 and resting at its end: an
 attack-decay envelope) or RANDOM (a new value each cycle, glided to along SHAPE's curve; SHAPE at its top: sample and
-hold). **LFO SYNCS**: as LFO 1's SYNC, a note value of the tempo (RATE then does nothing). (ms14) **LFO POLS**: each
-one's POLARITY, BI (around the value, as before) or UNI (0..+1, one way, as LFO 1's UNI; SHOT is always so). Each LFO
+hold). **SYNC**: as LFO 1's SYNC, a note value of the tempo (RATE then does nothing). (ms14) **POL**: its
+POLARITY, BI (around the value, as before) or UNI (0..+1, one way, as LFO 1's UNI; SHOT is always so). Each LFO
 has its own random generator. They are the matrix's sources **LFO 2**, **LFO 3**, **LFO 4**, and their RATE, SHAPE and
 SLOPE are its destinations (**2 RATE** .. **4 SLOPE**): an LFO can sweep another, or itself.
 
@@ -583,7 +588,7 @@ SELECT brings next:
 | NOTES | 1 | PITCH, START, LENGTH (whole steps), VELOCITY (a drum track: LANE, HIT, ACC, VELOCITY) |
 | PATTERN | 1 | LENGTH, DIV, SWING, GATE; PRESETS the direction |
 | FEEL | 2 | CHANCE, NUDGE, TYPE, GATE (the step's own; TRACK: PATTERN's); then RATCHET, RHYTHM, VEL, SPEED. Both grids shown, the ratchet's hits as bars (their timing and velocity) |
-| GENERATE | 1–4 | GENERATE, RESET, PRINT; then the generator's own rows (EUCLID; GRILL, DENSITY; BOXIES 1–3) |
+| GENERATE | 1–4 | GENERATE, RESET, PRINT; then the generator's own rows (EUCLID; GRILL, DENSITY; BOXIES 1–3: (1.4) all four rows on one page) |
 | LANES | 2 | NOTE, VEL, CHNC, RTCH: their LENGTH, then their DIV |
 | TRNSPS | 3 | LENGTH, DIV, RND, RANGE; steps 1–4; steps 5–8 |
 | AUTOMATION | 1 | the locks and moves |
@@ -675,6 +680,27 @@ Right (**SOFT**): the attack starts slow and swells, the decay and release run c
 The times stay what the knobs say; a curve turned mid-note carries on from where the envelope is (no click). ENV's,
 ENV 2's and ENV 3's pages draw their curve. Projects keep them (the project record grew from 2560 to 2688 bytes;
 records of before load with every CURVE at 0 and ENV 3 at its defaults), user sounds too.
+
+### Pages as rows (Coracle 1.4)
+
+Knobs that belong together share one page as rows of four, one under another. SELECT steps row by row, then on to the
+next page. The row the knobs turn is outlined in the track's colour, and the other rows stay on screen dimmed. The
+panel under the rows follows the row you're on, drawn smaller. The footer names the next row, and the page count at
+the right counts whole pages.
+
+| Page | Rows |
+| --- | --- |
+| EDIT › OSC (EDIT 1), TONE (EDIT 2) | the engine's four, then its four more (EDIT 3, EDIT 4) where it has them |
+| EDIT › FILTER | MODE TYPE CUTOFF RES; ENV AMT KEYTRK ATTACK DECAY |
+| EDIT › VOICE | VOICE GLIDE GL MODE PRIORITY; ALLOC DETUNE SPREAD |
+| LFO › LFO 1 | RATE WAVE PHASE FADE; SYNC TRIG POLARITY ENV SYNC |
+| LFO › LFO 2, 3, 4 | RATE SHAPE SLOPE SMOOTH; MODE SYNC POL |
+| FX › FX | the sends; DRIVE's DIST TYPE TONE |
+| GLO › DELAY | DELAY; the MODE's own (DELAY 2, TAPE REVERSE MULTI); DLY TONE; DLY MORE. No panel: the MODE is in the title |
+| GLO › REVERB | REVERB; REV TONE; PLATE (TYPE PLATE only) |
+| SEQ › GENERATE on BOXIES | GENERATE; BOXIES; BOXIES 2; BOXIES 3. No panel |
+
+MENU › LARGE keeps one row a page (its tall cards have no room for more).
 
 ### EDIT 3, EDIT 4 and the FILTER (Coracle 1.2)
 

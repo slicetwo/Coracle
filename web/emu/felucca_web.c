@@ -242,9 +242,9 @@ static void fl_plain_window_init(void) {}
 
 /* ------------------------------------------------- main.c and its HAL --- */
 #if FELUCCA_CPU2
-typedef struct { uint32_t magic, count, vec, pc, emu, dbg, rets, core; } fm1_crash_t;
+typedef struct { uint32_t magic, count, vec, pc, emu, dbg, rets, core, uptime_ms; } fm1_crash_t;
 #else
-typedef struct { uint32_t magic, count, vec, pc, emu, dbg, rets; } fm1_crash_t;
+typedef struct { uint32_t magic, count, vec, pc, emu, dbg, rets, uptime_ms; } fm1_crash_t;   /* ((Coracle 1.3.3) main.c hang_check: */
 #endif
 #define FM1_CRASH_MAGIC 0x43525348u
 static fm1_crash_t fm1_crash;                     /* (none: main.c boot_leds runs the sweep) */
@@ -273,6 +273,7 @@ static void fm1_reboot(void) {}
 static void fm1_enter_uboot(void) {}
 static void fm1_guard_lock_top(void) {}
 static void fm1_irq_enable_all(void) {}
+static uint32_t fm1_icfg(void) { return 0; }      /* ((Coracle 1.3.3) main.c hang_check's record) */
 static void fm1_irq_init(void) {}
 static void fm1_time_init(void) {}
 static void fm1_reset_reason(void) {}

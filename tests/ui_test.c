@@ -2466,8 +2466,8 @@ static int test_layer(void)
     bad += check("FX tap: nothing on press, the FX page when let go", ok && !ui.home && cur_page()->fam == FAM_FX);
     frames(320);                                       /* (not a double tap: #83) */
     press(B_FX);
-    bad += check("  a second tap: the next page of the family ((2.5) FX > DELAY)",
-                 str_eq(cur_page()->title, "DELAY") && cur_page()->graph == GR_FXDLY);
+    bad += check("  a second tap: the next page of the family ((2.5) FX > DELAY; (Coracle 1.4) FX's row DRIVE)",
+                 str_eq(cur_page()->title, "DRIVE") && cur_page()->graph == GR_DRIVE);
     ui_power_on();
     btn_down(B_FX);
     for (flash = 0, i = 0; i < 22u; i++) { frame(); flash |= ui.layer; }      /* 0.35 s */
@@ -8694,25 +8694,25 @@ static int test_u4(void)
         ui_power_on();
         go_title("EDIT 1"); frame();
         page_pos(ti);
-        ok = str_eq(page_head(), "OSC") && str_eq(ti, "1/8");   /* ((Coracle 1.2) EDIT 3, 4, FILTER, FILTER 2) */
+        ok = str_eq(page_head(), "OSC") && str_eq(ti, "1/4");   /* ((Coracle 1.4) OSC TONE FILTER VOICE, each two rows) */
         go_title("ENV"); frame();
         page_pos(ti);
-        bad += check("U4 L5: the header names the page (EDIT 1 on ANALOG: OSC), the footer only where (1/8, ENV 1/4)",
+        bad += check("U4 L5: the header names the page (EDIT 1 on ANALOG: OSC), the footer only where (1/4, ENV 1/4)",
                      ok && str_eq(page_head(), "ENV") && str_eq(ti, "1/4"));   /* ((2.0) ENV ENV 2; (mutable-seq) ENV 3, CURVES) */
         set_engine_of(TSEL, ENGI_FM6);                  /* (#7) a sheet counts as any page (was SELECT: ROWS) */
         TSEL->engine = TSEL->eng_req;
         go_page(GR_FMOP); frame();
         page_pos(ti);
-        ok = str_eq(ti, "3/8");
+        ok = str_eq(ti, "3/6");                        /* ((Coracle 1.4) FILTER, VOICE: two rows each) */
         go_page(GR_FMALL); frame();
         page_pos(ti);
-        ok &= str_eq(ti, "4/8");
+        ok &= str_eq(ti, "4/6");
         set_engine_of(TSEL, ENGI_DRUMX);
         TSEL->engine = TSEL->eng_req;
         go_page(GR_DXSND); frame();
         page_pos(ti);
-        bad += check("#7 the sheets show where they are: FM6 OPERATOR 3/8, ALL OPS 4/8, DRUM-X SOUND 3/6 ((2.0) LANE MIX "
-                     "after it; (Coracle 1.2) the FILTER after the sheets)", ok && str_eq(ti, "3/6"));
+        bad += check("#7 the sheets show where they are: FM6 OPERATOR 3/6, ALL OPS 4/6, DRUM-X SOUND 3/5 ((2.0) LANE MIX "
+                     "after it; (Coracle 1.2) the FILTER after the sheets)", ok && str_eq(ti, "3/5"));
     }
     ui_power_on();                                      /* F7: no silent dead ends */
     ui_prefs |= PREF_BPM_LOCK;                          /* (SELECT: the pages) */
@@ -10212,7 +10212,8 @@ static int test_fx_bus_pages(void)
     int16_t p0[P_COUNT];
     ui_power_on();
     go_page(GR_FXDLY); frame();
-    ok = cur_page()->fam == FAM_FX && str_eq(cur_page()->title, "DELAY") && str_eq(PAGES[ui.page - 1u].title, "FX");
+    ok = cur_page()->fam == FAM_FX && str_eq(cur_page()->title, "DELAY") && str_eq(PAGES[ui.page - 2u].title, "FX") &&
+         PAGES[ui.page - 1u].graph == GR_DRIVE;          /* ((Coracle 1.4) FX's row DRIVE between) */
     memcpy(p0, TSEL->p, sizeof p0);
     turn(EN_K1, 4);
     ok &= TSEL->p[P_DLY] == p0[P_DLY] + 4;
@@ -10255,8 +10256,8 @@ static int test_p9_pages(void)
     ui_power_on();
     go_title("DRIVE"); frame();
     ok = cur_page()->fam == FAM_FX && cur_page()->id[0] == P_DIST && cur_page()->id[1] == P_DTYPE &&
-         cur_page()->id[2] == P_DTONE && PAGES[ui.page - 1u].graph == GR_FXREV &&   /* ((2.5) after FX's DELAY, REVERB) */
-         PAGES[ui.page - 2u].graph == GR_FXDLY && str_eq(PAGES[ui.page - 3u].title, "FX");
+         cur_page()->id[2] == P_DTONE && PAGES[ui.page].row == 2u &&   /* ((Coracle 1.4) FX's second row) */
+         str_eq(PAGES[ui.page - 1u].title, "FX");
     turn(EN_K2, 2);
     turn(EN_K3, -5);
     bad += check("(phase 9) FX > DRIVE after FX: KNOB 2 TYPE (FOLD after two), KNOB 3 TONE",
