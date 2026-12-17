@@ -65,12 +65,14 @@ FM1_INLINE void fm1_audio_init(int32_t *buf, uint32_t half_words, void (*isr)(vo
     FM1_ALNK_CON1 |= 1u << 12;
     FM1_ALNK_CON1 |= 1u << 14;
     FM1_ALNK_ADR3 = (uint32_t)(uintptr_t)buf;
-    fm1__pc_out(6, 1);
     FM1_ALNK_CON1 &= ~(1u << 15);
     FM1_ALNK_CON2 = 0x0Fu;
     fm1_irq_attach(FM1_IRQ_ALNK0, isr, prio);
     FM1_ALNK_CON0 |= 0x800u;
-    fm1_delay_ms(5);
+    /* ((Coracle 1.4) PC6 (the codec's mute, as it behaves: low silent) only once its clocks have run steady on the
+     * zeroed buffer: high before them, as the stock bring-up had it (and again 5 ms on), the codec woke unclocked and
+     * popped through the speaker and the line out at every power-on */
+    fm1_delay_ms(50);
     fm1__pc_out(6, 1);
 }
 
@@ -86,4 +88,10 @@ FM1_INLINE void fm1_audio_ack_aux(uint8_t p)   /* the other three pendings */
 }
 FM1_INLINE uint32_t fm1_audio_free_half(void) { return ((FM1_ALNK_CON0 >> 15) & 1u) ^ 1u; }   /* 0 / 1 */
 FM1_INLINE void fm1_audio_ack_half(void) { FM1_ALNK_CON2 |= 0x08u; }
-FM1_INLINE void fm1_audio_stop(void) { FM1_ALNK_CON0 &= ~0x800u; }
+FM1_INLINE void fm1_audio_stop(void)            /* ((Coracle 1.4) muted first (PC6 low, its ramp under clocks still
+                                                 * running), then the DMA off: no pop to the crash screen, UPDATE MODE */
+{
+    fm1__pc_out(6, 0);
+    fm1_delay_ms(5);
+    FM1_ALNK_CON0 &= ~0x800u;
+}
