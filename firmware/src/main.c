@@ -102,6 +102,11 @@ static void fm1_fault(const fm1_crash_t *c)
     draw_text_line(10, 102, 220, &AF_M, b, UI_CRASH_INK, UI_CRASH_BG, 0);
     hexs(b, c->rets);
     draw_text_line(10, 120, 220, &AF_M, b, UI_CRASH_INK, UI_CRASH_BG, 0);
+    if (c->code_bad)                                  /* ((Coracle 1.4.4) the RAM code changed: where first */
+        hexs(b, c->code_at);
+    else
+        str_cpy(b, "CODE OK", sizeof b);
+    draw_text_line(10, 144, 220, &AF_M, b, UI_CRASH_INK, UI_CRASH_BG, 0);
     t0 = fm1_ticks();
     while ((uint32_t)(fm1_ticks() - t0) < 4000u * 1000u * FM1_TICKS_PER_US)
         ;
@@ -145,14 +150,34 @@ static uint8_t boot_clean;                    /* no crash, hang (WDT) or failed 
                                                * the sweep runs and the autosave is restored (project.c autosave_boot) */
 /* ((Coracle 1.4) a notice kept (the second core's, the last boot's crash): a header word for 1.5 s was easily missed. Said again
  * (its two lines in turn) for at least 10 s and then until the panel is touched */
-static struct { char t[24], w[24]; uint32_t at, idle; uint8_t on; } say_;
+static struct { char t[24], w[4][24]; uint32_t at, idle; uint8_t on, n, k; } say_;
 static void say_keep(const char *w)
 {
     str_cpy(say_.t, ui.msg, sizeof say_.t);
-    str_cpy(say_.w, w, sizeof say_.w);
+    str_cpy(say_.w[0], w, sizeof say_.w[0]);
+    say_.n = 1;
+    say_.k = 0;
     say_.at = fm1_ms;
     say_.idle = scrn.idle;
     say_.on = 1;
+}
+/* ((Coracle 1.4.4) a crash's notice: after its where, what kind (E: the CPU's fault flags, D: the guards'), and
+ * whether the code run from RAM was still as copied (CODE OK, or CODE BAD and the first word changed) */
+static void hexs(char *b, uint32_t v);
+static void say_crash(uint32_t rec)
+{
+    if (!rec || fm1_crash.vec == HANG_VEC_ || say_.n != 1u)
+        return;
+    str_cpy(say_.w[1], "E ", sizeof say_.w[1]);
+    hexs(say_.w[1] + 2, fm1_crash.emu);
+    str_cpy(say_.w[2], "D ", sizeof say_.w[2]);
+    hexs(say_.w[2] + 2, fm1_crash.dbg);
+    if (fm1_crash.code_bad) {
+        str_cpy(say_.w[3], "BAD ", sizeof say_.w[3]);
+        hexs(say_.w[3] + 4, fm1_crash.code_at);
+    } else
+        str_cpy(say_.w[3], "CODE OK", sizeof say_.w[3]);
+    say_.n = 4;
 }
 static void say_poll(void)
 {
@@ -162,8 +187,10 @@ static void say_poll(void)
         say_.on = 0;
         return;
     }
-    if (ui.msg_t <= 1u && !ui.msg2[0])             /* (its way out shown, or another word over: again) */
-        ui_way(say_.t, say_.w);
+    if (ui.msg_t <= 1u && !ui.msg2[0]) {           /* (its way out shown, or another word over: again, the next line) */
+        ui_way(say_.t, say_.w[say_.k]);
+        say_.k = (uint8_t)((say_.k + 1u) % say_.n);
+    }
 }
 /* ((Coracle 1.4) where the last boot ended, for its notice: AT and the fault's PC, HANG and the record's (or, a
  * watchdog reset without one, the main loop's last) stage and page */
@@ -213,6 +240,8 @@ static void hang_check(uint32_t m)
     fm1_crash.emu = (felucca_dbg.in_audio << 16) | (felucca_dbg.nested & 0xFFFFu);
     fm1_crash.dbg = felucca_dbg.timer_irqs;
     fm1_crash.uptime_ms = t4 / (1000u * FM1_TICKS_PER_US);
+    fm1_crash.code_bad = fm1_crash.code_at = 0;
+    fm1_code_check();                                  /* ((Coracle 1.4.4) the RAM code as copied? */
     fm1_irq_enable_all();                              /* (the interrupts back on: the one thing a loop can do) */
     last_t4 = fm1_ticks();
     while ((uint32_t)(fm1_ticks() - last_t4) < 100u * 1000u * FM1_TICKS_PER_US && fm1_ms == m)
@@ -418,6 +447,7 @@ static void fm1_main(void)
             crash_where(w, boot_rec);
             ui_way("CRASHED: NOW 320 MHZ", w);
             say_keep(w);
+            say_crash(boot_rec);
         }
         if ((*(volatile uint8_t *)&fm1_c1_gave_up || (c1_fell == 1u && fm1_ms > 1500u)) && !c1_told) {   /* ((Skiff 1.3) the ISR's: core 1
                                                          * misread or stopped answering on this FM-1, ((2.7, #126) or
@@ -431,16 +461,21 @@ static void fm1_main(void)
                 CPU2_BYTE &= (uint8_t)~1u;
                 settings_save();
             }
+            uint32_t rec = 0;
             if (fm1_crash.magic == FM1_CRASH_MAGIC && fm1_crash.core == 1u && fm1_crash.count != c1_crash0) {
                 str_cpy(w, "AT ", sizeof w);
                 hexs(w + 3, fm1_crash.pc);
-            } else if (c1_fell == 1u)                   /* (the last boot's crash or hang: where, crash_where) */
+                rec = 1;
+            } else if (c1_fell == 1u) {                 /* (the last boot's crash or hang: where, crash_where) */
                 crash_where(w, boot_rec);
+                rec = boot_rec;
+            }
             else
                 str_cpy(w, c1_fell == 1u ? "LAST BOOT CRASHED" : fm1_c1_gave_up == 2u ? "NO ANSWER" : "MISREAD",
                         sizeof w);
             ui_way("CORE 2 FAILED: 1 CORE", w);
             say_keep(w);
+            say_crash(rec);
             boot_bad = 0;
         }
         if (c1_nostart && !c1_told && fm1_ms > 1500u) {   /* ((Coracle 1.4) not started this boot: said (the setting
@@ -456,6 +491,7 @@ static void fm1_main(void)
             crash_where(w, boot_rec);
             ui_way("LAST BOOT CRASHED", w);
             say_keep(w);
+            say_crash(boot_rec);
         }
         say_poll();
         {

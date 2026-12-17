@@ -1087,11 +1087,12 @@ static void graph_euclid(const track_t *t, uint16_t c)
             cv_rect(36, y + 4, 192, 2, sel ? T_MID : T_DIM);
             continue;
         }
-        for (i = 0; i < n; i++) {
-            uint16_t col = eu_hit_at(t, l, i) ? (sel ? T_THEME : c) : T_RAISE;
+        for (i = 0; i < n; i++) {                  /* ((Coracle 1.4.4) a step keeps its colour, hit or rest; the
+                                                     * playhead a bar under it: recoloured, a pale track's hits and
+                                                     * playheads looked alike, the lanes' patterns seemed to move) */
+            cv_rect(36 + 6 * (int32_t)i, y, 5, 8, eu_hit_at(t, l, i) ? (sel ? T_THEME : c) : T_RAISE);
             if (song.playing && i == pos % n)
-                col = eu_hit_at(t, l, i) ? T_TEXT : T_MID;
-            cv_rect(36 + 6 * (int32_t)i, y, 5, 10, col);
+                cv_rect(36 + 6 * (int32_t)i, y + 9, 5, 2, T_TEXT);
         }
     }
 }

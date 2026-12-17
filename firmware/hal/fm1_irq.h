@@ -47,6 +47,7 @@ typedef struct {
 #if FM1_CPU1_USED
     uint32_t core;                           /* (Skiff 1.3) 1 = the second core's (its sp on its stacks, fm1_cpu1.h) */
 #endif
+    uint32_t code_bad, code_at;              /* ((Coracle 1.4.4) RAM code words unlike their flash copy, the first's address */
 } fm1_crash_t;
 /* Not static: .noinit holds whatever the last run (or power-on) left, and a
  * file-local object would let the compiler assume its zero initial value and
@@ -55,6 +56,20 @@ fm1_crash_t fm1_crash __attribute__((section(".noinit")));
 
 extern const char fm1_fatal_stubs[];
 static void fm1_fault(const fm1_crash_t *c);   /* application: report, then reset */
+extern uint32_t _rt_start[], _rt_end[], _rt_load[];
+/* ((Coracle 1.4.4) is the code run from RAM still what was copied there at boot (main.c)? A stray write over it would
+ * crash where nothing is wrong: this tells the two apart */
+static void fm1_code_check(void)
+{
+    const volatile uint32_t *d = _rt_start, *s = _rt_load;
+    uint32_t bad = 0, at = 0;
+    for (; d < _rt_end; d++, s++)
+        if (*d != *s && !bad++)
+            at = (uint32_t)(uintptr_t)d;
+    fm1_crash.code_bad = bad;
+    fm1_crash.code_at = at;
+}
+
 
 static void fm1_irq_init(void)
 {
@@ -117,6 +132,11 @@ void fm1_fault_c(uint32_t *f)
         fm1_crash.psr = f[20];
         fm1_crash.icfg = f[21];
         fm1_crash.uptime_ms = *(volatile uint32_t *)0x10804u / 24000u;
+        fm1_crash.emu = FM1_EMU_MSG;
+        fm1_crash.dbg = FM1_DBG_MSG;
+        fm1_crash.code_bad = fm1_crash.code_at = 0;
+        __asm__ volatile("csync" ::: "memory");
+        fm1_code_check();                     /* (last: a read of the flash copy that faults leaves the rest kept) */
         __asm__ volatile("csync" ::: "memory");
         for (;;)
             ;
@@ -144,6 +164,8 @@ void fm1_fault_c(uint32_t *f)
 #if FM1_CPU1_USED
     fm1_crash.core = 0;
 #endif
+    fm1_crash.code_bad = fm1_crash.code_at = 0;
+    fm1_code_check();                         /* ((Coracle 1.4.4) last, as above) */
     fm1_fault(&fm1_crash);
     for (;;)
         ;
