@@ -601,8 +601,8 @@ static uint32_t foot_less(void) { return FOOT_LINE; }
 static uint32_t graph_h(void)
 {
     uint32_t r, n = stk_full ? 0u : stk_rows(&r);
-    if (n)                                       /* (GLO > DELAY: none, its MODE in the title) */
-        return Y_LABEL + n * STK_P < STK_END && cur_page()->graph != GR_DELAY ? STK_END - Y_LABEL - n * STK_P : 0u;
+    if (n)
+        return Y_LABEL + n * STK_P < STK_END ? STK_END - Y_LABEL - n * STK_P : 0u;
     return (large_kind() == LK_TALL ? LG_H_GRAPH : H_GRAPH) + foot_less();
 }
 static int32_t graph_pad(void) { return (int32_t)foot_less() / 2; }
@@ -1512,9 +1512,9 @@ static const char *page_head(void)
     if (pg->scope == SC_ENGINE)                         /* ((Skiff U4, L5) EDIT: the engine's own name (OSC, KIT), the
                                                          * footer only where it is (n/m); the footer said it before) */
         return eng_page_title(ENGINES[TSEL->eng_req % NENGINES], pg->id[0]);
-    if (pg->graph == GR_DELAY && pg->fam == FAM_GLO && stk_rows(&r)) {   /* ((1.4) GLO > DELAY, its rows stacked: its MODE */
-        str_cpy(hb, "DELAY ", sizeof hb);
-        str_cpy(hb + 6, N_DMODE[(uint32_t)song.g[G_DMODE] % NELEM(N_DMODE)], sizeof hb - 6u);
+    if (pg->graph == GR_DELAY && pg->fam == FAM_GLO && stk_rows(&r)) {   /* (DELAY's and DLY TONE's) */   /* ((1.4) GLO > DELAY, its rows stacked: its MODE */
+        str_cpy(hb, str_eq(pg->title, "DELAY") ? "DELAY " : "DLY ", sizeof hb);
+        str_cpy(hb + str_len(hb), N_DMODE[(uint32_t)song.g[G_DMODE] % NELEM(N_DMODE)], sizeof hb - str_len(hb));
         return hb;
     }
     if (!(step_page(pg->graph) || pg->graph == GR_FEEL))

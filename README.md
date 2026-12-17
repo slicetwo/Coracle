@@ -701,7 +701,8 @@ the right counts whole pages.
 | LFO › LFO 2, 3, 4 | RATE SHAPE SLOPE SMOOTH; MODE SYNC POL |
 | FX › FX | the sends; DRIVE's DIST TYPE TONE |
 | ARP › ARP 2 | SWING CHANCE HOLD ORDER; SOURCE (KEYS STEPS BOTH) |
-| GLO › DELAY | DELAY; the MODE's own (DELAY 2, TAPE REVERSE MULTI); DLY TONE; DLY MORE. No panel: the MODE is in the title |
+| GLO › DELAY | DELAY; the MODE's own (DELAY 2: TAPE, REVERSE, MULTI), with the echoes under them |
+| GLO › DLY TONE | DLY TONE; DLY MORE, with the echoes under them |
 | GLO › REVERB | REVERB; REV TONE; PLATE (TYPE PLATE only) |
 | SEQ › GENERATE on BOXIES | GENERATE; BOXIES; BOXIES 2; BOXIES 3. No panel |
 

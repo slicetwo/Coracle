@@ -140,32 +140,43 @@ static void felucca_init(void)
  * reset), a hang (a WDT reset) or a failed boot (bootguard: the last one died within its first 30 s): straight to the
  * UI. The UBOOT paths never get here. */
 static uint32_t crash_seen __attribute__((section(".noinit")));   /* fm1_crash.count at the last boot */
+#define HANG_VEC_ 0x48414E47u                          /* "HANG": hang_check's record */
 static uint8_t boot_clean;                    /* no crash, hang (WDT) or failed boot before this one (boot_leds):
                                                * the sweep runs and the autosave is restored (project.c autosave_boot) */
-#if FELUCCA_CPU2
-/* ((Coracle 1.4) the second core's notice kept: a header word for 1.5 s was easily missed while playing. Said again
+/* ((Coracle 1.4) a notice kept (the second core's, the last boot's crash): a header word for 1.5 s was easily missed. Said again
  * (its two lines in turn) for at least 10 s and then until the panel is touched */
-static struct { char t[24], w[24]; uint32_t at, idle; uint8_t on; } c1_say;
-static void c1_say_keep(const char *w)
+static struct { char t[24], w[24]; uint32_t at, idle; uint8_t on; } say_;
+static void say_keep(const char *w)
 {
-    str_cpy(c1_say.t, ui.msg, sizeof c1_say.t);
-    str_cpy(c1_say.w, w, sizeof c1_say.w);
-    c1_say.at = fm1_ms;
-    c1_say.idle = scrn.idle;
-    c1_say.on = 1;
+    str_cpy(say_.t, ui.msg, sizeof say_.t);
+    str_cpy(say_.w, w, sizeof say_.w);
+    say_.at = fm1_ms;
+    say_.idle = scrn.idle;
+    say_.on = 1;
 }
-static void c1_say_poll(void)
+static void say_poll(void)
 {
-    if (!c1_say.on)
+    if (!say_.on)
         return;
-    if (fm1_ms - c1_say.at > 10000u && scrn.idle != c1_say.idle) {
-        c1_say.on = 0;
+    if (fm1_ms - say_.at > 10000u && scrn.idle != say_.idle) {
+        say_.on = 0;
         return;
     }
     if (ui.msg_t <= 1u && !ui.msg2[0])             /* (its way out shown, or another word over: again) */
-        ui_way(c1_say.t, c1_say.w);
+        ui_way(say_.t, say_.w);
 }
-#endif
+/* ((Coracle 1.4) where the last boot ended, for its notice: AT and the fault's PC, HANG and the record's (or, a
+ * watchdog reset without one, the main loop's last) stage and page */
+static void crash_where(char *w, uint32_t rec)
+{
+    if (rec && fm1_crash.vec != HANG_VEC_) {
+        str_cpy(w, "AT ", 16);
+        hexs(w + 3, fm1_crash.pc);
+    } else {
+        str_cpy(w, "HANG ", 16);
+        hexs(w + 5, rec ? fm1_crash.pc : (felucca_dbg.prev_stage << 16) | (felucca_dbg.prev_page & 0xFFFFu));
+    }
+}
 static uint32_t boot_crashed(void)            /* the last boot ended in a crash or a hang (WDT); ((2.7, #126)
                                                * fm1_main: 2 CORES then falls back to 1) */
 {
@@ -181,7 +192,7 @@ static uint32_t boot_crashed(void)            /* the last boot ended in a crash 
  * a hang. Its record (fm1_crash: vec "HANG", pc the main loop's stage and page, rets ICFG, emu the audio ISR's
  * in_audio and nesting, dbg TIMER5's count), the interrupts on again; ticking again within 100 ms: going on, and the
  * header says so with the record's pc (MENU's last fault); else the crash screen and a restart */
-#define HANG_VEC 0x48414E47u                           /* "HANG" */
+#define HANG_VEC HANG_VEC_
 static void hang_check(uint32_t m)
 {
     static uint32_t last_ms, last_t4;
@@ -243,6 +254,14 @@ static void boot_music(void)
 static void fm1_main(void)
 {
     uint32_t ms;
+    /* ((Coracle 1.4) the last boot crashed (a record this boot has not seen, core 0's) or hung (a watchdog reset):
+     * said once the UI is up, kept on screen, with where (crash_where); before, only the red screen's 4 s told */
+    uint8_t boot_rec = fm1_crash.magic == FM1_CRASH_MAGIC && fm1_crash.count != crash_seen
+#if FELUCCA_CPU2
+                       && fm1_crash.core != 1u
+#endif
+        ;
+    uint8_t boot_bad = boot_rec || (fm1_boot.p3_rst & 4u);
 #if FELUCCA_CPU2
     uint8_t c1_told = 0;
     uint32_t c1_crash0 = fm1_crash.magic == FM1_CRASH_MAGIC ? fm1_crash.count : 0u;   /* ((Coracle 1.3.3) core 2's
@@ -389,13 +408,18 @@ static void fm1_main(void)
             bootguard.failed = 0;
         }
 #if FELUCCA_CPU2
-        if (c1_fell == 2u) {                            /* ((2.7.1, #126) a crash on 2 CORES at 360: 320 from now on,
-                                                         * both cores still (ui.c cpu_boot_byte); saved, said once */
+        if (c1_fell == 2u && fm1_ms > 1500u) {          /* ((2.7.1, #126) a crash on 2 CORES at 360: 320 from now on,
+                                                         * both cores still (ui.c cpu_boot_byte); saved, said once,
+                                                         * ((Coracle 1.4) with where, and kept on screen) */
+            char w[16];
             c1_fell = 0;
+            boot_bad = 0;
             settings_save();
-            ui_message("CRASHED: NOW 320 MHZ");
+            crash_where(w, boot_rec);
+            ui_way("CRASHED: NOW 320 MHZ", w);
+            say_keep(w);
         }
-        if ((*(volatile uint8_t *)&fm1_c1_gave_up || c1_fell == 1u) && !c1_told) {   /* ((Skiff 1.3) the ISR's: core 1
+        if ((*(volatile uint8_t *)&fm1_c1_gave_up || (c1_fell == 1u && fm1_ms > 1500u)) && !c1_told) {   /* ((Skiff 1.3) the ISR's: core 1
                                                          * misread or stopped answering on this FM-1, ((2.7, #126) or
                                                          * the last boot crashed or hung on 2 CORES: above): one core
                                                          * from now on, the setting back to 1 CORE (MENU > CPU 2 CORES
@@ -410,23 +434,30 @@ static void fm1_main(void)
             if (fm1_crash.magic == FM1_CRASH_MAGIC && fm1_crash.core == 1u && fm1_crash.count != c1_crash0) {
                 str_cpy(w, "AT ", sizeof w);
                 hexs(w + 3, fm1_crash.pc);
-            } else if (c1_fell == 1u && (fm1_boot.p3_rst & 4u)) {   /* (a watchdog reset: the main loop's stage, page) */
-                str_cpy(w, "HANG ", sizeof w);
-                hexs(w + 5, (felucca_dbg.prev_stage << 16) | (felucca_dbg.prev_page & 0xFFFFu));
-            } else
+            } else if (c1_fell == 1u)                   /* (the last boot's crash or hang: where, crash_where) */
+                crash_where(w, boot_rec);
+            else
                 str_cpy(w, c1_fell == 1u ? "LAST BOOT CRASHED" : fm1_c1_gave_up == 2u ? "NO ANSWER" : "MISREAD",
                         sizeof w);
             ui_way("CORE 2 FAILED: 1 CORE", w);
-            c1_say_keep(w);
+            say_keep(w);
+            boot_bad = 0;
         }
         if (c1_nostart && !c1_told && fm1_ms > 1500u) {   /* ((Coracle 1.4) not started this boot: said (the setting
                                                          * kept: the next power-on tries again) */
             c1_told = 1;
             ui_way("CORE 2 OFF THIS BOOT", c1_nostart == 1u ? "IT DID NOT START" : "LAST BOOT FAILED");
-            c1_say_keep(ui.msg2);
+            say_keep(ui.msg2);
         }
-        c1_say_poll();
 #endif
+        if (boot_bad && fm1_ms > 1600u) {               /* ((Coracle 1.4) a crash or a hang, nothing else said of it */
+            char w[16];
+            boot_bad = 0;
+            crash_where(w, boot_rec);
+            ui_way("LAST BOOT CRASHED", w);
+            say_keep(w);
+        }
+        say_poll();
         {
             int32_t b = fm1_adc_read(FM1_ADC_BATT);     /* battery: slow IIR */
             if (b > 0)

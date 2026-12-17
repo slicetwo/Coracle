@@ -869,7 +869,8 @@ static const page_t PAGES[] = {
     {"DELAY", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DSYNC, G_DTIME, G_DFDBK, G_DMIX}},   /* ((U3, N4) the buses: FX's before;
                                                     * (ms12.4) SYNC by TIME (page_desc: its note or MS), COLOR on DLY TONE */
     {"DELAY 2", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DA, G_DB, G_DC, G_DD}, 2},   /* ((mutable-seq) the MODE's own: DLY_DESC) */
-    {"DLY TONE", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DFILT, G_DCOLOR, G_DRES, 0xFF}, 2},   /* ((ms21) DIFFUSE gone) */   /* ((mutable-seq, ms12)) */
+    {"DLY TONE", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DFILT, G_DCOLOR, G_DRES, 0xFF}},   /* ((Coracle 1.4) a page again:
+                                                                               * DELAY's own with its panel, the echoes */   /* ((ms21) DIFFUSE gone) */   /* ((mutable-seq, ms12)) */
     {"DLY MORE", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DREV, G_DCHO, G_DDRIFT, G_DDUCK}, 2},   /* ((mutable-seq) its return onward; (ms12.4) DRIFT, DUCK) */
     {"REVERB", FAM_GLO, SC_GLOBAL, GR_REVERB, {G_RTYPE, G_RSIZE, G_RDAMP, 0xFF}},   /* TYPE: ROOM / SPRING / HALL */
     {"REV TONE", FAM_GLO, SC_GLOBAL, GR_REVERB, {G_RLOW, G_RHIGH, G_RDUCK, 0xFF}, 2},   /* ((mutable-seq, ms12)) */

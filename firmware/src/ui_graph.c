@@ -3355,7 +3355,8 @@ static void draw_graph(void)
     }
     if (!ui.home && !fr.on && strip_kind() == SK_NONE) {   /* ((Coracle 1.3) a page with rows: the row, "1/2", top right */
         uint32_t r, n = page_rows(ui.page, &r);
-        if (n > 1u) {
+        if (n > 1u && pg->graph != GR_DELAY) {          /* ((1.4) DELAY's: its PRESETS dial there; the rows' outline
+                                                         * says which) */
             char rb[8];
             fmt_kn(rb, (int32_t)r + 1, (int32_t)n);
             cv_text_r(234, 3 - AF_S_CAP_Y, &AF_S, rb, c, cv_bg);   /* (the track's colour) */
