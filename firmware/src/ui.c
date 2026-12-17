@@ -601,8 +601,8 @@ static uint32_t foot_less(void) { return FOOT_LINE; }
 static uint32_t graph_h(void)
 {
     uint32_t r, n = stk_full ? 0u : stk_rows(&r);
-    if (n)
-        return Y_LABEL + n * STK_P < STK_END ? STK_END - Y_LABEL - n * STK_P : 0u;
+    if (n)                                       /* (GLO > DELAY: none, its MODE in the title) */
+        return Y_LABEL + n * STK_P < STK_END && cur_page()->graph != GR_DELAY ? STK_END - Y_LABEL - n * STK_P : 0u;
     return (large_kind() == LK_TALL ? LG_H_GRAPH : H_GRAPH) + foot_less();
 }
 static int32_t graph_pad(void) { return (int32_t)foot_less() / 2; }
