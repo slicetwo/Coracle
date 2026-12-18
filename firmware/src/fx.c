@@ -1124,7 +1124,7 @@ static void rev_run(uint32_t rt, const int32_t *rev_in, int32_t *out, uint32_t n
  * chorus's and the delay's */
 static int32_t rv_in[CTL], rv_out[CTL];
 static uint8_t rv_n, rv_rt, rv_duck;
-static void rev_job(void)
+static __attribute__((noinline)) void rev_job(void)    /* (out of line: c1_parts, in RAM, calls it far) */
 {
     uint32_t i, n = rv_n, rt = rv_rt;
     for (i = 0; i < CTL; i++)
@@ -1845,7 +1845,7 @@ static AUDIO_RAM void c1_parts(uint32_t arg)            /* arg: the tracks (bit 
     uint32_t i, n = arg >> 8;
     mixsum_t *sm = &mx[1];
     if (arg & C1_REV)                                   /* ((Coracle 1.4.4) the reverb's job (rev_job) */
-        rev_job();
+        AUDIO_FAR(rev_job)();
     for (i = 0; i < n; i++)
         sm->l[i] = sm->r[i] = sm->c[i] = sm->d[i] = sm->e[i] = sm->v[i] = 0;
     for (i = 0; i < NPART; i++)
