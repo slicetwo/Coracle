@@ -1000,9 +1000,11 @@ static int32_t part_buf[CTL];                            /* a part's block (mix_
 
 /* the model changed (to rt): the old one's block fades out (HALL's stereo difference with it), its buffers are
  * cleared, the new one starts from silence */
+static int32_t rv_tmp[CTL];                             /* ((Coracle 1.4.4) rev_switch's: the job may run on the second
+                                                         * core while this one renders its tracks in part_buf */
 static __attribute__((noinline)) void rev_switch(const int32_t *rev_in, int32_t *wet, uint32_t n, int32_t rt)
 {
-    int32_t *t = part_buf, g = 65536, d = 65536 / (int32_t)n;
+    int32_t *t = rv_tmp, g = 65536, d = 65536 / (int32_t)n;
     uint32_t i;
     for (i = 0; i < n; i++)
         t[i] = 0;
@@ -1113,6 +1115,32 @@ static void rev_run(uint32_t rt, const int32_t *rev_in, int32_t *out, uint32_t n
     else
         rev_model(rt, rev_in, out, n);
 }
+
+/* ((Coracle 1.4.4) the reverb one block behind: fx_buses leaves its input (after REV TONE) in rv_in and adds the
+ * output rv_out of the last job; the job (rev_job) runs at the start of the next block, on the second core alongside
+ * this one's tracks when it runs (c1_parts), else here, before the tracks. The same order of work either way, so one
+ * core and two give the same sound; the reverb comes a block (CTL samples, 0.7 ms) later, its own pre-delay longer
+ * by that. HALL's and PLATE's stereo difference (rev_side, hl.side) as before: this block's, before fx_buses adds the
+ * chorus's and the delay's */
+static int32_t rv_in[CTL], rv_out[CTL];
+static uint8_t rv_n, rv_rt, rv_duck;
+static void rev_job(void)
+{
+    uint32_t i, n = rv_n, rt = rv_rt;
+    for (i = 0; i < CTL; i++)
+        rv_out[i] = 0;
+    hl.side = 0;
+    if (!n)
+        return;
+    if (rt != fx.rtype)
+        rev_switch(rv_in, rv_out, n, (int32_t)rt);
+    else
+        rev_run(rt, rv_in, rv_out, n);
+    if (rv_duck)                                        /* ((ms12) DUCK: the reverb's tail down while its send plays) */
+        dx_duck(rv_in, 0, &dx.renv, &dx.rgain, rv_duck, rv_out, hl.side ? rev_side : 0, n);
+    else
+        dx.rgain = 32767, dx.renv = 0;
+}
 static int dly_zero(uint32_t len)
 {
     return !(fx.dly_lp | fx.dly_lpr | fx.dpl | fx.dpr | fx.dmp | fx.dsp | dm.lp2 | dm.sat | dm.hev |
@@ -1157,7 +1185,6 @@ static void dly_block(const int32_t *in, const int32_t *inr, int32_t *wet, int32
  * the delay first, its return apart (fx_dret), the chorus and the reverb fed it too */
 static int32_t fx_sd[CTL] __attribute__((section(".pool")));   /* (2.5) the chorus's and the delay's left minus right */
 static int32_t fx_dret[CTL], fx_cin[CTL], fx_rin[CTL];   /* ((mutable-seq) .bss: the pool is full) */
-static int32_t fx_rout[CTL];                            /* ((mutable-seq, ms12) the reverb's own, DUCK on: .bss */
 static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t *dly_inr, const int32_t *rev_in,
                      int32_t *wet, uint32_t n)
 {
@@ -1224,7 +1251,6 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
             wet[i] += mulq15(fx_dret[i], dmix);
     else
         dly_block(dly_in, dly_inr, wet, sd, n, fb, col, dmix, want, plate);
-    hl.side = 0;
     if (rlo || rhi < 127) {                             /* ((mutable-seq, ms12) REV TONE: the send's LOW CUT, HIGH CUT
                                                          * (one-poles; 0 and 127: none, as before) */
         int32_t gl = SVF_G[rlo], gh = SVF_G[rhi];
@@ -1242,23 +1268,11 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
         rev_in = fx_rin;
     } else
         dx.rl = dx.rh = 0;
-    if (rduck) {                                        /* ((ms12) DUCK: the reverb's tail down while its send plays) */
-        for (i = 0; i < n; i++)
-            fx_rout[i] = 0;
-        if (rt != fx.rtype)
-            rev_switch(rev_in, fx_rout, n, (int32_t)rt);
-        else
-            rev_run(rt, rev_in, fx_rout, n);
-        dx_duck(rev_in, 0, &dx.renv, &dx.rgain, rduck, fx_rout, hl.side ? rev_side : 0, n);
-        for (i = 0; i < n; i++)
-            wet[i] += fx_rout[i];
-    } else {
-        dx.rgain = 32767, dx.renv = 0;
-    if (rt != fx.rtype)
-        rev_switch(rev_in, wet, n, (int32_t)rt);
-    else
-        rev_run(rt, rev_in, wet, n);
+    for (i = 0; i < n; i++) {                           /* ((Coracle 1.4.4) the last block's reverb out, this one's in */
+        wet[i] += rv_out[i];
+        rv_in[i] = rev_in[i];
     }
+    rv_n = (uint8_t)n, rv_rt = (uint8_t)rt, rv_duck = (uint8_t)rduck;
     if (sd) {                                           /* ((2.5) the chorus's and the delay's sides, with HALL's) */
         for (i = 0; i < n; i++)
             rev_side[i] = (hl.side ? rev_side[i] : 0) + sd[i];
@@ -1824,10 +1838,14 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
 #endif
 static uint32_t c1_blocks;                              /* blocks the second core took tracks of (console) */
 
+#define C1_REV 0x80u                                    /* ((Coracle 1.4.4) c1_parts' arg: the reverb's job too */
+_Static_assert(NPART < 8, "c1_parts: the tracks' bits below C1_REV");
 static AUDIO_RAM void c1_parts(uint32_t arg)            /* arg: the tracks (bit k = track k) | n << 8 */
 {
     uint32_t i, n = arg >> 8;
     mixsum_t *sm = &mx[1];
+    if (arg & C1_REV)                                   /* ((Coracle 1.4.4) the reverb's job (rev_job) */
+        rev_job();
     for (i = 0; i < n; i++)
         sm->l[i] = sm->r[i] = sm->c[i] = sm->d[i] = sm->e[i] = sm->v[i] = 0;
     for (i = 0; i < NPART; i++)
@@ -1835,21 +1853,27 @@ static AUDIO_RAM void c1_parts(uint32_t arg)            /* arg: the tracks (bit 
             mix_part(&trk[i], n, sm);
 }
 
-/* which tracks go to the second core: the split of the last block's costs that leaves the busier core the least; none
- * when that saves less than handing them over costs (C1_HAND) */
+/* which tracks go to the second core: the split of the last block's costs that leaves the busier core the least
+ * ((Coracle 1.4.4) with the reverb job always there now: C1_HAND unused) */
 #define C1_HAND 40u
+/* ((Coracle 1.4.4) the reverb job's cost, as the tracks' (host instructions a sample): asleep next to nothing */
+static uint32_t rev_cost(void)
+{
+    static const uint16_t C[RT_N] = {150, 120, 260, 370};   /* ROOM SPRING HALL PLATE */
+    return fxs_rev.on ? 10u : C[rv_rt % RT_N];
+}
 static __attribute__((noinline)) uint32_t mix_split(void)
 {
-    uint32_t m, i, best = 0, all = 0, lo;
+    uint32_t m, i, best = 0, all = 0, lo = 0xFFFFFFFFu, rc = rev_cost();
     for (i = 0; i < NPART; i++)
         all += part_cost[i];
-    lo = all;
-    for (m = 1; m < (1u << NPART) - 1u; m++) {
+    for (m = 0; m < (1u << NPART) - 1u; m++) {          /* ((1.4.4) the second core has the reverb: none of the tracks
+                                                         * may be best now) */
         uint32_t a = 0, w;
         for (i = 0; i < NPART; i++)
             if (m >> i & 1u)
                 a += part_cost[i];
-        w = (a > all - a ? a : all - a) + C1_HAND;
+        w = a + rc > all - a ? a + rc : all - a;
         if (w < lo) {
             lo = w;
             best = m;
@@ -1919,9 +1943,11 @@ static void mix_block(int32_t *out, uint32_t n)
     AUDIO_FAR(mod_macros)();                            /* ((mutable-seq) the MACROs for the tracks' blocks: mod.c) */
 #if FELUCCA_CPU2
     {
-        uint32_t m = C1_ON() ? C1_SPLIT() & ((1u << NPART) - 1u) : 0u;
+        uint32_t m = C1_ON() ? (C1_SPLIT() & ((1u << NPART) - 1u)) | C1_REV : 0u;   /* ((1.4.4) the reverb there */
         if (m && !C1_RUN(c1_parts, m | n << 8))
             m = 0;
+        if (!m)
+            rev_job();                                  /* ((1.4.4) one core: here, before the tracks, as there */
         c1_blocks += m != 0;
         for (i = 0; i < NPART; i++)
             if (!(m >> i & 1u))
@@ -1930,6 +1956,7 @@ static void mix_block(int32_t *out, uint32_t n)
             const mixsum_t *sm = &mx[1];
             if (C1_WAIT())                              /* it stopped answering (held from now on): its tracks here */
                 AUDIO_FAR(c1_parts)(m | n << 8);
+            if (m & ((1u << NPART) - 1u))
             for (i = 0; i < n; i++) {
                 mix_l[i] += sm->l[i];
                 mix_r[i] += sm->r[i];
@@ -1943,6 +1970,7 @@ static void mix_block(int32_t *out, uint32_t n)
             track_lfo_end(&trk[i]);
     }
 #else
+    rev_job();                                          /* ((1.4.4) the reverb a block behind: fx_buses */
     for (i = 0; i < NPART; i++)
         mix_part(&trk[i], n);
 #endif

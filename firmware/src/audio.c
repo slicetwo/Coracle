@@ -45,7 +45,7 @@ static void audio_block(int32_t *out, uint32_t n)       /* mix (fx.c), then Q15 
     sy_render(out, n);                                  /* MENU > AUDIO > SYNC OUT: mono + sync pulses, the DAC only (sync_out.c) */
 }
 
-/* Overload: two halves in a row above 85 % (the render plus TIMER5 nested in it), fade one voice over the
+/* Overload: two halves in a row above 85 % ((Coracle 1.4.4) or one above 92 %) (the render plus TIMER5 nested in it), fade one voice over the
  * next block, and one more each half while it lasts. Keep each part's
  * lowest POLY note and MONO / LEGATO / UNISON lead, as the shared budget does. */
 static volatile uint8_t shed_req;
@@ -55,10 +55,12 @@ static uint32_t shed_count;
 
 /* end of a half: all = its ticks, TIMER5 nested in it included -> the render alone in us. The deadline sees
  * both; shed after 2 overloaded halves in a row (out of line: keeps the ISR's render loops as they were) */
+#define SHED_HIGH ((HALF_FRAMES * 1000000u / FS) * 92u / 100u * FM1_TICKS_PER_US)   /* ((Coracle 1.4.4) 92 % */
 static __attribute__((noinline)) uint32_t shed_check(uint32_t all)
 {
     shed_over = (uint8_t)(shed_over << 1 | (all > SHED_TICKS));
-    if ((shed_over & 3u) == 3u)
+    if ((shed_over & 3u) == 3u || all > SHED_HIGH)     /* ((Coracle 1.4.4) or one half above 92 %: the next one, a
+                                                         * note or a hit more, would be late (a click) */
         shed_req = 1;
     return (all - t5_nested_ticks) / FM1_TICKS_PER_US;
 }

@@ -69,8 +69,18 @@ static uint64_t render(const scen_t *sc, int dual, const char *mask)
         host_preset(&trk[k], sc->eng[k], sc->pre[k]);
         part_setup(&trk[k], k);
     }
+    {   /* ((Coracle 1.4.4) the reverb's job on the second core: each scene its model (by its name), one change under
+         * way (rev_switch), DUCK on half of them */
+        uint32_t hsh = 0;
+        for (i = 0; sc->name[i]; i++)
+            hsh = hsh * 31u + (uint8_t)sc->name[i];
+        song.g[G_RTYPE] = (int16_t)(hsh % RT_N);
+        song.g[G_RDUCK] = (int16_t)(hsh & 16u ? 80 : 0);
+    }
     for (f = 0; f < SECS * FS; f += CTL) {
         uint32_t ms = f / (FS / 1000u);
+        if (ms == 1500u)
+            song.g[G_RTYPE] = (int16_t)((song.g[G_RTYPE] + 1) % RT_N);
         for (k = 0; k < NPART; k++) {
             uint32_t on = 100u + 220u * k, off = on + 1400u, base = 48u + 5u * k;
             if (ms == on || ms == on + 700u)
