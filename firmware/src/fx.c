@@ -1123,23 +1123,31 @@ static void rev_run(uint32_t rt, const int32_t *rev_in, int32_t *out, uint32_t n
  * by that. HALL's and PLATE's stereo difference (rev_side, hl.side) as before: this block's, before fx_buses adds the
  * chorus's and the delay's */
 static int32_t rv_in[CTL], rv_out[CTL];
-static uint8_t rv_n, rv_rt, rv_duck;
-static __attribute__((noinline)) void rev_job(void)    /* (out of line: c1_parts, in RAM, calls it far) */
+static uint8_t rv_n, rv_rt, rv_duck, rv_defer;         /* rv_defer: in mix_block (fx_buses alone, as the tests call it:
+                                                         * the reverb in its own block, as before) */
+static void rev_core(uint32_t rt, uint32_t duck, const int32_t *in, int32_t *out, uint32_t n)
 {
-    uint32_t i, n = rv_n, rt = rv_rt;
-    for (i = 0; i < CTL; i++)
-        rv_out[i] = 0;
-    hl.side = 0;
-    if (!n)
-        return;
+    uint32_t i;
+    for (i = 0; i < n; i++)
+        out[i] = 0;
     if (rt != fx.rtype)
-        rev_switch(rv_in, rv_out, n, (int32_t)rt);
+        rev_switch(in, out, n, (int32_t)rt);
     else
-        rev_run(rt, rv_in, rv_out, n);
-    if (rv_duck)                                        /* ((ms12) DUCK: the reverb's tail down while its send plays) */
-        dx_duck(rv_in, 0, &dx.renv, &dx.rgain, rv_duck, rv_out, hl.side ? rev_side : 0, n);
+        rev_run(rt, in, out, n);
+    if (duck)                                           /* ((ms12) DUCK: the reverb's tail down while its send plays) */
+        dx_duck(in, 0, &dx.renv, &dx.rgain, (int32_t)duck, out, hl.side ? rev_side : 0, n);
     else
         dx.rgain = 32767, dx.renv = 0;
+}
+static __attribute__((noinline)) void rev_job(void)    /* (out of line: c1_parts, in RAM, calls it far) */
+{
+    uint32_t i;
+    hl.side = 0;
+    if (rv_n)
+        rev_core(rv_rt, rv_duck, rv_in, rv_out, rv_n);
+    else
+        for (i = 0; i < CTL; i++)
+            rv_out[i] = 0;
 }
 static int dly_zero(uint32_t len)
 {
@@ -1251,6 +1259,8 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
             wet[i] += mulq15(fx_dret[i], dmix);
     else
         dly_block(dly_in, dly_inr, wet, sd, n, fb, col, dmix, want, plate);
+    if (!rv_defer)
+        hl.side = 0;
     if (rlo || rhi < 127) {                             /* ((mutable-seq, ms12) REV TONE: the send's LOW CUT, HIGH CUT
                                                          * (one-poles; 0 and 127: none, as before) */
         int32_t gl = SVF_G[rlo], gh = SVF_G[rhi];
@@ -1268,11 +1278,17 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
         rev_in = fx_rin;
     } else
         dx.rl = dx.rh = 0;
-    for (i = 0; i < n; i++) {                           /* ((Coracle 1.4.4) the last block's reverb out, this one's in */
-        wet[i] += rv_out[i];
-        rv_in[i] = rev_in[i];
+    if (rv_defer) {                                     /* ((Coracle 1.4.4) the last block's reverb out, this one's in */
+        for (i = 0; i < n; i++) {
+            wet[i] += rv_out[i];
+            rv_in[i] = rev_in[i];
+        }
+        rv_n = (uint8_t)n, rv_rt = (uint8_t)rt, rv_duck = (uint8_t)rduck;
+    } else {                                            /* (alone: now, into wet) */
+        rev_core(rt, (uint32_t)rduck, rev_in, rv_out, n);
+        for (i = 0; i < n; i++)
+            wet[i] += rv_out[i];
     }
-    rv_n = (uint8_t)n, rv_rt = (uint8_t)rt, rv_duck = (uint8_t)rduck;
     if (sd) {                                           /* ((2.5) the chorus's and the delay's sides, with HALL's) */
         for (i = 0; i < n; i++)
             rev_side[i] = (hl.side ? rev_side[i] : 0) + sd[i];
@@ -1935,6 +1951,7 @@ static void mix_block(int32_t *out, uint32_t n)
     int32_t mg = fx_usb_fixed ? MASTER_FULL : (int32_t)song.master_q12;   /* (USB LEVEL FIXED: MASTER after) */
     for (i = 0; i < n; i++)
         send_c[i] = send_d[i] = send_e[i] = send_r[i] = mix_l[i] = mix_r[i] = 0;
+    rv_defer = 1;                                       /* ((Coracle 1.4.4) the reverb a block behind (rev_job) */
     if (thr_out)
         throw_on(n);                                    /* (Skiff) the throws on for the block, its events too */
     events_block(n);
