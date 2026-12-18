@@ -173,6 +173,9 @@ enum {                          /* per-track parameters */
                                                 * ids 234, 235 */
     P_ASRC,                                    /* ((Coracle 1.4) ARP 3's SOURCE: what the ARP plays, the keys (and MIDI in),
                                                 * the track's steps or both (seq.c ASRC_*): stored id 244 */
+    P_OCT, P_TLOCK,                            /* ((Coracle 1.4.6) SCALE 2: OCTAVE (-4..4, the track's pitch: voice.c
+                                                * track_render; not a drum kit's) and TRANSP's LOCK (OFF, SCALE: TRANSP
+                                                * counts the scale's steps: seq.c trn_apply): stored ids 245, 246 */
     P_E0, P_E1, P_E2, P_E3, P_E4, P_E5, P_E6, P_E7,
     P_COUNT
 };
@@ -275,7 +278,7 @@ static int sound_kept(uint32_t i)
 {
     return i == P_LEVEL || i == P_PAN || i == P_MUTE || (i >= P_AMODE && i <= P_SGATE) || i == P_CHRD || i == P_VOIC ||
            i == P_DIR || (i >= P_DKSRC && i <= P_DKREL) || (i >= P_FOLLOW && i <= P_SDIR) || (i >= P_GEN && i <= P_G23) ||
-           (i >= P_LNNOTE && i <= P_TRS7) || i == P_TRRND || i == P_TRRNG || i == P_ASRC;   /* ((ms17, ms18) LANES:
+           (i >= P_LNNOTE && i <= P_TRS7) || i == P_TRRND || i == P_TRRNG || i == P_ASRC || i == P_OCT || i == P_TLOCK;   /* ((ms17, ms18) LANES:
                                                  * the pattern's; (Coracle 1.3) TRNSPS' RND RANGE; (1.4) the ARP's SOURCE) */
 }
 /* (Skiff 2.0, Tier B: design/TIER_B.md 4) stored parameter ids (SID): a parameter's number in a record, fixed for good.

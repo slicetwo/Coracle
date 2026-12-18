@@ -454,6 +454,58 @@ static int strum(void)
 
 /* ((Coracle 1.4) ARP 3's SOURCE: STEPS, the step's chord into the ARP while it sounds (arpeggiated, not struck), the keys
  * as with the ARP off; BOTH, keys and steps; KEYS, as ever; nothing stuck when the ARP goes off under a step */
+/* ((Coracle 1.4.6) SCALE 2: TRANSP's LOCK (the scale's steps) and OCTAVE (the track's pitch, held notes too) */
+static int scale2(void)
+{
+    int bad = 0;
+    track_t *t = &trk[0];
+    static int32_t out[2 * CTL];
+    reset();
+    t->p[P_ROOT] = 0; t->p[P_SCALE] = 1;                          /* C major */
+    bad += check("LOCK: C up 2 steps E, E up 2 G, B up 1 C, C down 1 B, E up 7 the octave",
+                 scale_shift(t, 60, 2) == 64 && scale_shift(t, 64, 2) == 67 && scale_shift(t, 71, 1) == 72 &&
+                 scale_shift(t, 60, -1) == 59 && scale_shift(t, 64, 7) == 76 && scale_shift(t, 48, -8) == 35);
+    bad += check("  off the scale: C# up 2 steps E# (F), as off as before", scale_shift(t, 61, 2) == 65);
+    t->p[P_ROOT] = 2; t->p[P_SCALE] = 2;                          /* D minor */
+    bad += check("  D minor: D up 2 F, A up 3 D, D down 1 C", scale_shift(t, 62, 2) == 65 && scale_shift(t, 69, 3) == 74 &&
+                 scale_shift(t, 62, -1) == 60);
+    t->p[P_ROOT] = 0; t->p[P_SCALE] = 1; t->p[P_QUANT] = 0;
+    t->p[P_TRANS] = 2; t->p[P_TLOCK] = 1;
+    bad += check("  the keys (QNT OFF): C4 E4 G4 play E G B", kb_pitch(t, K_C4, 0) == 64u && kb_pitch(t, K_E4, 0) == 67u &&
+                 kb_pitch(t, K_C4 + 7u, 0) == 71u);
+    t->p[P_QUANT] = QN_SNAP;
+    bad += check("  SNAP: C#4 snaps to C, then E", kb_pitch(t, K_C4 + 1u, 0) == 64u);
+    t->p[P_TLOCK] = 0;
+    bad += check("  LOCK OFF: semitones, as before (C4: D, SNAP)", kb_pitch(t, K_C4, 0) == 62u);
+    t->p[P_TRANS] = 0; t->p[P_QUANT] = 0;
+    bad += check("  TRANSP 0: LOCK changes nothing", (t->p[P_TLOCK] = 1, kb_pitch(t, K_C4 + 1u, 0) == 61u));
+    t->p[P_TLOCK] = 0;
+    {   /* OCTAVE: the held note's zero crossings, twice as many an octave up, as it changes */
+        uint32_t o, i, j, zc[2] = {0, 0};
+        song.master_q12 = 4096;                                    /* (ui_power_on: MASTER 0 until the level's read) */
+        key_down(K_C4);
+        for (j = 0; j < 40u; j++) mix_block(out, CTL);
+        for (o = 0; o < 2u; o++) {
+            int32_t last = 0;
+            t->p[P_OCT] = (int16_t)o;
+            for (j = 0; j < 40u; j++) mix_block(out, CTL);
+            for (j = 0; j < 300u; j++) {
+                mix_block(out, CTL);
+                for (i = 0; i < CTL; i++) {
+                    int32_t x = out[2 * i];
+                    zc[o] += (x >= 0) != (last >= 0);
+                    last = x;
+                }
+            }
+        }
+        bad += check("OCTAVE 1: the held note an octave up (zero crossings x2)", zc[0] > 20u && zc[1] * 10u > zc[0] * 18u &&
+                     zc[1] * 10u < zc[0] * 22u);
+        key_up(K_C4);
+        t->p[P_OCT] = 0;
+    }
+    return bad;
+}
+
 static int arp_source(void)
 {
     int bad = 0, ok;
@@ -513,7 +565,7 @@ static int arp_source(void)
 
 int main(void)
 {
-    int bad = theory() + shapes_voicings() + keys() + arp_rec() + midi_in() + kits() + solo() + strum() + arp_source();
+    int bad = theory() + shapes_voicings() + keys() + arp_rec() + midi_in() + kits() + solo() + strum() + arp_source() + scale2();
     printf("%s\n", bad ? "CHORD TEST FAILED" : "chord keys test passed");
     return bad != 0;
 }

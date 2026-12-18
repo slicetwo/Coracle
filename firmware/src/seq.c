@@ -254,6 +254,27 @@ static __attribute__((noinline)) int32_t kb_degree(const track_t *t, int32_t deg
     return 60 + t->p[P_ROOT] + 12 * wo + (int32_t)i;
 }
 
+/* ((Coracle 1.4.6) note n moved d of the scale's steps (ROOT, SCALE): a note off the scale by as much off the step it
+ * rounds down to (scale_snap) */
+static __attribute__((noinline)) int32_t scale_shift(const track_t *t, int32_t n, int32_t d)
+{
+    uint32_t mask = scale_mask(t), i;
+    int32_t s = scale_snap(t, n), r = s - 60 - t->p[P_ROOT], o = (r >= 0 ? r : r - 11) / 12, pc = r - 12 * o, k = 0, c = 0;
+    for (i = 0; i < 12u; i++) {
+        c += (mask >> i) & 1u;
+        if ((int32_t)i < pc)
+            k += (mask >> i) & 1u;
+    }
+    if (!c)
+        return n + d;
+    return kb_degree(t, o * c + k + d) + (n - s);
+}
+/* ((Coracle 1.4.6) TRANSP on note n: semitones, or (LOCK SCALE) the scale's steps */
+static int32_t trn_apply(const track_t *t, int32_t n, int32_t trn)
+{
+    return t->p[P_TLOCK] && trn ? scale_shift(t, n, trn) : n + trn;
+}
+
 /* key k's note with the octave buttons at oct: QNT, ROOT, SCALE, TRN (KB_SILENT: a black key under WHITE). The keys
  * (kb_map) and the arp's latched keys (arp_list: as the keys play now, the octave they were pressed in) */
 static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
@@ -261,7 +282,8 @@ static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
     static const int8_t PLACE[12] = {0, 0, 1, 1, 2, 3, 2, 4, 3, 5, 4, 6};   /* among the keys of its colour from C */
     int32_t n = 53 + (int32_t)k, q = t->p[P_QUANT];
     if (q == QN_SNAP || q == QN_SEQ || q == QN_SEQT)    /* SNAP (and SEQ, SEQ+T): every key, rounded down */
-        return (uint32_t)clamp(scale_snap(t, n + 12 * oct + t->p[P_TRANS]), 0, 127);
+        return (uint32_t)clamp(t->p[P_TLOCK] ? trn_apply(t, scale_snap(t, n + 12 * oct), t->p[P_TRANS])
+                                              : scale_snap(t, n + 12 * oct + t->p[P_TRANS]), 0, 127);
     if (q == QN_WHITE || q == QN_SOLO) {
         /* WHITE: C4 is the root, the white keys walk the scale (below C4 too), the black keys are silent. (2.1, #74)
          * SOLO: the white keys as WHITE; the black keys walk it too, five an octave, C#4 the root (SOLO_OCT up) */
@@ -272,7 +294,7 @@ static uint32_t kb_pitch(const track_t *t, uint32_t k, int32_t oct)
         else
             return KB_SILENT;
     }
-    return (uint32_t)clamp(n + 12 * oct + t->p[P_TRANS], 0, 127);
+    return (uint32_t)clamp(trn_apply(t, n + 12 * oct, t->p[P_TRANS]), 0, 127);
 }
 
 static uint32_t kb_map(const track_t *t, uint32_t k)
@@ -1508,13 +1530,19 @@ static __attribute__((noinline)) void seq_gate_end(track_t *t)
 static const step_t *launch_next(const track_t *t, uint32_t len, const step_t *own);   /* ((2.0, #44) launch.c) */
 /* (#25) the notes of seq_notes the next step s ties (as it will play them: QNT SEQ): bit i, seq_notes[i] goes on into
  * it */
+/* ((Coracle 1.4.6) QNT SEQ, SEQ+T: a step's note on the scale, moved by TRN (qtrn): in semitones first, or (LOCK
+ * SCALE) on the scale by its steps */
+static int32_t seq_qt(const track_t *t, int32_t x, int32_t qtrn)
+{
+    return t->p[P_TLOCK] && qtrn ? scale_shift(t, scale_snap(t, x), qtrn) : scale_snap(t, x + qtrn);
+}
 static uint32_t seq_ties_of(track_t *t, const step_t *s, uint32_t qseq, int32_t qtrn)
 {
     uint32_t ties = s->time == ST_TIE ? 0u : step_ties(s), i, j, x, m = 0;
     for (i = 0; ties && i < s->n && i < 4u; i++) {
         if (!((ties >> i) & 1u))
             continue;
-        x = qseq ? (uint32_t)clamp(scale_snap(t, (int32_t)s->note[i] + qtrn), 0, 127) : s->note[i];
+        x = qseq ? (uint32_t)clamp(seq_qt(t, (int32_t)s->note[i], qtrn), 0, 127) : s->note[i];
         for (j = 0; j < t->seq_n; j++)
             if (t->seq_notes[j] == x)
                 m |= 1u << j;
@@ -1762,7 +1790,7 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     for (i = 0; i < s->n && i < 4u; i++) {
         uint32_t x = s->note[i];
         if (qseq) {                                 /* QNT SEQ: onto the scale now; two notes snapping */
-            x = (uint32_t)clamp(scale_snap(t, (int32_t)x + qtrn), 0, 127);   /* together play once */
+            x = (uint32_t)clamp(seq_qt(t, (int32_t)x, qtrn), 0, 127);   /* together play once */
             for (j = 0; j < m && nn[j] != x; j++)
                 ;
             if (j < m) {

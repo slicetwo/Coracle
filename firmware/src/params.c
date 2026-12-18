@@ -2,6 +2,7 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Parameter descriptors, formatting and the page table. */
 static const char *const N_LWAVE[] = {"SIN", "TRI", "SAW", "SQR", "S&H"};
+static const char *const N_TLOCK[] = {"OFF", "SCALE"};   /* ((Coracle 1.4.6) P_TLOCK */
 static const char *const N_ASRC[] = {"KEYS", "STEPS", "BOTH"};   /* ((Coracle 1.4) P_ASRC: seq.c ASRC_*) */
 static const char *const N_AMODE[] = {"OFF", "UP", "DN", "UPDN", "RND", "ORD", "REPEAT",   /* (append-only: seq.c AM_*) */
                                        "DNUP", "UP+8", "CONV", "DIVG", "PINKY", "THUMB", "WALK", "CHORD"};
@@ -157,7 +158,9 @@ static const param_desc_t TP[P_COUNT] = {
     [P_APROB] = PD("CHANCE", F_PCT, 0, 127, 127),
     [P_AHOLD] = PE("HOLD", N_ONOFF, 0),
     [P_AORDER] = PE("ORDER", N_ORDER, 0),
-    [P_ASRC] = PE("SOURCE", N_ASRC, 0),             /* ((Coracle 1.4) KEYS STEPS BOTH: seq.c ASRC_*) */
+    [P_ASRC] = PE("SOURCE", N_ASRC, 0),
+    [P_OCT] = PD("OCTAVE", F_INT, -4, 4, 0),          /* ((Coracle 1.4.6) SCALE 2 */
+    [P_TLOCK] = PE("LOCK", N_TLOCK, 0),               /* ((Coracle 1.4.6) TRANSP in semitones, or the scale's steps */             /* ((Coracle 1.4) KEYS STEPS BOTH: seq.c ASRC_*) */
     [P_ROOT] = PD("ROOT", F_NOTE, 0, 11, 0),
     [P_SCALE] = PE("SCALE", N_SCALE, 0),
     [P_QUANT] = PE("QUANTIZE", N_QUANT, 0),
@@ -832,6 +835,8 @@ static const page_t PAGES[] = {
     {"SLICER", FAM_FX, SC_TRACK, GR_SLCR, {P_SLCR, P_SLPAT, P_SLRATE, P_SLDEPTH}},
     {"DUCK", FAM_FX, SC_TRACK, GR_DUCK, {P_DKSRC, P_DKAMT, P_DKREL, 0xFF}},   /* (Skiff) ducking (duck.c) */
     {"SCALE", FAM_SCL, SC_TRACK, GR_SCALE, {P_ROOT, P_SCALE, P_QUANT, P_TRANS}},   /* ((#8) was SCL) */
+    {"SCALE 2", FAM_SCL, SC_TRACK, GR_SCALE, {P_OCT, P_TLOCK, 0xFF, 0xFF}, 2},   /* ((Coracle 1.4.6) SCALE's second row:
+                                                                          * OCTAVE, TRANSP's LOCK */
     {"CHORD", FAM_SCL, SC_TRACK, GR_CHORD, {P_CHRD, P_VOIC, P_STRUM, P_SDIR}},   /* SEL again: the chord keys (chord.c);
                                                                           * (2.5) STRUM, its DIR (voice.c) */
     {"FOLLOW", FAM_SCL, SC_TRACK, GR_FOLLOW, {P_FOLLOW, P_FMODE, P_FNOTE, 0xFF}},   /* (2.1) again: the chord follow */

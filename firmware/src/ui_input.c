@@ -317,9 +317,9 @@ static uint32_t scale_leds(uint32_t *root)
         if (t->p[P_QUANT] == QN_WHITE || t->p[P_QUANT] == QN_SOLO) {
             if ((note = kb_map(t, k)) > 127u)
                 continue;                               /* (a black key: silent) */
-            pc = (int32_t)note - t->p[P_TRANS];         /* (WHITE walks the scale before TRN) */
+            pc = trn_apply(t, (int32_t)note, -t->p[P_TRANS]);   /* (WHITE walks the scale before TRN; (1.4.6) LOCK) */
         } else {
-            pc = 53 + (int32_t)k + t->p[P_TRANS];
+            pc = trn_apply(t, 53 + (int32_t)k, t->p[P_TRANS]);
         }
         pc = ((pc - t->p[P_ROOT]) % 12 + 12) % 12;
         m |= ((mask >> pc) & 1u) << k;

@@ -52,24 +52,24 @@ async function editorMock() {
   const rq = async (r, o) => link.request(r, o);
   const info = E.parse[E.CMD.INFO](await rq(E.req.info()));
   ok(info.nengines === 17 && info.engines[15] === "TABLE" && info.engines[16] === "WEST" && info.engines[1] === "-" && info.engines[12] === "FM6" && info.engines[13] === "SLICE" && info.engines[14] === "DRUM-X"
- && info.engines[5] === "VOICE" && info.engines[6] === "TRIO" && info.engines[7] === "WHEEL" && info.engines[8] === "GRAIN" && info.engines[9] === "PHYS" && info.engines[10] === "DRUM" && info.engines[11] === "NOISE" && info.pcount === 237 && info.pe0 === 229 && info.engines[4] === "SAMPLE",
-    "editor: INFO ((Coracle 1.4) P_COUNT 237, P_E0 229 from its wide-ids tag; (ms14) TABLE WEST)");
+ && info.engines[5] === "VOICE" && info.engines[6] === "TRIO" && info.engines[7] === "WHEEL" && info.engines[8] === "GRAIN" && info.engines[9] === "PHYS" && info.engines[10] === "DRUM" && info.engines[11] === "NOISE" && info.pcount === 239 && info.pe0 === 231 && info.engines[4] === "SAMPLE",
+    "editor: INFO ((Coracle 1.4.6) P_COUNT 239, P_E0 231 from its wide-ids tag; (ms14) TABLE WEST)");
   {
     /* (Skiff 1.3) wide ids: a track id from 128 on ((2.0) E0..E7 since P_E0 135, after the lane pans 127..134; (2.1) P_E0
        138, after the chord follow 135..137; (2.5) P_E0 140, after STRUM DIR 138, 139; (mutable-seq) P_E0 183, after the
        generators 140..166, slots 6..8 167..175, the CURVES and ENV 3 176..182) goes as scope 2 and comes back whole
        (GET, SET, DESC), in TRACK_PARAM's track byte (bit 6) and in a MOTION record's step byte (bit 6); 127 (a lane's PAN)
        is still scope 0. The ids: E3 (SET / GET), E7 (DESC: ANALOG's KEYTRK), E2 (TRACK_PARAM), E4 (MOTION) */
-    const v0 = E.parse[E.CMD.GET](await rq(E.req.get(0, 232))).value;   /* ((Coracle 1.3) P_E0 228: E3 232 */
-    const a = E.req.set(0, 232, 10), s = E.parse[E.CMD.SET](await rq(a)), g = E.parse[E.CMD.GET](await rq(E.req.get(0, 232)));
-    const d = E.parse[E.CMD.DESC](await rq(E.req.desc(0, 236)));
-    const tp = E.parse[E.CMD.TRACK_PARAM](await rq(E.req.trackParam(3, 231)));
+    const v0 = E.parse[E.CMD.GET](await rq(E.req.get(0, 234))).value;   /* ((Coracle 1.4.6) P_E0 231: E3 234 */
+    const a = E.req.set(0, 234, 10), s = E.parse[E.CMD.SET](await rq(a)), g = E.parse[E.CMD.GET](await rq(E.req.get(0, 234)));
+    const d = E.parse[E.CMD.DESC](await rq(E.req.desc(0, 238)));
+    const tp = E.parse[E.CMD.TRACK_PARAM](await rq(E.req.trackParam(3, 233)));
     const e0 = E.req.get(0, 127);
-    const mo = E.parse[E.CMD.MOTION](await rq(E.req.motion(0, 3, { step: 5, param: 233, value: 9 }, info.ntrk)));
-    ok(a[1][0] === 2 && a[1][1] === 104 && s.scope === 0 && s.id === 232 && s.value === 10 && g.id === 232 && g.value === 10 &&
-       d.scope === 0 && d.id === 236 && d.label === "DRIVE" && tp.track === 3 && tp.id === 231 && e0[1][0] === 0 && e0[1][1] === 127 &&
-       mo.events.some((e) => e.step === 5 && e.param === 233 && e.value === 9),
-       "editor: wide ids: SET / GET 232 and DESC 236 as scope 2, TRACK_PARAM 231 (bit 6), a motion record of 233; 127 scope 0");
+    const mo = E.parse[E.CMD.MOTION](await rq(E.req.motion(0, 3, { step: 5, param: 235, value: 9 }, info.ntrk)));
+    ok(a[1][0] === 2 && a[1][1] === 106 && s.scope === 0 && s.id === 234 && s.value === 10 && g.id === 234 && g.value === 10 &&
+       d.scope === 0 && d.id === 238 && d.label === "DRIVE" && tp.track === 3 && tp.id === 233 && e0[1][0] === 0 && e0[1][1] === 127 &&
+       mo.events.some((e) => e.step === 5 && e.param === 235 && e.value === 9),
+       "editor: wide ids: SET / GET 234 and DESC 238 as scope 2, TRACK_PARAM 233 (bit 6), a motion record of 235; 127 scope 0");
     await rq(E.req.motion(0, 2, {}, info.ntrk));
     await rq(E.req.set(0, 143, v0));
   }
@@ -1289,7 +1289,7 @@ async function editorLive() {
   const dump = E.parse[C.DUMP](await pend, info);
   const ch = ev.pushes.find((f) => f.cmd === C.CHANGED);
   const cv = ch && E.parse[C.CHANGED](ch.a);
-  ok(dump.p.length === 237 && ch && ch.pending === C.DUMP && cv.scope === 0 && cv.id === 9 && cv.value === kn.value && !ev.unknown.length,
+  ok(dump.p.length === 239 && ch && ch.pending === C.DUMP && cv.scope === 0 && cv.id === 9 && cv.value === kn.value && !ev.unknown.length,
     "live: CHANGED while DUMP waits -> push handler, reply still matched");
   const rl = m.sim.reload();
   m.sim.step(3);

@@ -4108,7 +4108,7 @@ static int test_bughunt_ui(void)
     return bad;
 }
 
-/* the chord keys on the device (chord.c): SCL tapped again is the CHORD page, KNOB 1 CHRD, KNOB 2 VOIC, the graph
+/* the chord keys on the device (chord.c): SCL tapped again ((1.4.6) twice: SCALE 2) is the CHORD page, KNOB 1 CHRD, KNOB 2 VOIC, the graph
  * names the last chord (MONO gray); a sound load keeps them; the SCL layer's KNOB 3 / 4 are CHRD / VOIC, OCT-
  * puts them back */
 static int test_chord_page(void)
@@ -4121,9 +4121,11 @@ static int test_chord_page(void)
     go_home(); frame();
     press(B_SCL); frames(400);
     ok = str_eq(cur_page()->title, "SCALE");
+    press(B_SCL); frames(400);                         /* ((Coracle 1.4.6) its second row, OCTAVE and LOCK */
+    ok &= str_eq(cur_page()->title, "SCALE 2") && cur_page()->id[0] == P_OCT && cur_page()->id[1] == P_TLOCK;
     press(B_SCL); frames(400);
     ok &= str_eq(cur_page()->title, "CHORD") && cur_page()->graph == GR_CHORD && cur_page()->fam == FAM_SCL;
-    bad += check("SCL tapped again: the CHORD page (CHRD VOIC, the chord graph)", ok && cur_page()->id[0] == P_CHRD &&
+    bad += check("SCL tapped again: SCALE 2 (OCTAVE LOCK), then the CHORD page (CHRD VOIC, the chord graph)", ok && cur_page()->id[0] == P_CHRD &&
                  cur_page()->id[1] == P_VOIC);
     memset(host_screen, 0, sizeof host_screen); ui.force = 1; ui_draw();
     bad += check("  CHRD OFF: the page draws", cur_page()->graph == GR_CHORD && ui.graph_sig != 0u);

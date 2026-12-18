@@ -2698,7 +2698,8 @@ function makeMockDevice(opt = {}) {
   for (let i = 0; i < 8; i++) TP.push(D("-", F.INT, 0, 127, 0));   /* 218..225: (Coracle 1.2) EDIT 3, 4 (the engine's: engine_t.edit2) */
   TP.push(D("RND", F.PCT, 0, 100, 0), D("RANGE", F.STEPS, 1, 7, 2));   /* 226, 227: (Coracle 1.3) TRNSPS' RND, RANGE */
   TP.push(E("SOURCE", ["KEYS", "STEPS", "BOTH"], 0));   /* 228: (Coracle 1.4) ARP 3's SOURCE */
-  const P_COUNT = 237, G_COUNT = 55, NSTEP = 64, P_E0 = 229, G_ENGSEL = 20, P_SLCR = 45;
+  TP.push(D("OCTAVE", F.INT, -4, 4, 0), E("LOCK", ["OFF", "SCALE"], 0));   /* 229, 230: (Coracle 1.4.6) SCALE 2 */
+  const P_COUNT = 239, G_COUNT = 55, NSTEP = 64, P_E0 = 231, G_ENGSEL = 20, P_SLCR = 45;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const enumOrig = (d, v) => d.fmt === F.ENUM && d.names ? aliasOf(d.names, v - d.min) + d.min : v;   /* params.c enum_orig */
   /* six tracks (firmware v3; Skiff phase 6), a synth part each; engine / preset / p / step below are the selected track's */

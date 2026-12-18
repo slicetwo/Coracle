@@ -1034,6 +1034,8 @@ static uint32_t track_render(track_t *t, int32_t *out, uint32_t n)
     if (drum_engine(eng_idx(t->eng_req))) {          /* ((Skiff) DRUM-X too) */
         midi_bend_q8[ti] = midi_bend_target[ti] = 0;
     } else {
+        tune += clamp(p[P_OCT], -4, 4) * 192;           /* ((Coracle 1.4.6) OCTAVE: the whole track, as it plays (held
+                                                         * notes too), whatever plays it; a drum kit's not */
         int32_t d = midi_bend_target[ti] - midi_bend_q8[ti];
         /* ~6 ms smoothing, with an exact landing (no permanent small offset). */
         midi_bend_q8[ti] += d > 0 ? (d < 4 ? d : (d + 3) / 4) : (d > -4 ? d : (d - 3) / 4);
