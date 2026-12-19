@@ -2231,6 +2231,28 @@ static void preset_fill(int16_t *p, const engine_t *e, uint32_t pi)
     }
 }
 /* preset pi of the engine the track asked for: the sound only (not the steps, not param_kept) */
+/* ((Coracle 1.4.6) from SiZhu (ui.c, sz0051): a pipe plays one note at a time (the sheng family, chords, is not one) */
+static int sz_pipe(uint32_t id)
+{
+    uint32_t kind = sz_bodies[id].kind;
+    return (kind == SZ_AIR || kind == SZ_REED) &&
+           id != 22 && id != SZ_BASS_SHENG && id != SZ_LUSHENG && id != SZ_ZHONGSHENG;
+}
+/* ((Coracle 1.4.6) SiZhu's: a SIZHU sound loaded, how its instrument plays: a bow or a pipe has one voice (LEG), and
+ * a bow slides between its notes (GLIDE 30, TIME); a sheng plays chords, as the plucked and struck ones do (POLY) */
+static void sz_play_defaults(track_t *t)
+{
+    uint32_t id = (uint32_t)t->p[P_E0] % NELEM(sz_bodies), kind = sz_bodies[id].kind;
+    if (t->eng_req % NENGINES != ENGI_SIZHU)
+        return;
+    if (kind == SZ_BOW) {
+        t->p[P_VOICE] = V_LEGATO;
+        t->p[P_GLMODE] = 1;
+        t->p[P_GLIDE] = 30;
+    } else if (sz_pipe(id)) {
+        t->p[P_VOICE] = V_LEGATO;
+    }
+}
 static void apply_preset_to(track_t *t, uint32_t pi)
 {
     const engine_t *e = ENGINES[t->eng_req % NENGINES];
@@ -2263,6 +2285,7 @@ static void apply_preset_to(track_t *t, uint32_t pi)
     if (kit)                                          /* ((Skiff phase 9) DRUM-X: the preset's kit, the project's: */
         memcpy(dx_kit, DX_KITS[kit - 1u], sizeof dx_kit);   /* one undo copy holds it, as INIT's: sound_init) */
     fm6_track_loaded(t);                              /* FM6: the preset's patch (its SLOT) */
+    sz_play_defaults(t);                              /* ((Coracle 1.4.6) SIZHU: how its instrument is played */
     load_end(t);
 }
 

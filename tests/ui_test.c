@@ -4662,7 +4662,8 @@ static int test_snd_guard(void)
 static int test_fm4_retired(void)
 {
     int bad = 0, ok = 1;
-    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~(1u << ENGI_DIGITAL);
+    uint32_t i, k, e, total, seen = 0, all = ((1u << NENGINES) - 1u) & ~(1u << ENGI_DIGITAL) &
+             ~(CORACLE_CUT4 ? 1u << 6 | 1u << 7 | 1u << 11 | 1u << 15 : 0u);   /* ((Coracle 1.4.6) retired */
     int16_t p[P_COUNT];
     uint8_t v[FP_SIZE + 1u];
     ui_power_on();
@@ -4674,7 +4675,7 @@ static int test_fm4_retired(void)
         if (e < NENGINES)
             seen |= 1u << e;
     }
-    bad += check("PRESETS: the list holds every engine's presets but DIGITAL's", seen == all && NENG_SHOWN == NENGINES - 1u);
+    bad += check("PRESETS: the list holds every engine's presets but DIGITAL's", seen == all && NENG_SHOWN == NENGINES - 1u - 4u * CORACLE_CUT4);
     go_page(GR_BROWSE);
     set_engine_of(TSEL, 0);
     for (i = 0, seen = 0; i < NENG_SHOWN; i++) {
@@ -4683,11 +4684,13 @@ static int test_fm4_retired(void)
     }
     bad += check("PRESETS KNOB 2: the engines in order, DIGITAL skipped, back to the first",
                  seen == all && TSEL->eng_req == 0u && eng_step(0, 1) == ENGI_FM6 && eng_step(ENGI_FM6, 1) == 2u &&
-                 eng_step(ENGI_FM6, -1) == 0u && eng_step(0, -1) == ENGI_WEST && eng_step(ENGI_WEST, -1) == ENGI_TABLE &&
-                 eng_step(ENGI_TABLE, -1) == ENGI_DRUMX && eng_step(ENGI_DRUMX, -1) == ENGI_DRUM);
+                 eng_step(ENGI_FM6, -1) == 0u && eng_step(0, -1) == ENGI_WEST && eng_step(ENGI_WEST, -1) == ENGI_SIZHU &&
+                 eng_step(ENGI_SIZHU, -1) == ENGI_DRUMX && eng_step(ENGI_DRUMX, -1) == ENGI_DRUM);   /* ((Coracle 1.4.6)
+                                                         * SIZHU before WEST; TRIO WHEEL NOISE TABLE retired) */
     {   /* the display order (engines.c ENGINE_ORDER): every engine one can pick once; the PRESETS list follows it */
-        static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", "LOFI", "SAMPLE", "VOICE", "TRIO", "WHEEL", "GRAIN",
-                                            "PHYS", "NOISE", "SLICE", "DRUM", "DRUM-X", "TABLE", "WEST"};
+        static const char *const ORDER[] = {"ANALOG", "FM6", "PHASE", "LOFI", "SAMPLE", "VOICE", "GRAIN",   /* ((Coracle
+                                            * 1.4.6) TRIO WHEEL NOISE TABLE retired, SIZHU */
+                                            "PHYS", "SLICE", "DRUM", "DRUM-X", "SIZHU", "WEST"};
         uint32_t last = 0xFFu, r = 0, n = 0;
         ok = NENG_SHOWN == NELEM(ORDER);
         for (i = 0; ok && i < NENG_SHOWN; i++)
@@ -4702,7 +4705,7 @@ static int test_fm4_retired(void)
             last = e;
             r++;
         }
-        bad += check("engines shown ANALOG FM6 PHASE ... NOISE SLICE DRUM DRUM-X TABLE WEST (ENGINE_ORDER); PRESETS lists them so",
+        bad += check("engines shown ANALOG FM6 PHASE ... SLICE DRUM DRUM-X SIZHU WEST (ENGINE_ORDER); PRESETS lists them so",
                      ok && r == NENG_SHOWN);
     }
 #if FELUCCA_LEGACY                                     /* ((2.0) the converter's: fm4_convert.c) */
@@ -8698,10 +8701,16 @@ static int test_u4(void)
     ui_power_on();
     param_format(&GP[G_RTYPE], 1, v, &u);
     ok = str_eq(v, "SPRING");
+#if !CORACLE_CUT4
     set_engine_of(TSEL, 7u);                            /* (WHEEL) */
     param_format(track_desc(TSEL, P_E0), 1, v, &u);
     ok &= str_eq(v, "MELLOW");
-    bad += check("U4 V5: values in full (SPRING, MELLOW; were SPRIN, MELLO)", ok);
+#else
+    set_engine_of(TSEL, ENGI_SIZHU);                    /* ((Coracle 1.4.6) WHEEL retired: SIZHU's INST */
+    param_format(track_desc(TSEL, P_E0), 39, v, &u);
+    ok &= str_eq(v, "MORIN");
+#endif
+    bad += check("U4 V5: values in full (SPRING, MELLOW / MORIN; were SPRIN, MELLO)", ok);
     set_engine_of(TSEL, ENGI_DRUM);
     TSEL->engine = TSEL->eng_req;
     TSEL->p[P_E0] = DK_66;                              /* (66: a conga on TOM) */

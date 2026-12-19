@@ -749,7 +749,13 @@ static __attribute__((noinline)) AUDIO_RAM void esync_coef(track_t *t)   /* (not
     } else {                                            /* OFF: the tables, as always */
         t->esync_k[0] = ENV_LIN[p[P_ATK] & 127];
         t->esync_k[1] = ENV_EXP[p[P_DEC] & 127];
-        t->esync_k[2] = ENV_EXP[p[P_REL] & 127];
+        int rel = p[P_REL] & 127;
+        if (t->engine == ENGI_SIZHU && p[P_E0] == 2) {  /* ((Coracle 1.4.6) SiZhu's: the dizi's air column falls away
+                                                         * before the room's tail (a stronger flutter: its own curve) */
+            int width = clamp(47 - __builtin_abs(rel - 47), 0, 32);
+            rel += (width * clamp(p[P_E6], 68, 80) * 45 + 4096) >> 13;
+        }
+        t->esync_k[2] = ENV_EXP[rel];
     }
 }
 

@@ -63,14 +63,20 @@ _Static_assert(NTRK <= 8 && NPART < VOICES_1CORE && VOICES_2CORE <= NVOICE * NPA
                                   * sounds (fm4_convert.c), settings PER1..PER3, 1.0's FM6 bank. Only the converter
                                   * (web/conv) and its tests build them; 2.0 keeps such a record's bytes (OLD FORMAT) */
 #endif
-#define NENGINES 17u             /* (Skiff) DRUM-X (14) after SLICE (13): the other engines keep their numbers; ((ms14) TABLE 15, WEST 16) */
+#define NENGINES 18u             /* ((Coracle 1.4.6) SIZHU 17 */
+#ifndef CORACLE_CUT4
+#define CORACLE_CUT4 1           /* ((Coracle 1.4.6) TRIO, WHEEL, NOISE, TABLE retired (reserved, never offered: eng_ok) */
+#endif
+#define CUT4(e) (CORACLE_CUT4 && ((e) == 6u || (e) == 7u || (e) == 11u || (e) == 15u))
+#define ENGI_SIZHU 17u
+                                 /* (Skiff) DRUM-X (14) after SLICE (13): the other engines keep their numbers; ((ms14) TABLE 15, WEST 16) */
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
 #define ENGI_SLICE 13u           /* reserved without FELUCCA_SLICE, as DIGITAL is without FELUCCA_FM4 */
 #ifndef SKIFF_DRUM
 #define SKIFF_DRUM 1                            /* ((mutable-seq, ms13) felucca.c: the DRUM engine */
 #endif
 #define IS_DRUM(e) (SKIFF_DRUM && (e) == ENGI_DRUM)   /* (none without it: the compiler drops what only DRUM runs) */
-#define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - !FELUCCA_SLICE - !SKIFF_DRUM)   /* the engines one can pick: PRESETS, the EDIT layer,
+#define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - !FELUCCA_SLICE - !SKIFF_DRUM - 4 * CORACLE_CUT4)   /* the engines one can pick: PRESETS, the EDIT layer,
                                                 * the editor, in the display order of engines.c ENGINE_ORDER */
 #define UP_SLOTS 32u             /* user presets (upreset.c) */
 #define NELEM(a) (sizeof(a) / sizeof((a)[0]))
