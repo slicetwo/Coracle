@@ -21,7 +21,7 @@ static uint8_t *fav_byte(uint32_t engine, uint32_t preset)
         n = 2;
     else if (engine == ENGI_DRUMX)
         n = 8;
-    else if (engine == ENGI_SIZHU)                       /* ((Coracle 1.4.6) TRIO's row, retired (CORACLE_CUT4) */
+    else if (engine == 17u)                              /* ((Coracle 1.4.6) SIZHU (ENGI_SIZHU): TRIO's row, retired */
         row = 6, n = 8;
     else if (engine == ENGI_TABLE || engine == ENGI_WEST) {
         row = 10;

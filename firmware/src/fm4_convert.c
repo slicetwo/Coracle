@@ -85,7 +85,7 @@ static const uint8_t FM4_TO_FM6[FM4_NPRESETS] = {0, 1, 2, 3, 6, 4, 5, 7};
         {l4, 0, 0, 127, 60, F_PCT, 0}, {l5, 0, 0, 127, 60, f1, 0}, {l6, 0, 0, 127, 0, F_PCT, 0},               \
         {"-", 0, 0, 0, 0, F_INT, 0}}
 
-#if !FELUCCA_FM4
+#if !FELUCCA_FM4 || CORACLE_CUT4   /* ((Coracle 1.4.6) also the retired TRIO WHEEL NOISE TABLE's slots */
 /* engine 1 without the DSP: never selectable, no presets, silent (a track never keeps it: fm4_convert) */
 static void fm4_gone_note_on(struct track *t, voice_t *v) { (void)t; (void)v; }
 static void fm4_gone_render(struct track *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)

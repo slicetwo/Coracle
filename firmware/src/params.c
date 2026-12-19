@@ -502,6 +502,14 @@ static int32_t enum_orig(const param_desc_t *d, int32_t v)
 #endif
     if (d->names == N_DRUM_KIT)
         return v >= 0 && v < DK_COUNT ? (int32_t)DK_PLAYS[v] : v;
+    if (d->names == N_ENGNAME && v >= 0 && v < (int32_t)NENGINES && N_ENGNAME[v][0] == '-') {   /* ((Coracle 1.4.6) the
+                                                         * reserved numbers ("-": DIGITAL, the four retired): one stop,
+                                                         * the last, as the editor's aliasOf takes a repeated name */
+        int32_t j;
+        for (j = (int32_t)NENGINES - 1; j > v && N_ENGNAME[j][0] != '-'; j--)
+            ;
+        return j;
+    }
     return d->names == SMP_ALL_NAMES && v >= 0 && v < SMP_NSETS ? SMP_SET_ORIG[v] : v;
 }
 

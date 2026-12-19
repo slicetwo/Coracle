@@ -2132,7 +2132,7 @@ static const param_desc_t *sz_desc(const track_t *t, uint32_t k)
 static const engine_t ENG_SIZHU = {
     .name="SIZHU", .page_title={"BODY","PLAY"},
     .edit={
-        {"INST",sz_names,0,NELEM(sz_names)-1,0,F_ENUM,0}, {"POS",0,0,127,74,F_PCT,0},
+        {"INST",sz_zh,0,NELEM(sz_zh)-1,0,F_ENUM,0}, {"POS",0,0,127,74,F_PCT,0},
         {"TONE",0,0,127,104,F_PCT,0}, {"RING",0,0,127,89,F_PCT,0},
         {"TREM",0,0,127,0,F_PCT,0}, {"VIB",0,0,127,0,F_PCT,0},
         {"AIR",0,0,127,78,F_PCT,0}, {"MORPH",0,0,127,0,F_PCT,0}

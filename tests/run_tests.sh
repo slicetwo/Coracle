@@ -282,8 +282,8 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "project formats, the converter's build (FUN1..FUN5 -> FUN6, the grid and song chain; DIGITAL -> FM6, SAMPLE PERC -> DRUM)" "$OUT/project_test"
     $CC -w -Ibuild/gen -Ifirmware/src -DSKIFF_DRUM=0 -DFELUCCA_SLICE=0 -o "$OUT/nodrum_test" tests/nodrum_test.c -lm
     run "(ms13) no DRUM, no SLICE: a DRUM track loads as DRUM-X, neither engine offered" "$OUT/nodrum_test"
-    $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/ms14_engines_test" tests/ms14_engines_test.c -lm
-    run "(ms14) TABLE and WEST: every preset sounds, a pure sine, low aliasing, no clicks across WAVE, the LPG" "$OUT/ms14_engines_test"
+    $CC -O1 -w -DCORACLE_CUT4=0 -Ibuild/gen -Ifirmware/src -o "$OUT/ms14_engines_test" tests/ms14_engines_test.c -lm
+    run "(ms14) TABLE and WEST ((Coracle 1.4.6) TABLE retired: built here with CORACLE_CUT4=0): every preset sounds, a pure sine, low aliasing, no clicks across WAVE, the LPG" "$OUT/ms14_engines_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/vfilter_test" tests/vfilter_test.c -lm
     run "(Coracle 1.2) EDIT > FILTER: OFF bit for bit, every TYPE as named and bounded, NOTE / TRACK, ENV 2, KEYTRK" "$OUT/vfilter_test"
     ${CC%% *} -O1 -g -w -fsanitize=address,undefined -fno-sanitize=shift -fno-sanitize-recover=all -Ibuild/gen -Ifirmware/src \
@@ -416,7 +416,7 @@ if [ -f build/gen/felucca_tables.h ]; then
     $CC -w $LEGACY -Ibuild/gen -Ifirmware/src -o "$OUT/robust_test_legacy" tests/robust_test.c -lm
     run "robustness, the converter's build (FELUCCA_LEGACY): FUN8 / FUN5 engine numbers, a retained FUN5 slot" \
         "$OUT/robust_test_legacy"
-    $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/mod_test" tests/mod_test.c -lm
+    $CC -O2 -w -DCORACLE_CUT4=0 -Ibuild/gen -Ifirmware/src -o "$OUT/mod_test" tests/mod_test.c -lm
     mkdir -p build/mod_demo
     run "modulation matrix: off = bit-identical, the math, MIDI CC1 / CC11 / aftertouch, cost, demos" "$OUT/mod_test" build/mod_demo
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/slicer_test" tests/slicer_test.c -lm
@@ -496,9 +496,9 @@ EOF
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/drumx_test" tests/drumx_test.c -lm
     mkdir -p build/drumx_demo
     run "DRUM-X: every lane sounds and ends, MORPH, TUNE, the pitch envelope, hat choke, the knobs, FOLD, FM, a drum track, demos" "$OUT/drumx_test" build/drumx_demo
-    $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/noise_test" tests/noise_test.c -lm
+    $CC -O2 -w -DCORACLE_CUT4=0 -Ibuild/gen -Ifirmware/src -o "$OUT/noise_test" tests/noise_test.c -lm
     mkdir -p build/noise_demo
-    run "NOISE: colour slopes, key-tracked filter and clock, META period, DC, clipping, retrigger, cost, demos" "$OUT/noise_test" build/noise_demo
+    run "NOISE ((Coracle 1.4.6) retired: built with CORACLE_CUT4=0): colour slopes, key-tracked filter and clock, META period, DC, clipping, retrigger, cost, demos" "$OUT/noise_test" build/noise_demo
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/fm6_test" tests/fm6_test.c -lm
     mkdir -p build/fm6_demo
     run "FM6: algorithms, envelopes, retrigger, DC, clipping, macros, patch formats, voices, cost, demos" "$OUT/fm6_test" build/fm6_demo
