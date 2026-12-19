@@ -932,8 +932,8 @@ static __attribute__((noinline)) void dly_stereo(const int32_t *inl, const int32
  * line is cleared a 32nd a block (32 blocks, 23 ms with no echoes: the two layouts don't read each other's), and the new
  * mode starts from silence. dly_tw, dly_ts: that block's return and side */
 #define DLY_NCLR 32u
-static int32_t dly_tw[CTL] __attribute__((section(".pool")));
-static int32_t dly_ts[CTL] __attribute__((section(".pool")));
+static int32_t dly_tw[CTL];                              /* ((Coracle 1.4.6) .bss: the pool's headroom, SIZHU */
+static int32_t dly_ts[CTL];
 static __attribute__((noinline)) void dly_switch(const int32_t *in, const int32_t *inr, int32_t *wet, int32_t *sd,
                                                  uint32_t n, int32_t fb, int32_t col, int32_t dmix)
 {
@@ -1191,7 +1191,7 @@ static void dly_block(const int32_t *in, const int32_t *inr, int32_t *wet, int32
  * wet out (the same to both sides; HALL's stereo difference in rev_side, hl.side set; (2.5) the chorus's and the
  * delay's in a stereo MODE too). (mutable-seq) The delay's return into the chorus and the reverb (DLY SENDS): then
  * the delay first, its return apart (fx_dret), the chorus and the reverb fed it too */
-static int32_t fx_sd[CTL] __attribute__((section(".pool")));   /* (2.5) the chorus's and the delay's left minus right */
+static int32_t fx_sd[CTL];                               /* ((1.4.6) .bss) */   /* (2.5) the chorus's and the delay's left minus right */
 static int32_t fx_dret[CTL], fx_cin[CTL], fx_rin[CTL];   /* ((mutable-seq) .bss: the pool is full) */
 static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t *dly_inr, const int32_t *rev_in,
                      int32_t *wet, uint32_t n)
