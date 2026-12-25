@@ -97,7 +97,7 @@ static inline int32_t lg_op(uint32_t op, int32_t x, int32_t y, const lg_k_t *k, 
         return clamp(q * 32768 / st, -32767, 32767);
     }
     case LO_MOD: {                                     /* A wrapped by 0.1 .. 2 (Q15: 1.0 = 32768), B setting it */
-        int32_t m = 3277 + (((y + 32768) * 62259) >> 16), u = x + 32768;
+        int32_t m = 3277 + (int32_t)(((uint32_t)clamp(y + 32768, 0, 65535) * 62259u) >> 16), u = clamp(x + 32768, 0, 65535);
         return clamp((int32_t)(((uint32_t)(u % m) << 16) / (uint32_t)m) - 32768, -32767, 32767);
     }
     case LO_SINE: return sine_i((uint32_t)((x + y) >> 1) << 17);
@@ -162,7 +162,7 @@ static void logic_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
             r = lg_op(op1, a, b, &k, &ns);
             if (amt2) {
                 int32_t c = lg_src(wc, c0, k.pw, &ns);
-                r += ((lg_op(op2, r, c, &k, &ns) - r) * amt2) >> 15;
+                r = clamp(r + (((lg_op(op2, r, c, &k, &ns) - r) * amt2) >> 15), -32767, 32767);
             }
             acc += r + (((a - r) * dry) >> 15);
         }
@@ -205,9 +205,10 @@ static void logic_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const
                 if (L->gt[g] >= 65536u)
                     L->gon &= (uint8_t)~(1u << g);
             }
-            y += (int32_t)(((int64_t)(((gsum * 39322) >> 15) - y) * gmix) >> 15);   /* (the grains at 1.2) */
+            y += (int32_t)(((int64_t)(((gsum * 1229) >> 10) - y) * gmix) >> 15);   /* (the grains at 1.2) */
         }
-        dy = y - dx + ((dy * 32604) >> 15);            /* (a DC blocker: DIFF, MOD, A>B have their offsets) */
+        y = clamp(y, -65535, 65535);
+        dy = clamp(y - dx + ((dy * 32604) >> 15), -65535, 65535);   /* (a DC blocker: DIFF, MOD, A>B have their offsets) */
         dx = y;
         out[i] += voice_amp(clamp(dy, -65535, 65535), m, i);
     }
