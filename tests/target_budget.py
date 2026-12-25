@@ -15,6 +15,7 @@ import re
 import sys
 
 FUNCS = ["analog_render", "digital_render", "digital_render_legacy", "digital_render_custom", "phase_render", "lofi_render", "sample_render", "formant_render",
+         "trio_render", "trio_pass", "wheel_render", "wheel_block",
          "grain_render", "grain_block", "phys_render", "drumx_render", "dx_run",   # ((Coracle 1.4) DRUM retired: its drum_render not built)
            # (Skiff) DRUM-X: eng_drumx.c, drumx_voice.c
          "fm6_render", "fm6_op_run", "fm6_op_fb", "px_modal_block", "px_modal_run", "px_memb_block",
@@ -50,7 +51,8 @@ FUNCS = ["analog_render", "digital_render", "digital_render_legacy", "digital_re
                                                  # send, MONO's line, STEREO / PING's, the stereo chorus, THROW / DUB in stereo)
          "lpan_render", "lpan_mix",              # (2.0, #36) a kit's lane panned: its voice, the mix (voice.c, fx.c)
          "drum_smp",                             # (2.0, #35) a user kit's lane (eng_drum.c)
-         "west_render", "sz_render",             # ((ms14) WEST; ((Coracle 1.4.6) SIZHU; TRIO WHEEL NOISE TABLE retired
+         "table_render", "west_render",          # ((mutable-seq, ms14) TABLE, WEST ((Coracle 1.4.6) NOISE retired: noise_render
+         "logic_render", "harm_render",          # not built); ((Coracle 1.4.8) LOGIC, HARMONIC
          "dly_mono_mod", "dly_run", "lfox_tick", "ins_comb"]   # ((mutable-seq) the DELAY's modes, LFO 2..4, COMB
 # built only with FELUCCA_FM4=1 (DIGITAL, src/eng_digital.c; not in the default build, so not in BUDGET): absent,
 # they are skipped; present, checked against these (their budget lines until the engine was retired in 1.0)

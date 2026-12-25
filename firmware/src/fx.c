@@ -932,7 +932,7 @@ static __attribute__((noinline)) void dly_stereo(const int32_t *inl, const int32
  * line is cleared a 32nd a block (32 blocks, 23 ms with no echoes: the two layouts don't read each other's), and the new
  * mode starts from silence. dly_tw, dly_ts: that block's return and side */
 #define DLY_NCLR 32u
-static int32_t dly_tw[CTL];                              /* ((Coracle 1.4.6) .bss: the pool's headroom, SIZHU */
+static int32_t dly_tw[CTL];                              /* ((Coracle 1.4.6) .bss: the pool's headroom */
 static int32_t dly_ts[CTL];
 static __attribute__((noinline)) void dly_switch(const int32_t *in, const int32_t *inr, int32_t *wet, int32_t *sd,
                                                  uint32_t n, int32_t fb, int32_t col, int32_t dmix)
@@ -1318,9 +1318,9 @@ static int32_t wet[CTL];                                 /* (the dry mix and the
  * not depend on it */
 static uint16_t part_cost[NPART];                       /* the last block's, per track */
 static const uint16_t ENG_VCOST[NENGINES] = {163, 0, 162, 67, 70, 174, 144, 143, 189, 309, 113, 134, 181, 129, 120,
-                                             200, 170, 260};   /* ((ms14) TABLE (DETUNE on), WEST: estimates; ((Coracle
-                                                                * 1.4.6) SIZHU: 210..340 on the host, its 4-note chords) */
-_Static_assert(NENGINES == 18, "ENG_VCOST: a cost per engine");
+                                             200, 170, 420, 235};   /* ((ms14) TABLE (DETUNE on), WEST: estimates; ((Coracle
+                                                                * 1.4.8) LOGIC, HARMONIC: measured on the host) */
+_Static_assert(NENGINES == 19, "ENG_VCOST: a cost per engine");
 #else
 static int32_t send_c[CTL], send_d[CTL], send_e[CTL], send_r[CTL], wet[CTL], mix_l[CTL], mix_r[CTL];
 #endif

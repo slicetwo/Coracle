@@ -121,14 +121,14 @@ static const char *const N_MDST[] = {"OFF", "PITCH", "TONE CUT",   /* ((Coracle 
                                      "FLT CUT", "FLT RES", "FLT ENV"};   /* ((Coracle 1.2) the FILTER's) */   /* ((ms15) MD_ENVP) */   /* ((mutable-seq) mod.c MD_MAC; MD_GATE) */   /* ((mutable-seq) the generator's
                                                          * block P_G0..P_G7 at each step (mod.c mod_gen): its names */
 static const char *const N_ENGNAME[] = {"ANALOG", FELUCCA_FM4 ? "DIGITAL" : "-", "PHASE", "LOFI", "SAMPLE", "VOICE",
-                                             CORACLE_CUT4 ? "-" : "TRIO", CORACLE_CUT4 ? "-" : "WHEEL", "GRAIN", "PHYS",
-                                             "DRUM", CORACLE_CUT4 ? "-" : "NOISE", "FM6",
+                                             "TRIO", "WHEEL", "GRAIN", "PHYS",
+                                             "DRUM", CORACLE_NO_NOISE ? "-" : "NOISE", "FM6",
 #if FELUCCA_SLICE
                                              "SLICE",
 #else
                                              "-",
 #endif
-                                             "DRUM-X", CORACLE_CUT4 ? "-" : "TABLE", "WEST", "SIZHU",
+                                             "DRUM-X", "TABLE", "WEST", "LOGIC", "HARMONIC",
 };
 
 #define PD(l, f, mn, mx, df) {l, 0, mn, mx, df, f, 0}

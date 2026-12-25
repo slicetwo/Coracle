@@ -13,23 +13,20 @@ static void *eng_part(const track_t *t);
 #include "eng_lofi.c"
 #include "eng_sample.c"
 #include "eng_formant.c"
-#if !CORACLE_CUT4
 #include "eng_trio.c"
 #include "eng_wheel.c"
-#endif
 #include "eng_grain.c"
 #include "eng_phys.c"           /* PHYS: DaisySP physical models (phys_dsp.c, MIT) */
 #include "eng_drum.c"           /* DRUM: the 8-lane kit (drum_voice.c) */
 #include "eng_drumx.c"          /* (Skiff) DRUM-X: JIANT FM's drum engine (drumx_voice.c, GPL-3.0-only) */
-#if !CORACLE_CUT4
+#if !CORACLE_NO_NOISE
 #include "eng_noise.c"
 #endif
 #include "eng_fm6.c"            /* FM6: 6-operator FM, msfa ported (fm6_core.c, Apache-2.0) */
-#if !CORACLE_CUT4
 #include "eng_table.c"          /* ((mutable-seq, ms14) TABLE: wavetables */
-#endif
 #include "eng_west.c"           /* ((ms14) WEST: a west-coast complex oscillator */
-#include "eng_sizhu.c"          /* ((Coracle 1.4.6) SIZHU: SiZhu's 52 Chinese instruments (GPL-3.0-only) */
+#include "eng_logic.c"          /* ((Coracle 1.4.8) LOGIC, after Ravel's (De-Pattern, GPL-3.0-only) */
+#include "eng_harm.c"           /* ((Coracle 1.4.8) HARMONIC, after Ravel's */
 #include "fm4_convert.c"        /* DIGITAL's tables, and its sounds -> FM6 */
 #if FELUCCA_FM4
 #include "eng_digital.c"        /* DIGITAL: four-operator FM (retired; FELUCCA_FM4=1 builds it) */
@@ -49,10 +46,9 @@ typedef union {
     drum_lane_t drum[DV_NLANE];
     drumx_lane_t drumx[DV_NLANE];
     fm6_note_t fm6[FM6_POLY];
-#if !CORACLE_CUT4
     drw_vc_t wheel[NVOICE];
-#endif
-    sz_voice szv[NVOICE];        /* ((Coracle 1.4.6) SIZHU */
+    lg_voice_t logic[LG_POLY];   /* ((Coracle 1.4.8) LOGIC (a heavy track's only: its grains' memory) */
+    hm_voice_t harm[HM_POLY];    /* ((Coracle 1.4.8) HARMONIC */
 #if FELUCCA_SLICE
     int16_t slice[SLC_NV][SLC_RB];   /* SLICE's reverse windows */
 #endif
@@ -64,10 +60,8 @@ typedef union {
     drum_lane_t drum[DV_NLANE];
     drumx_lane_t drumx[DV_NLANE];
     fm6_note_t fm6[FM6_POLY];
-#if !CORACLE_CUT4
     drw_vc_t wheel[NVOICE];
-#endif
-    sz_voice szv[NVOICE];        /* ((Coracle 1.4.6) SIZHU */
+    hm_voice_t harm[HM_POLY];    /* ((Coracle 1.4.8) HARMONIC */
 #if FELUCCA_SLICE
     int16_t slice[SLC_NV][SLC_RB];
 #endif
@@ -99,13 +93,8 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_LOFI,                   /* 3 */
     &ENG_SAMPLE,                 /* 4 */
     &ENG_FORMANT,                /* 5 VOICE (eng_formant.c: "voice" is a sounding note in voice.c) */
-#if CORACLE_CUT4
-    &ENG_FM4_GONE,               /* 6: reserved ((Coracle 1.4.6) TRIO retired, for SIZHU's room) */
-    &ENG_FM4_GONE,               /* 7: reserved (WHEEL retired) */
-#else
     &ENG_TRIO,                   /* 6 */
     &ENG_WHEEL,                  /* 7 */
-#endif
     &ENG_GRAIN,                  /* 8 */
     &ENG_PHYS,                   /* 9 (ENGI_PHYS) */
 #if SKIFF_DRUM
@@ -113,8 +102,8 @@ static const engine_t *const ENGINES[NENGINES] = {
 #else
     &ENG_FM4_GONE,               /* 10: reserved ((mutable-seq, ms13) DRUM retired: its sounds load as DRUM-X's) */
 #endif
-#if CORACLE_CUT4
-    &ENG_FM4_GONE,               /* 11: reserved (NOISE retired) */
+#if CORACLE_NO_NOISE
+    &ENG_FM4_GONE,               /* 11: reserved ((Coracle 1.4.6) NOISE retired: flash) */
 #else
     &ENG_NOISE,                  /* 11 */
 #endif
@@ -125,13 +114,10 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_FM4_GONE,               /* 13: reserved (FELUCCA_SLICE=0 builds without SLICE: never offered, eng_ok) */
 #endif
     &ENG_DRUMX,                  /* 14 (ENGI_DRUMX, Skiff) */
-#if CORACLE_CUT4
-    &ENG_FM4_GONE,               /* 15: reserved (TABLE retired) */
-#else
     &ENG_TABLE,                  /* 15 (ENGI_TABLE, (mutable-seq, ms14)) */
-#endif
     &ENG_WEST,                   /* 16 (ENGI_WEST) */
-    &ENG_SIZHU,                  /* 17 (ENGI_SIZHU, (Coracle 1.4.6)) */
+    &ENG_LOGIC,                  /* 17 (ENGI_LOGIC, (Coracle 1.4.8)) */
+    &ENG_HARM,                   /* 18 (ENGI_HARM, (Coracle 1.4.8)) */
 };
 
 /* a track's engine number as an index (the audio paths: a compare, cheaper than % NENGINES; a bad number: 0) */
@@ -168,11 +154,9 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     1,                           /* DIGITAL */
 #endif
     2, 3, 4, 5,                  /* PHASE LOFI SAMPLE VOICE */
-#if !CORACLE_CUT4
     6, 7,                        /* TRIO WHEEL */
-#endif
     8, 9,                        /* GRAIN PHYS */
-#if !CORACLE_CUT4
+#if !CORACLE_NO_NOISE
     11,                          /* NOISE */
 #endif
 #if FELUCCA_SLICE
@@ -182,12 +166,9 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     10,                          /* DRUM */
 #endif
     14,                          /* DRUM-X */
-    17,                          /* ((Coracle 1.4.6) SIZHU */
-#if !CORACLE_CUT4
-    15,
-#endif
-    16,                      /* ((mutable-seq, ms14) TABLE WEST: on the unit the EDIT layer's keys hold them (14 shown);
-                                  * a build with DRUM and SLICE too has WEST on the ENGINE knob alone */
+    15, 16,                      /* TABLE WEST */
+    17, 18,                      /* ((Coracle 1.4.8) LOGIC HARMONIC. (The EDIT layer's keys hold 14: those past it are on
+                                  * the ENGINE knob alone) */
 };
 
 /* the engines one can pick (engine 1 only with FELUCCA_FM4), in ENGINE_ORDER: eng_ok(e), the n-th of them
@@ -195,7 +176,7 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
 static int eng_ok(uint32_t e)
 {
     return e < NENGINES && (FELUCCA_FM4 || e != ENGI_DIGITAL) && (FELUCCA_SLICE || e != ENGI_SLICE) &&
-           (SKIFF_DRUM || e != ENGI_DRUM) && !CUT4(e);
+           (SKIFF_DRUM || e != ENGI_DRUM) && !CUT_NOISE(e);
 }
 static uint32_t eng_vis(uint32_t n) { return ENGINE_ORDER[n % NENG_SHOWN]; }
 static uint32_t eng_rank(uint32_t e)
@@ -215,7 +196,8 @@ static uint32_t eng_step(uint32_t e, int32_t dir)
  * NHEAVY). The one rule: picking, presets, user presets, the editor, projects ask it */
 static int eng_allowed(uint32_t k, uint32_t e)
 {
-    return k < NHEAVY || (e % NENGINES != ENGI_PHYS && e % NENGINES != ENGI_GRAIN);
+    return k < NHEAVY || (e % NENGINES != ENGI_PHYS && e % NENGINES != ENGI_GRAIN && e % NENGINES != ENGI_LOGIC);   /* ((1.4.8)
+                                                         * LOGIC: its grains' memory, a heavy track's area */
 }
 static uint32_t eng_step_for(uint32_t k, uint32_t e, int32_t dir)   /* eng_step past what track k may not play */
 {

@@ -51,9 +51,9 @@ async function editorMock() {
   inp.onmidimessage = (e) => link.receive(e.data);
   const rq = async (r, o) => link.request(r, o);
   const info = E.parse[E.CMD.INFO](await rq(E.req.info()));
-  ok(info.nengines === 18 && info.engines[15] === "-" && info.engines[16] === "WEST" && info.engines[17] === "SIZHU" && info.engines[1] === "-" && info.engines[12] === "FM6" && info.engines[13] === "SLICE" && info.engines[14] === "DRUM-X"
- && info.engines[5] === "VOICE" && info.engines[6] === "-" && info.engines[7] === "-" && info.engines[8] === "GRAIN" && info.engines[9] === "PHYS" && info.engines[10] === "DRUM" && info.engines[11] === "-" && info.pcount === 239 && info.pe0 === 231 && info.engines[4] === "SAMPLE",
-    "editor: INFO ((Coracle 1.4.6) P_COUNT 239, P_E0 231 from its wide-ids tag; WEST; TRIO WHEEL NOISE TABLE retired, SIZHU 17)");
+  ok(info.nengines === 19 && info.engines[15] === "TABLE" && info.engines[16] === "WEST" && info.engines[17] === "LOGIC" && info.engines[18] === "HARMONIC" && info.engines[1] === "-" && info.engines[12] === "FM6" && info.engines[13] === "SLICE" && info.engines[14] === "DRUM-X"
+ && info.engines[5] === "VOICE" && info.engines[6] === "TRIO" && info.engines[7] === "WHEEL" && info.engines[8] === "GRAIN" && info.engines[9] === "PHYS" && info.engines[10] === "DRUM" && info.engines[11] === "-" && info.pcount === 239 && info.pe0 === 231 && info.engines[4] === "SAMPLE",
+    "editor: INFO ((Coracle 1.4.6) P_COUNT 239, P_E0 231 from its wide-ids tag; TABLE WEST; NOISE retired; (1.4.8) LOGIC 17, HARMONIC 18)");
   {
     /* (Skiff 1.3) wide ids: a track id from 128 on ((2.0) E0..E7 since P_E0 135, after the lane pans 127..134; (2.1) P_E0
        138, after the chord follow 135..137; (2.5) P_E0 140, after STRUM DIR 138, 139; (mutable-seq) P_E0 183, after the
@@ -212,16 +212,16 @@ async function editorMock() {
   {   /* the lists in the device's order (engines.c ENGINE_ORDER): FM6 second, DRUM then (Skiff) DRUM-X last, "-" never;
          the numbers stay */
     const shown = E.engineOrder(info.engines).map((i) => info.engines[i]);
-    ok(shown.join() === "ANALOG,FM6,PHASE,LOFI,SAMPLE,VOICE,GRAIN,PHYS,SLICE,DRUM,DRUM-X,SIZHU,WEST" &&
-       E.engineOrder(info.engines)[1] === 12 && E.engineOrder(info.engines)[9] === 10 && E.engineOrder(info.engines)[10] === 14 &&
-       E.engineOrder(info.engines)[11] === 17 && E.engineOrder(info.engines)[12] === 16,
-       "editor: engines listed FM6 second, DRUM, DRUM-X, ((Coracle 1.4.6)) SIZHU, WEST last (indices kept; four retired)");
+    ok(shown.join() === "ANALOG,FM6,PHASE,LOFI,SAMPLE,VOICE,TRIO,WHEEL,GRAIN,PHYS,SLICE,DRUM,DRUM-X,TABLE,WEST,LOGIC,HARMONIC" &&
+       E.engineOrder(info.engines)[1] === 12 && E.engineOrder(info.engines)[11] === 10 && E.engineOrder(info.engines)[12] === 14 &&
+       E.engineOrder(info.engines)[14] === 16 && E.engineOrder(info.engines)[15] === 17 && E.engineOrder(info.engines)[16] === 18,
+       "editor: engines listed FM6 second, DRUM, DRUM-X, TABLE WEST, ((Coracle 1.4.8)) LOGIC HARMONIC last (indices kept; NOISE retired)");
     ok(E.engineOrder(["ANALOG", "X", "-", "DRUM", "FM6"]).join() === "0,4,3,1", "editor: an unknown engine follows the known ones");
     m.state.favorites[10][0] = m.state.favorites[12][0] = true;
     await rq(E.req.uiSet(3, 0));
     prefs = await E.readDevicePreferences(rq, info, names, prefs);
     const rows = E.devicePresetRows(info, names, prefs).filter((r) => !r.user), eng = [...new Set(rows.map((r) => r.engine))];
-    ok(eng[0] === 0 && eng[1] === 12 && eng[eng.length - 4] === 10 && eng[eng.length - 3] === 14 && eng[eng.length - 1] === 16,
+    ok(eng[0] === 0 && eng[1] === 12 && eng[eng.length - 6] === 10 && eng[eng.length - 5] === 14 && eng[eng.length - 3] === 16 && eng[eng.length - 1] === 18,
        "editor: device presets in the device's engine order");
   }
   const none = await E.readDevicePreferences(() => { throw new Error("unexpected request"); }, { uiCaps: 0 }, []);
@@ -785,7 +785,7 @@ async function editorLibrarian() {
   const pts = [cap, { ...bass, engineName: info.engines[bass.engine], tags: ["bass", "device"] }];
   const file = JSON.parse(JSON.stringify(E.libraryFile("library", pts, ctx)));
   ok(file.format === "felucca-library" && file.version === 1 && file.pCount === PC && file.paramLabels.length === PC && file.paramLabels[81] === "CHORD" && file.paramLabels[82] === "VOICING" &&
-    file.paramLabels[83] === "KICK" && file.paramLabels[90] === "BELL" && file.paramLabels[91] === "DIR" && file.paramLabels[92] === "BY" && file.engines.length === 18,   /* ((Coracle 1.4.6) SIZHU */
+    file.paramLabels[83] === "KICK" && file.paramLabels[90] === "BELL" && file.paramLabels[91] === "DIR" && file.paramLabels[92] === "BY" && file.engines.length === 19,   /* ((Coracle 1.4.8) LOGIC HARMONIC */
     "library file: versioned, with P_COUNT, labels and engines");
   const back = E.readLibraryFile(file, ctx);
   ok(back.patches.length === 2 && !back.skipped && eq(back.patches[0].p, cap.p) && eq(back.patches[1].p, bass.p)

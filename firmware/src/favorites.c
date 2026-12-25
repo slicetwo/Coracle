@@ -21,11 +21,10 @@ static uint8_t *fav_byte(uint32_t engine, uint32_t preset)
         n = 2;
     else if (engine == ENGI_DRUMX)
         n = 8;
-    else if (engine == 17u)                              /* ((Coracle 1.4.6) SIZHU (ENGI_SIZHU): TRIO's row, retired */
-        row = 6, n = 8;
-    else if (engine == ENGI_TABLE || engine == ENGI_WEST) {
+    else if (engine == ENGI_TABLE || engine == ENGI_WEST || engine == 17u || engine == 18u) {   /* ((Coracle 1.4.8)
+                                                         * and LOGIC, HARMONIC (ENGI_LOGIC, ENGI_HARM) */
         row = 10;
-        at = engine == ENGI_TABLE ? 24u : 26u;
+        at = engine == ENGI_TABLE ? 24u : engine == ENGI_WEST ? 26u : engine == 17u ? 28u : 30u;
         n = 2;
     }
     return preset / 8u < n ? &favorites.factory[row][at + preset / 8u] : 0;
