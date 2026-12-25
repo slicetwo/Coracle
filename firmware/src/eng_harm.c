@@ -48,7 +48,8 @@ static __attribute__((noinline)) void harm_table(hm_voice_t *H, int32_t c, int32
         sum += a[k];
     }
     /* (about as loud, few harmonics or many): 0.9 / max(sum, 1) min(4, 1 + sum 0.15) */
-    norm = (int32_t)(((int64_t)29491 * (int32_t)clamp(65536 + (int32_t)(((int64_t)sum * 19661) >> 16), 0, 262144)) / (2 * (sum > 32768 ? sum : 32768)));
+    norm = 29491 * (clamp(65536 + (int32_t)(((int64_t)sum * 19661) >> 16), 0, 262144) >> 2) /   /* (32-bit: no 64-bit */
+           ((sum > 32768 ? sum : 32768) >> 1);                                                       /* division on the FM-1) */
     for (i = 0; i < (int32_t)HM_TAB; i++) {
         int32_t y = 0;
         for (k = 0; k < 24; k++)
