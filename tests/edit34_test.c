@@ -61,6 +61,10 @@ static const struct { const char *eng, *knob; uint8_t id; int16_t v; } NEEDS[] =
     {"PHASE", "BAL", P_X0, 12},
     {"TRIO", "ARP", P_E1, 7},
     {"WHEEL", "PDECAY", P_E4, 1},                         /* (PERC on) */
+    {"LOGIC", "PW", P_E0, 4},                             /* ((Coracle 1.4.8) A: PULSE */
+    {"LOGIC", "G SPRAY", P_X5, 60},                       /* (GRAIN on) */
+    {"LOGIC", "G PITCH", P_X5, 60},
+    {"HARMONIC", "DETUNE", P_E3, 2},                      /* (STACK 3) */
     {"WHEEL", "RSPEED", P_E7, 2},                         /* (the rotor FAST) */
     {"WHEEL", "RDEPTH", P_E7, 2},
     {"LOFI", "SWPDIR", P_E4, 60},

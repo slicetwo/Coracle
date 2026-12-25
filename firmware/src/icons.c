@@ -329,6 +329,7 @@ static uint32_t engine_icon(const char *name)
         {"DRUM", ICON_DRUM},
         {"DRUM-X", ICON_DRUM},
         {"TABLE", ICON_WAVE}, {"WEST", ICON_FOLD},   /* ((ms14)) */
+        {"LOGIC", ICON_W_SQR}, {"HARMONIC", ICON_DRAWBAR},   /* ((Coracle 1.4.8): its gates; its harmonics) */
         {"NOISE", ICON_NOISE},
         {"FM6", ICON_MOD},                    /* (symbol_modular: six operators patched; a glyph of its own wanted) */
     };

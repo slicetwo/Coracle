@@ -2929,8 +2929,8 @@ function makeMockDevice(opt = {}) {
   function handle(cmd, a) {
     const out = [];
     const b = (x) => out.push(x & 0x7F), v = (x) => out.push(...v14enc(x)), s = (x) => out.push(...strEnc(x));
-    const light = () => {                                /* (Skiff phase 6) INFO 54 01: T5, T6; no GRAIN, no PHYS there */
-      const e = ENG.reduce((m, x, i) => m | (x.name === "GRAIN" || x.name === "PHYS" ? 1 << i : 0), 0);
+    const light = () => {                                /* (Skiff phase 6) INFO 54 01: T5, T6; no GRAIN, PHYS, ((Coracle 1.4.8) LOGIC there */
+      const e = ENG.reduce((m, x, i) => m | (x.name === "GRAIN" || x.name === "PHYS" || x.name === "LOGIC" ? 1 << i : 0), 0);
       [0x54, 1, 0x30, e, e >> 7, e >> 14].forEach(b);
       if (stepxOn()) [0x43, 1, TC_NAMES.length].forEach(b);   /* (Skiff W1) */
       if (kitOn()) [0x4B, 1, 8].forEach(b);                    /* (Skiff W3) */

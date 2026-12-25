@@ -6,6 +6,10 @@ phase_render 84
 lofi_render 130
 sample_render 128
 formant_render 327
+trio_render 342
+trio_pass 175
+wheel_render 274
+wheel_block 99
 grain_render 1727
 grain_block 131
 phys_render 63
@@ -74,8 +78,10 @@ cho_st 97
 perf_pre_st 79
 lpan_render 11
 lpan_mix 97
+table_render 164
 west_render 189
-sz_render 0
+logic_render 1073
+harm_render 578
 dly_mono_mod 158
 dly_run 0
 lfox_tick 213

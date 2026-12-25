@@ -267,7 +267,7 @@ static const engine_t ENG_LOGIC = {
         {"PW", 0, 0, 127, 64, F_PCT, 0},
         {"B DRIFT", 0, 0, 127, 0, F_PCT, 0},
         {"DRY A", 0, 0, 127, 0, F_PCT, 0},
-        {"SMOOTH", 0, 0, 127, 30, F_PCT, 0},
+        {"SMOOTH", 0, 0, 127, 40, F_PCT, 0},
         {"GRAIN", 0, 0, 127, 0, F_PCT, 0},
         {"G SPRAY", 0, 0, 127, 20, F_PCT, 0},
         {"G PITCH", 0, -24, 24, 0, F_INT, 0},

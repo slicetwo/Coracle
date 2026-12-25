@@ -1381,11 +1381,11 @@ async function editorTracks() {
     && tr.tracks[3].engine === 10 && tr.tracks[3].preset === 0 && tr.tracks[4].engine === 4 && tr.tracks[4].preset === 0
     && tr.tracks[5].engine === 10, "tracks: INFO NTRK, TRACK lists 6 parts (track 4: DRUM KIT; 5 PIANO, 6 DRUM KIT)");
   {   /* (Skiff phase 6) INFO 54: the light tracks and the engines they may not play; MOTION's track bound is INFO's */
-    const heavy = 1 << info.engines.indexOf("GRAIN") | 1 << info.engines.indexOf("PHYS");
+    const heavy = 1 << info.engines.indexOf("GRAIN") | 1 << info.engines.indexOf("PHYS") | 1 << info.engines.indexOf("LOGIC");   /* ((Coracle 1.4.8) LOGIC */
     let threw = false;
     try { E.req.motion(6, 0, {}, info.ntrk); } catch (_) { threw = true; }
     ok(info.light.tracks === 0x30 && info.light.engines === heavy && E.req.motion(5, 0, {}, info.ntrk)[1][0] === 5 && threw,
-      "tracks: INFO 54: T5, T6 light (no GRAIN, no PHYS there); MOTION asks for T6, not a seventh");
+      "tracks: INFO 54: T5, T6 light (no GRAIN, PHYS, LOGIC there); MOTION asks for T6, not a seventh");
   }
   /* the v1 commands follow the selected track */
   const d0 = E.parse[C.DUMP](await rq(E.req.dump()), info);

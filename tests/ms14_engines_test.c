@@ -290,8 +290,8 @@ int main(void)
               ENG_WEST.desc(T, 6) && str_eq(ENG_WEST.desc(T, 6)->label, "DECAY"));
     }
     check("TABLE, WEST: offered (ENGINE_ORDER), any track, named", eng_ok(ENGI_TABLE) && eng_ok(ENGI_WEST) &&
-          eng_allowed(NTRK - 1u, ENGI_TABLE) && eng_allowed(NTRK - 1u, ENGI_WEST) && eng_rank(ENGI_TABLE) == NENG_SHOWN - 2u &&
-          eng_rank(ENGI_WEST) == NENG_SHOWN - 1u && str_eq(N_ENGNAME[ENGI_TABLE], "TABLE") && str_eq(N_ENGNAME[ENGI_WEST], "WEST"));
+          eng_allowed(NTRK - 1u, ENGI_TABLE) && eng_allowed(NTRK - 1u, ENGI_WEST) && eng_rank(ENGI_TABLE) == NENG_SHOWN - 4u &&
+          eng_rank(ENGI_WEST) == NENG_SHOWN - 3u &&   /* ((Coracle 1.4.8) LOGIC HARMONIC after them) */ str_eq(N_ENGNAME[ENGI_TABLE], "TABLE") && str_eq(N_ENGNAME[ENGI_WEST], "WEST"));
     printf(bad ? "ms14 engines: %d failed\n" : "ms14 engines test passed\n", bad);
     return bad != 0;
 }

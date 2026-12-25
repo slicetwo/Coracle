@@ -146,13 +146,13 @@ static void harm_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const 
     }
 }
 
-/* {CENTRD, FLUX, INTRVL, STACK, H LVL, P LVL, N LVL, LOCK}, XV(EVEN, DETUNE); Ravel's four and more */
+/* {CENTRD, FLUX, INTRVL, STACK, H LVL, P LVL, N LVL, LOCK}, XV(EVEN, DETUNE); the defaults first, Ravel's four, more */
 static const preset_t HARM_PRESETS[] = {
+    {"HARMONIC", {30, 50, 0, 0, 100, 0, 0, 0}, {10, 64, 127, 40}, 0, 0, FX(0, 0, 0, 20), TAG(PT_KEYS), XV(64, 8)},
     {"TONEWHEELS", {20, 40, 1, 1, 100, 0, 0, 0}, {10, 64, 127, 40}, 0, 0, FX(0, 0, 0, 30), TAG(PT_KEYS), XV(80, 8)},
     {"SPECTRAL TRIAD", {45, 75, 4, 2, 100, 0, 0, 0}, {40, 64, 127, 85}, 0, 0, FX(0, 0, 0, 45), TAG(PT_PAD), XV(64, 14)},
     {"PM MINOR", {60, 25, 5, 2, 0, 110, 0, 0}, {0, 64, 90, 70}, 0, 0, FX(0, 0, 0, 25), TAG(PT_KEYS), XV(64, 8)},
     {"NOISE CHOIR", {30, 18, 2, 1, 30, 0, 105, 0}, {30, 64, 127, 80}, 0, 0, FX(0, 0, 0, 40), TAG(PT_PAD), XV(64, 8)},
-    {"HARMONIC", {30, 50, 0, 0, 100, 0, 0, 0}, {10, 64, 127, 40}, 0, 0, FX(0, 0, 0, 20), TAG(PT_KEYS), XV(64, 8)},
     {"HOLLOW ODD", {15, 70, 0, 0, 100, 0, 0, 0}, {5, 64, 127, 40}, 0, 1, FX(0, 0, 20, 20), TAG(PT_LEAD), XV(0, 8)},
     {"FORMANT LOCK", {70, 90, 0, 0, 90, 0, 20, 3}, {20, 64, 120, 60}, 0, 0, FX(0, 20, 0, 50), TAG(PT_PAD), XV(40, 12)},
     {"BRIGHT SAW", {100, 10, 0, 1, 80, 0, 0, 0}, {0, 64, 127, 30}, 0, 1, FX(0, 0, 20, 20), TAG(PT_BASS), XV(64, 20)},
