@@ -25,7 +25,7 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
   when the sound has changed since it was loaded; another turn (or press) after a pause changes it.
 - **FILTER** (1.2, EDIT › FILTER and FILTER 2): a filter after any engine, OFF (no CPU), per NOTE or on the
   TRACK's sum, in seven TYPEs (LP, LP24, BP, HP, NOTCH, LADDR, MS20), swept by ENV 2 and the key.
-- **EDIT 3 and EDIT 4** (1.2): four or eight more knobs on eleven engines (a second oscillator's interval and wave,
+- **EDIT 3 and EDIT 4** (1.2): four or eight more knobs on twelve engines (a second oscillator's interval and wave,
   cross and ring modulation, folding, drift, filter types, chip arpeggios, formant and rotor controls...), each 0 by
   default. See [EDIT 3, EDIT 4 and the FILTER](#edit-3-edit-4-and-the-filter-coracle-12).
 - **Voice limits** (1.2): VOICE › VOICE steps POLY, 8, 6, 4, 3, 2, MONO, LEGATO, UNISON: POLY with at most that many
@@ -39,7 +39,8 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
   together), GENERATE (its generator's rows), LANES, TRNSPS, AUTOMATION, LISTS. See [the SEQ pages](#the-seq-pages-coracle-13).
 - **Play directions:** six more (CONV, DIVG, PEND, ODEV, WALK, SHUF); trig conditions **1ST** and **!1ST**.
 - **Engines:** **TABLE** (wavetables) and **WEST** (a west-coast complex oscillator with a low-pass gate and filter
-  pinging).
+  pinging); (1.4.8) **LOGIC** and **HARMONIC**, ported from [Ravel](https://github.com/De-Pattern/Ravel_FM1). NOISE
+  was taken out in 1.4.6 to make room.
 - **Modulation:** LFO 1 to 4 (2 to 4 after Tides' slopes), each with UNI, and slower rates; an 8-slot matrix in order
   (LFOs, envelopes, S&H / SLEW / RAND, macros, then the keys), with envelopes, FX, macros, GATE and the generators as
   destinations; ENV 3 and envelope curves; S&H and SLEW with their own page; bipolar, MIDI-learnable macros; (1.2)
@@ -128,8 +129,8 @@ bootloader back with M-Flasher first.
 
 | | |
 | --- | --- |
-| **Tracks** | 6, each with its own engine, sound, sequence and mix; (2.5) up to 16 voices a track, 16 shared between them on two cores (MENU › CPU 2 CORES, the FM-1's default), 8 on one (T5 and T6 play every engine but PHYS and GRAIN) |
-| **Engines** | 14: ANALOG, FM6, PHASE, LOFI, SAMPLE, VOICE, TRIO, WHEEL, GRAIN, PHYS, NOISE, DRUM-X, TABLE, WEST; 151 factory sounds, at least 8 an engine, each a BASS, LEAD, PAD, KEYS, PLUCK, DRUM or FX sound that SAVE › PRESETS lists by type; eight DRUM-X kits among them; every value of an FM6 patch (6 operators, 32 algorithms) editable on the unit |
+| **Tracks** | 6, each with its own engine, sound, sequence and mix; (2.5) up to 16 voices a track, 16 shared between them on two cores (MENU › CPU 2 CORES, the FM-1's default), 8 on one (T5 and T6 play every engine but PHYS, GRAIN and LOGIC: see [Which tracks play which engines](#which-tracks-play-which-engines)) |
+| **Engines** | 15: ANALOG, FM6, PHASE, LOFI, SAMPLE, VOICE, TRIO, WHEEL, GRAIN, PHYS, DRUM-X, TABLE, WEST, LOGIC, HARMONIC; 164 factory sounds, at least 8 an engine, each a BASS, LEAD, PAD, KEYS, PLUCK, DRUM or FX sound that SAVE › PRESETS lists by type; eight DRUM-X kits among them; every value of an FM6 patch (6 operators, 32 algorithms) editable on the unit |
 | **Sequencer** | 64 steps a track; LENGTH 1–64; 1/1 to 1/32, triplets, 2 and 4 bars a step; chords of up to 4 notes, each note its own length (1 to 128 steps, past its pattern's end on into a chain's next part) and free to overlap the next, in every voice mode; velocity, accent, slide; per-step chance, ratchet ×1–8 or FLAM (with its own rhythm, velocity ramp and speed), 14 trig conditions (FILL, !FILL, 1:2 … 4:4, (ms20) 1ST — only on the first pass after PLAY — and !1ST, every pass but that one), NUDGE (−32 to +31 64ths of a step); swing, gate; FWD, RVRS, PING, RAND, (ms13) CONV, DIVG, PEND, ODEV, WALK or SHUF; ranges of steps edited as one, copy, paste and delete |
 | **Recording** | live with overdub, FEEL (keeps where you played), count-in and click; step recording; TAKE keeps the last loop you played, after the fact; (2.5) FREE TAKE: play with the transport stopped, and Skiff finds the tempo, the bars and the first beat |
 | **Automation** | knob moves and parameter locks (hold a step, turn a knob), 64 records, listed and edited on SEQ › AUTOMATION |
@@ -169,22 +170,22 @@ a bass, list the basses and step through them, across every engine, until one fi
 The LIST stays where you leave it, through a power-off too, and it is the unit's, not the track's. While it is on a
 type, the PRESETS knob steps through that type on HOME and the sound pages too, and the footer says BASS beside the
 engine, so you can browse from whichever page you are on. For track 3's pad: ALGORITHM to track 3, LIST to PAD. Back on
-**ALL**, PRESETS steps through all 151 again.
+**ALL**, PRESETS steps through all 164 again.
 
 - **FAV** lists your favourites. On SAVE › PRESETS, turn **KNOB 3, FAV,** right to mark the sound playing, left to
   unmark it. Your own sounds (SAVE › USER) are listed on ALL and FAV.
 - **KNOB 2, ENG,** jumps to the next engine's first sound, whatever the LIST.
-- Tracks 5 and 6 leave PHYS and GRAIN out of every list, since they don't play them: 21 basses there.
+- Tracks 5 and 6 leave PHYS, GRAIN and LOGIC out of every list, since they don't play them: 22 basses there.
 
 | Type | Sounds | From |
 | --- | ---: | --- |
-| BASS | 22 | ANALOG 7, FM6 4, LOFI 2, TRIO 2, TABLE 2, PHASE, VOICE, WHEEL, PHYS, WEST |
-| LEAD | 29 | ANALOG 7, LOFI 4, PHASE 3, SAMPLE 3, TRIO 3, TABLE 3, VOICE 2, WEST 2, WHEEL, FM6 |
-| PAD | 26 | ANALOG 6, GRAIN 6, VOICE 4, TABLE 3, PHYS 2, PHASE, SAMPLE, TRIO, FM6, WEST |
-| KEYS | 29 | FM6 7, WHEEL 6, SAMPLE 4, PHASE 3, PHYS 3, TABLE 3, ANALOG, TRIO, WEST |
-| PLUCK | 16 | WEST 4, PHYS 3, LOFI 2, SAMPLE 2, ANALOG, PHASE, TRIO, FM6, TABLE |
+| BASS | 25 | ANALOG 7, FM6 4, LOFI 2, TRIO 2, TABLE 2, LOGIC 2, PHASE, VOICE, WHEEL, PHYS, WEST, HARMONIC |
+| LEAD | 30 | ANALOG 7, LOFI 4, PHASE 3, TRIO 3, TABLE 3, VOICE 2, WEST 2, LOGIC 2, FM6, SAMPLE, WHEEL, HARMONIC |
+| PAD | 34 | ANALOG 6, GRAIN 6, VOICE 4, LOGIC 4, HARMONIC 4, TABLE 3, PHYS 2, FM6, PHASE, SAMPLE, TRIO, WEST |
+| KEYS | 35 | FM6 7, WHEEL 6, SAMPLE 5, HARMONIC 4, PHASE 3, PHYS 3, TABLE 3, ANALOG, TRIO, WEST, LOGIC |
+| PLUCK | 18 | WEST 4, PHYS 3, LOFI 2, SAMPLE 2, ANALOG, FM6, PHASE, TRIO, TABLE, LOGIC, HARMONIC |
 | DRUM | 14 | DRUM-X 10, PHYS 2, ANALOG, WEST |
-| FX | 15 | NOISE 8, ANALOG 2, GRAIN 2, VOICE, TRIO, WEST |
+| FX | 8 | ANALOG 2, GRAIN 2, VOICE, TRIO, WEST, LOGIC |
 
 A DRUM-X kit preset loads its whole kit, the project's one kit for every DRUM-X track; SAVE held brings the kit back
 too. Switching a track to DRUM-X keeps the kit the project has.
@@ -322,10 +323,10 @@ MENU › DISPLAY › PLAYHEAD LINE leaves HOME's playhead a line, without the to
 
 - **Six tracks**, each its own engine and sound. (2.5) Up to 16 voices a track and 16 shared between them with the
   second core (MENU › SYSTEM › CPU 2 CORES, the FM-1's default), 8 on one core; the engines that cost more keep fewer
-  (GRAIN and PHYS 3, VOICE 4, FM6 6; UNISON and the drums 8), and a new note takes the quietest fading one
+  (GRAIN and PHYS 3, VOICE, LOGIC and HARMONIC 4, FM6 6; UNISON and the drums 8), and a new note takes the quietest fading one
   first. T5 and T6 play every engine but
-  PHYS and GRAIN. ALGORITHM selects the track on every page; HOME, PERFORM, LISTS and the MIXER show all six
-- **Fourteen engines** (below), DRUM-X among them, each with at least 8 factory presets, 151 in all
+  PHYS, GRAIN and LOGIC. ALGORITHM selects the track on every page; HOME, PERFORM, LISTS and the MIXER show all six
+- **Fifteen engines** (below), DRUM-X among them, each with at least 8 factory presets, 164 in all
 - **Sounds by type** (1.2): every factory sound is a BASS, LEAD, PAD, KEYS, PLUCK, DRUM or FX sound; SAVE › PRESETS'
   LIST (KNOB 4) shows one type across every engine, and the PRESETS knob then steps through it on every page
   ([Find a sound by type](#find-a-sound-by-type))
@@ -745,7 +746,6 @@ differently every note.
   **SUBOCT** SUB one or two octaves down).
 - **TRIO**: VOICES (**W1 W2 W3** each oscillator's own wave; **LVL3** osc 3's level) and CHIP (**ARP** the chips'
   arpeggio through the note, PITCH2 and PITCH3; **BITS**; **DRIFT**; **FDRIVE** into the filter).
-- **NOISE**: SHAPE (**FMODE** MORPH, HP, NOTCH or PEAK; **DRIVE**; **FOLD**; **VELCUT** velocity on the cutoff).
 - **VOICE**: MOUTH (**FMTRK** the formants' key tracking; **F4** the fourth formant; **JITTER** and **SHIMMER**,
   the small pitch and level wobble of a real voice).
 - **WHEEL**: VOICING (**WARBLE** the wheels a little out of tune with each other; **PDECAY** PERC's decay,
@@ -859,7 +859,6 @@ In the order the device lists them:
 - **WHEEL**: tonewheel-style organ; drawbar registrations, percussion, key click, drive, rotary speaker
 - **GRAIN**: granular textures from the built-in samples
 - **PHYS**: physical models: modal resonators, strings, struck membranes, sympathetic strings
-- **NOISE**: noise from analog to digital: colours, crackle, shift-register and metallic tones
 - **DRUM-X**: a synthesized 8-sound kit from [JIANT FM](https://github.com/juanjiant-bit/JIANT), after the idea of
   Sonic Charge's Microtonic: each sound an oscillator (SIN, FM, MTL, BEL) with a pitch envelope and filtered noise,
   two patches A and B with MORPH between them; one kit a project, edited on EDIT › SOUND, a sound at a time. Its
@@ -882,6 +881,31 @@ In the order the device lists them:
   drives it, DEPTH how far it shuts (0: a plain low-pass). **PING**: each note strikes it and it dies away on its own
   over DECAY, 17 ms › seconds (the Buchla bongo: keep the ADSR's SUSTAIN up). **RING**: as PING with the filter near
   self-oscillation and the strike's click sent into it, so it rings at its corner as that falls (a pinged filter)
+- **LOGIC** (1.4.8, from [Ravel](https://github.com/De-Pattern/Ravel_FM1)): oscillators built from function blocks,
+  after Kurzweil's VAST. Three sources (A on the note, B and C at a RATIO of it, each SAW, TRI, SQUARE, SINE, PULSE or
+  NOISE); OP 1 combines A and B, OP 2 that with C (A+B, A*B, MIN, MAX, AND, OR, XOR, NAND, A>B, GATE, DIFF, QUANT,
+  MOD, SIN A+B, A(B)). EDIT 3: BITS, PW, B DRIFT, DRY A. EDIT 4: SMOOTH and pitch-synchronous grains (GRAIN, G SPRAY,
+  G PITCH). 4 voices, tracks 1–4 only
+- **HARMONIC** (1.4.8, from Ravel): additive and phase modulation, after Make Noise's Telharmonic. 24 harmonics
+  around CENTRD, FLUX setting how fast they fall away, LOCK holding one at full, EVEN weighing even against odd; a
+  phase-modulated layer (P LVL) and noise sidebands (N LVL); STACK plays 1 to 3 oscillators an INTRVL apart, DETUNE
+  between them. 4 voices, every track
+
+### Which tracks play which engines
+
+Tracks 1–4 play every engine. Tracks 5 and 6 have less memory for an engine's own state, so three engines are left
+out there:
+
+| Engine | Tracks | Why |
+| --- | --- | --- |
+| PHYS | 1–4 | its strings' and resonators' memory |
+| GRAIN | 1–4 | its grains' memory |
+| LOGIC | 1–4 | its grains' memory (23 ms a voice) |
+| every other engine | 1–6 | |
+
+On tracks 5 and 6 those three are skipped by the ENGINE knob, the EDIT layer's keys and SAVE › PRESETS. A project
+that has one of them on track 5 or 6 (saved from another firmware) loads with that track silent until you choose
+another engine. Some engines also cap their voices whatever VOICE says: GRAIN and PHYS 3, VOICE, LOGIC and HARMONIC 4, FM6 6.
 
 **SLICER** (FX › SLICER, every track): a tempo-synced 16-step gate or stutter, with 16 patterns.
 
