@@ -1,0 +1,29 @@
+# Notes for future updates (after 1.4.8; not started)
+
+The user's list, collected from 2026-12-25. Nothing here is built yet. Each item waits for the user's go-ahead.
+
+## 1. An engine's first EDIT pages on one page, where it reads well
+
+The settings before FILTER go on one page as rows (page_t.row, as GENERATE does with four), instead of EDIT 1 (with
+EDIT 3 as its second row) and EDIT 2 (with EDIT 4). Engine by engine: an engine opts in, so ANALOG, TABLE and the
+others whose graph matters keep their two pages. Mockups shown to the user on 2026-12-25 (CRYPT theme):
+
+| Engine   | Merged page                                                    | Rows | Graph                   | Pages    |
+| -------- | -------------------------------------------------------------- | ---- | ----------------------- | -------- |
+| HARMONIC | SPECTRUM: CENTRD FLUX INTRVL STACK / H LVL P LVL N LVL LOCK / EVEN DETUNE | 3 | a short spectrum strip | 1/4 → 1/3 |
+| LOGIC    | SOURCES / OP 2 / SHAPE / GRAIN (all 16)                        | 4    | none                    | 1/4 → 1/3 |
+| WEST     | OSC / MOD / GATE / STRIKE (all 16)                             | 4    | none                    | 1/4 → 1/3 |
+| FM6      | OPS: ALGO FEEDBACK MOD LVL RATIO / MOD ENV VEL MOD DETUNE PATCH | 2   | the algorithm chart     | 1/6 → 1/5 |
+| DRUM-X   | KIT: MORPH PITCH COLOR DECAY / NOISE FM FOLD DRIVE             | 2    | the kit's lanes         | 1/5 → 1/4 |
+
+DRUM-X: only KIT and HIT combine; SOUND, LANE MIX and the last page stay as they are and move up one (pages 2, 3, 4).
+The other engines' later pages (FM6's OPERATOR and ALL OPS, FILTER, VOICE) are unchanged, a page earlier.
+
+To check when building: SELECT's row order and its footer, the presets' and automation's page references, the
+remote panel and the screen reader's page names, the UI goldens.
+
+## 2. SAMPLE: reverse playback
+
+A REVERSE switch (OFF, ON) on a new EDIT 3 row for SAMPLE: each note played from the sample's end to its start. A
+knob like any other, so it can be locked per step. To decide when building: a looped instrument (the pads) plays its
+loop backwards and stops at the start, or keeps looping in reverse.
