@@ -22,6 +22,12 @@ static void one(uint32_t e, uint32_t pi)               /* track 1 alone, engine 
     memset(trk, 0, sizeof trk);
     memset(&song, 0, sizeof song);
     host_tracks_init();
+    static uint32_t last_e = 0xFFFFu;
+    if (e != last_e)                                  /* ((Coracle 1.4.9) another engine: the engine areas from zero, as
+                                                       * an engine switch leaves them (voice.c), not the last engine's */
+        for (p = 0; p < NPART; p++)
+            memset(eng_part(&trk[p]), 0, eng_size(&trk[p]));
+    last_e = e;
     for (p = 0; p < NPART; p++) host_preset(&trk[p], 0, 0);
     host_preset(&trk[0], e, pi);
     trk[0].p[P_SPRD] = 0;

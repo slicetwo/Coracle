@@ -3588,14 +3588,15 @@ static int test_slices(void)
  * set: the page goes */
 static int test_samples_page(void)
 {
-    static const char *const CYC_B[] = {"EDIT 1", "EDIT 2", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
-    static const char *const CYC_U[] = {"EDIT 1", "EDIT 2", "SAMPLES", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
+    static const char *const CYC_B[] = {"EDIT 1", "EDIT 3", "EDIT 2", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
+    static const char *const CYC_U[] = {"EDIT 1", "EDIT 3", "EDIT 2", "SAMPLES", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
+                                        "EDIT 1"};   /* ((Coracle 1.4.9) EDIT 3: SET's PLAY row, REVERSE */
     smp_user_hdr_t *h = (smp_user_hdr_t *)host_slots;
     int bad = 0, ok;
     uint32_t z;
     ui_power_on();
     set_engine_of(TSEL, ENGI_SAMPLE);                /* SET PIANO */
-    bad += check("SAMPLES: not on a built-in set (EDIT 1 EDIT 2 FILTER FILTER 2 VOICE VOICE 2)", engine_cycle(CYC_B, NELEM(CYC_B)));
+    bad += check("SAMPLES: not on a built-in set (EDIT 1 (3) EDIT 2 FILTER FILTER 2 VOICE VOICE 2)", engine_cycle(CYC_B, NELEM(CYC_B)));
     host_slot_make(0);                               /* USR1: three sounds on C4 C#4 D4 */
     for (h->nz = 3, z = 0; z < 3u; z++) {
         h->zone[z] = h->zone[0];

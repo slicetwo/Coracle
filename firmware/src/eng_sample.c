@@ -77,6 +77,10 @@ typedef struct {
     smp_zone_t zone[16];
 } smp_user_hdr_t;                                   /* 32 + 16 x 28 = 480 B, data at +512 */
 static smp_zone_t usr_zone[SMP_URAM][16];     /* RAM copy, off rebased onto SMP_DATA */
+/* ((Coracle 1.4.9) a byte of the sample data at i: a built-in set's, or a user slot's (its zones' off rebased onto
+ * SMP_DATA, so past the array: an address, not the array's element, for the host tests' bounds and object checks;
+ * the same code on the unit) */
+#define SMP_BYTE(i) (*(const uint8_t *)((uintptr_t)SMP_DATA + (uint32_t)(i)))
 static uint8_t usr_nz[SMP_USER_SLOTS];
 /* (Skiff, #21) each sound of a user slot (a zone) has its own LEVEL, and sends more to the REVERB and the DELAY than
  * its track does by its REV and DLY: usr_mix[slot][0 LEVEL, 1 REV, 2 DLY][zone], 0..127. LEVEL 127 plays the sound as
@@ -182,7 +186,7 @@ static inline const smp_zone_t *smp_zone(uint32_t zi)
  * ((2.0, #35) SAMPLE's and DRUM's user kits') */
 static inline void adpcm_next(const smp_zone_t *z, uint32_t *pos, int32_t *ps)
 {
-    uint32_t b = SMP_DATA[z->off + (*pos >> 1)];
+    uint32_t b = SMP_BYTE(z->off + (*pos >> 1));
     uint32_t code = (*pos & 1u) ? (b >> 4) : (b & 15u);
     int32_t step = IMA_STEP[(uint32_t)ps[1] <= 88u ? ps[1] : 88], vd = step >> 3;
     if (code & 4u)
