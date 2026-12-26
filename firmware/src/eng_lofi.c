@@ -264,6 +264,7 @@ static const engine_t ENG_LOFI = {
     .npresets = NELEM(LOFI_PRESETS),
     .note_on = lofi_note_on,
     .render = lofi_render,
+    .merge = ENG_MERGE_EXEX,     /* ((Coracle 1.4.10) its first EDIT pages as one */
     .knob = {P_E1, P_E2, P_E3, P_REL},
     .keep = 0x11,                /* the held sample and the low-pass */
     .amp = lofi_amp,

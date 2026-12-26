@@ -274,6 +274,7 @@ static const engine_t ENG_FORMANT = {
     .npresets = NELEM(FORMANT_PRESETS),
     .note_on = formant_note_on,
     .render = formant_render,
+    .merge = ENG_MERGE_EXEX,     /* ((Coracle 1.4.10) its first EDIT pages as one */
     .knob = {P_E0, P_E4, P_E5, P_E2},
     .poly = 4,
 };

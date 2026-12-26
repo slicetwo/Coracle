@@ -695,8 +695,7 @@ the right counts whole pages.
 
 | Page | Rows |
 | --- | --- |
-| EDIT › OSC (EDIT 1), TONE (EDIT 2) | the engine's four, then its four more (EDIT 3, EDIT 4) where it has them |
-| EDIT › first page, (1.4.9) LOGIC, HARMONIC, WEST, FM6, DRUM-X, SAMPLE | all of the engine's own knobs on one page: LOGIC SOURCES, OP 2, SHAPE, GRAIN (no panel); HARMONIC SPECTRUM, LEVELS, COLOR; WEST OSC, MOD, GATE, STRIKE (no panel); FM6 OPS, PATCH (the algorithm under them); DRUM-X KIT, HIT; SAMPLE SET, TONE (the sample under them). Their later pages move up one |
+| EDIT › first page, every synth ((1.4.9) LOGIC, HARMONIC, WEST, FM6, DRUM-X, SAMPLE; (1.4.10) the rest) | all of the engine's own knobs on one page, EDIT 1 3 2 4 as rows (ANALOG OSC, OSC 2, TONE, COLOR); FILTER is page 2. Four rows leave no panel (ANALOG, PHASE, TRIO, TABLE, WEST, LOGIC); three a shorter one (WHEEL's drawbars over their footages). Rows stacked, the panel shows no row count (the outline says which). For example: LOGIC SOURCES, OP 2, SHAPE, GRAIN (no panel); HARMONIC SPECTRUM, LEVELS, COLOR; WEST OSC, MOD, GATE, STRIKE (no panel); FM6 OPS, PATCH (the algorithm under them); DRUM-X KIT, HIT; SAMPLE SET, TONE (the sample under them). Their later pages move up one |
 | EDIT › FILTER | MODE TYPE CUTOFF RES; ENV AMT KEYTRK ATTACK DECAY |
 | EDIT › VOICE | VOICE GLIDE GL MODE PRIORITY; ALLOC DETUNE SPREAD |
 | LFO › LFO 1 | RATE WAVE PHASE FADE; SYNC TRIG POLARITY ENV SYNC |

@@ -460,6 +460,7 @@ static const engine_t ENG_TRIO = {
     .npresets = NELEM(TRIO_PRESETS),
     .note_on = trio_note_on,
     .render = trio_render,
+    .merge = ENG_MERGE_EXEX,     /* ((Coracle 1.4.10) its first EDIT pages as one */
     .knob = {P_E5, P_E6, P_E7, P_E1},
     .keep = 0x33,                /* ((2.7, #118) the filter, the late sample, the drift: a retrigger lost them, a pop) */
 };

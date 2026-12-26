@@ -1654,6 +1654,24 @@ static void graph_wheel(const track_t *t, uint16_t c)
 {
     uint32_t k;
     static const char *const names[9] = {"16", "5.3", "8", "4", "2.7", "2", "1.6", "1.3", "1"};
+    if (stk_full && stk_sh) {                        /* ((Coracle 1.4.10) under three rows: the bars in the room above
+                                                      * the footages, the footages a strip at the bottom (gfx.c cv_squash
+                                                      * keeps a text there at its distance from the bottom), every theme */
+        int32_t H = (int32_t)graph_h(), h = (int32_t)stk_sh, top = 5 * H / h - cv_oy, bot = (h - 19) * H / h - cv_oy;   /*
+                                                      * (cv_oy: the panel's pad, BLOCKS) */
+        for (k = 0; k < 9u; k++) {
+            int32_t x = 11 + (int32_t)k * 25, level = drw_level(t->p, k), bh;
+            int hot = ui.hot_t && cur_page()->id[0] == P_E0 &&
+                      (ui.hot_col == 0u || ui.hot_col == (k < 2u ? 1u : k < 4u ? 2u : 3u));
+            if (t->p[P_E4] && k == 8u) level = 0;
+            cv_rect(x + 8, top, 2, bot - top, T_RAISE);
+            bh = level * (bot - top) / 8;
+            if (level) cv_rect(x + 3, bot - bh, 12, bh, hot ? T_ACCENT : c);
+            else cv_rect(x + 3, bot - 2 * H / h, 12, 2 * H / h, hot ? T_ACCENT : T_DIM);
+            cv_text_in(x + 3, H - 15 - cv_oy, 12, &AF_S, names[k], T_MID, T_SURF);
+        }
+        return;
+    }
     for (k = 0; k < 9u; k++) {
         int32_t x = 11 + (int32_t)k * 25, level = drw_level(t->p, k);
         if (t->p[P_E4] && k == 8u) level = 0; /* DSP's percussion cancels the 1-foot bar. */
@@ -3123,6 +3141,7 @@ static void draw_graph(void)
     ui.graph_sig = sig;
     if (sn) {
         stk_full = 1;
+        stk_sh = sh;
         cv_squash_begin();
     }
     cv_begin(240, graph_h(), T_BG);
@@ -3360,8 +3379,9 @@ static void draw_graph(void)
     }
     if (!ui.home && !fr.on && strip_kind() == SK_NONE) {   /* ((Coracle 1.3) a page with rows: the row, "1/2", top right */
         uint32_t r, n = page_rows(ui.page, &r);
-        if (n > 1u && pg->graph != GR_DELAY) {          /* ((1.4) DELAY's: its PRESETS dial there; the rows' outline
-                                                         * says which) */
+        if (n > 1u && pg->graph != GR_DELAY && !sn) {   /* ((1.4) DELAY's: its PRESETS dial there; the rows' outline
+                                                         * says which; (1.4.10) stacked rows: none, the outline says
+                                                         * which (a row a page, MENU > LARGE: it does) */
             char rb[8];
             fmt_kn(rb, (int32_t)r + 1, (int32_t)n);
             cv_text_r(234, 3 - AF_S_CAP_Y, &AF_S, rb, c, cv_bg);   /* (the track's colour) */
