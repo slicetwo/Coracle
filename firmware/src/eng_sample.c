@@ -287,13 +287,20 @@ static void sample_note_on(track_t *t, voice_t *v)
 
 static void sample_declick(voice_t *v, int32_t *out, uint32_t n, const vmod_t *m);
 /* ((Coracle 1.4.9) REVERSE: the voice's sample read backwards, as sample_render's forwards (BITS, DRIVE, CUT the same) */
-static __attribute__((noinline)) void sample_render_rev(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m,
-                                                        const smp_zone_t *z, uint32_t stepq, int32_t lp)
+static __attribute__((noinline)) void sample_render_rev(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
     const int16_t *p = t->p;
     smp_rv_t *R = smp_rv_of(t, v);
     uint32_t i, frac = v->ph[1], zi = (uint32_t)v->s[4];
+    const smp_zone_t *z = smp_zone(zi);
+    int32_t d16 = clamp(m->pitch16 + p[P_E1] * 16 - z->root16, -1536, 576);
+    uint32_t r = pow2_q16(d16), stepq = (r >> 8) * (z->rate >> 8);
+    int32_t lp = 4000 + ((clamp((p[P_E4] << 8) + m->cutoff, 0, 127 << 8) * 28767) >> 15);
     int32_t drv = p[P_E6], sh = p[P_E2] / 10;
+    if (v->s[6]) {
+        v->active = 0;
+        return;
+    }
     for (i = 0; i < n && !v->s[6]; i++) {
         int32_t s;
         frac += stepq;
@@ -338,6 +345,11 @@ static __attribute__((noinline)) void sample_declick(voice_t *v, int32_t *out, u
 
 static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
+    if (v->ph[2]) {                                   /* ((Coracle 1.4.9) REVERSE: its own render (sample_render's
+                                                       * loop as it was: tests/target_budget.txt) */
+        sample_render_rev(t, v, out, n, m);
+        return;
+    }
     const int16_t *p = t->p;
     const smp_zone_t *z = smp_zone((uint32_t)v->s[4]);
     uint32_t i, frac = v->ph[1];
@@ -351,10 +363,6 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     }
     if (v->s[6] || !z->n) {
         v->active = 0;
-        return;
-    }
-    if (v->ph[2]) {                                   /* ((Coracle 1.4.9) REVERSE */
-        sample_render_rev(t, v, out, n, m, z, stepq, lp);
         return;
     }
     if (v->ph[0] == 0 && v->ph[1] == 0 && v->s[3] == 0)
