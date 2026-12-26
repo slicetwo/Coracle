@@ -5,6 +5,8 @@ analog_render 617
 phase_render 84
 lofi_render 130
 sample_render 128
+sample_render_rev 149
+smp_rv_at 45
 formant_render 327
 trio_render 342
 trio_pass 175
@@ -80,7 +82,7 @@ lpan_render 11
 lpan_mix 97
 table_render 164
 west_render 189
-logic_render 1073
+logic_render 1082
 harm_render 578
 dly_mono_mod 158
 dly_run 0
