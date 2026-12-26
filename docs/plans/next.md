@@ -31,3 +31,11 @@ remote panel and the screen reader's page names, the UI goldens.
 A REVERSE switch (OFF, ON) on a new EDIT 3 row for SAMPLE: each note played from the sample's end to its start. A
 knob like any other, so it can be locked per step. To decide when building: a looped instrument (the pads) plays its
 loop backwards and stops at the start, or keeps looping in reverse.
+
+## 3. The family button steps pages, SELECT steps rows (asked 2026-12-26, after 1.5.0)
+
+On a page with rows, pressing its button (EDIT, LFO, FX, SEQ...) goes to the next page, its first row, whichever row
+is active; SELECT keeps stepping row by row (and on to the next page after the last row). Today both step row by row
+(tests/ui_test.c engine_cycle: EDIT tapped walks EDIT 1, EDIT 3, EDIT 2, EDIT 4 as rows). To check when building:
+the wrap from the family's last page back to its first, the footer's SELECT hint, MENU › LARGE (a row a page there:
+the button by pages still), the EDIT layer's and the locks' page memory (ui.fam_last), the tests' cycles.
