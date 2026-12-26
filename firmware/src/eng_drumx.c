@@ -259,6 +259,7 @@ static const engine_t ENG_DRUMX = {
     .npresets = NELEM(DRUMX_PRESETS),
     .note_on = drumx_note_on,
     .render = drumx_render,
+    .merge = ENG_MERGE_EXEX,       /* ((Coracle 1.4.9) its first EDIT pages as one */
     .amp = drumx_amp,
     .knob = {P_E0, P_E1, P_E2, P_E3},
     .poly = DV_NLANE,

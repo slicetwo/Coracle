@@ -1,6 +1,8 @@
-# Notes for future updates (after 1.4.8; not started)
+# Notes for future updates (after 1.4.8)
 
-The user's list, collected from 2026-12-25. Nothing here is built yet. Each item waits for the user's go-ahead.
+The user's list, collected from 2026-12-25. Each item waits for the user's go-ahead.
+
+Done in 1.4.9: 1 and 2 (below, as planned; SAMPLE's REVERSE plays once, LOOP no say).
 
 ## 1. An engine's first EDIT pages on one page, where it reads well
 

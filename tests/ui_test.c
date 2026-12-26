@@ -3126,6 +3126,42 @@ static int test_edit_cycle(void)
     bad += check("no ENGINE page (engines are the EDIT layer's)", ok);
     set_engine_of(TSEL, 0);
     bad += check("EDIT cycle (ANALOG): EDIT 1 3 2 4 (OSC, OSC 2, TONE, COLOR), FILTER, FILTER 2, VOICE, VOICE 2, EDIT 1", engine_cycle(CYC_A, NELEM(CYC_A)));
+    {   /* ((Coracle 1.4.9) an engine's first EDIT pages as one (engine_t.merge): the rows in their order, stacked, one page */
+        static const char *const CYC_L[] = {"EDIT 1", "EDIT 2 ROW", "EDIT 3", "EDIT 4", "FILTER", "FILTER 2", "VOICE",
+                                            "VOICE 2", "EDIT 1"};
+        static const char *const CYC_H[] = {"EDIT 1", "EDIT 2 ROW", "EDIT 3", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
+                                            "EDIT 1"};
+        static const char *const CYC_W[] = {"EDIT 1", "EDIT 3", "EDIT 2", "EDIT 4", "FILTER", "FILTER 2", "VOICE",
+                                            "VOICE 2", "EDIT 1"};
+        uint32_t r, n, e, okm = 1;
+        char pos[8];
+        static const uint8_t ME[] = {ENGI_LOGIC, ENGI_HARM, ENGI_WEST, ENGI_FM6, ENGI_DRUMX, 0};
+        static const uint8_t MROWS[] = {4, 3, 4, 2, 2, 0};   /* (ANALOG: its two pages, two rows each) */
+        set_engine_of(TSEL, ENGI_LOGIC);
+        okm &= engine_cycle(CYC_L, NELEM(CYC_L));
+        set_engine_of(TSEL, ENGI_HARM);
+        okm &= engine_cycle(CYC_H, NELEM(CYC_H));
+        set_engine_of(TSEL, ENGI_WEST);
+        okm &= engine_cycle(CYC_W, NELEM(CYC_W));
+        for (e = 0; e < NELEM(ME); e++) {
+            set_engine_of(TSEL, ME[e]);
+            TSEL->engine = TSEL->eng_req;
+            go_title("EDIT 1"); frame();
+            n = stk_rows(&r);
+            page_pos(pos);
+            if (n != (MROWS[e] ? MROWS[e] : 2u) || r != 0u || !str_eq(pos, ME[e] == ENGI_FM6 ? "1/5" : ME[e] == ENGI_DRUMX ? "1/4" :
+                                                                          ME[e] ? "1/3" : "1/4"))
+                printf("  (%s: %u rows, row %u, %s)\n", ENGINES[ME[e]]->name, (unsigned)n, (unsigned)r, pos), okm = 0;
+        }
+        set_engine_of(TSEL, ENGI_HARM);
+        TSEL->engine = TSEL->eng_req;
+        go_title("EDIT 2"); frame();                     /* (HARMONIC: EDIT 2's own page hidden, its row shown) */
+        okm &= !str_eq(cur_page()->title, "EDIT 2");
+        set_engine_of(TSEL, 0);
+        TSEL->engine = TSEL->eng_req;
+        bad += check("(1.4.9) LOGIC, HARMONIC: EDIT 1 2 3 4 as rows of one page; WEST 1 3 2 4; FM6, DRUM-X two rows; "
+                     "the footer counts it one page (LOGIC 4 rows, HARMONIC 3, ANALOG still two pages)", okm);
+    }
 #if FELUCCA_FM4
     set_engine_of(TSEL, 1);
     bad += check("EDIT cycle (DIGITAL): EDIT 1 EDIT 2 OP1..OP4 ENV OP LEVEL FILTER FILTER 2 VOICE VOICE 2 EDIT 1",
@@ -8728,16 +8764,17 @@ static int test_u4(void)
         TSEL->engine = TSEL->eng_req;
         go_page(GR_FMOP); frame();
         page_pos(ti);
-        ok = str_eq(ti, "3/6");                        /* ((Coracle 1.4) FILTER, VOICE: two rows each) */
+        ok = str_eq(ti, "2/5");                        /* ((Coracle 1.4) FILTER, VOICE: two rows each; (1.4.9) OPS and
+                                                         * PATCH one page */
         go_page(GR_FMALL); frame();
         page_pos(ti);
-        ok &= str_eq(ti, "4/6");
+        ok &= str_eq(ti, "3/5");
         set_engine_of(TSEL, ENGI_DRUMX);
         TSEL->engine = TSEL->eng_req;
         go_page(GR_DXSND); frame();
         page_pos(ti);
-        bad += check("#7 the sheets show where they are: FM6 OPERATOR 3/6, ALL OPS 4/6, DRUM-X SOUND 3/5 ((2.0) LANE MIX "
-                     "after it; (Coracle 1.2) the FILTER after the sheets)", ok && str_eq(ti, "3/5"));
+        bad += check("#7 the sheets show where they are: FM6 OPERATOR 2/5, ALL OPS 3/5, DRUM-X SOUND 2/4 ((2.0) LANE MIX "
+                     "after it; (Coracle 1.2) the FILTER after the sheets; (1.4.9) their first pages one)", ok && str_eq(ti, "2/4"));
     }
     ui_power_on();                                      /* F7: no silent dead ends */
     ui_prefs |= PREF_BPM_LOCK;                          /* (SELECT: the pages) */

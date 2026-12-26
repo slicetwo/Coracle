@@ -195,6 +195,34 @@ static inline void adpcm_next(const smp_zone_t *z, uint32_t *pos, int32_t *ps)
     ps[1] = clamp(ps[1] + IMA_IDX[code & 7u], 0, 88);
     (*pos)++;
 }
+/* ((Coracle 1.4.9) REVERSE (EDIT 3, PLAY): a note plays its sample once from its end to its start (LOOP has no say).
+ * IMA ADPCM decodes only forwards, so the sample's decoder state is kept every SMP_RCHUNK samples (tools/gen_samples.py
+ * SMP_RCKP, SMP_RCKI; a built-in set's zones only: a user slot's play forwards); a chunk is decoded on its own into the
+ * voice's smp_rv_t (the track's engine area, eng_part) and read backwards. ph[2] 1: the voice plays reversed */
+typedef struct {
+    int16_t buf[SMP_RCHUNK];     /* the chunk decoded */
+    int32_t c;                   /* which (-1: none yet) */
+} smp_rv_t;
+static smp_rv_t *smp_rv_of(track_t *t, voice_t *v) { return &((smp_rv_t *)eng_part(t))[(v - t->v) % NVOICE]; }
+/* sample k of built-in zone zi (z), reversed playback's: its chunk decoded when not the one held */
+static __attribute__((noinline)) int32_t smp_rv_at(const smp_zone_t *z, uint32_t zi, smp_rv_t *R, uint32_t k)
+{
+    uint32_t c = k / SMP_RCHUNK, i, n, pos;
+    int32_t ps[2];
+    if (R->c != (int32_t)c) {
+        pos = c * SMP_RCHUNK;
+        n = z->n - pos < SMP_RCHUNK ? z->n - pos : SMP_RCHUNK;
+        ps[0] = SMP_RCKP[SMP_RCK0[zi] + c];
+        ps[1] = SMP_RCKI[SMP_RCK0[zi] + c];
+        for (i = 0; i < n; i++) {
+            adpcm_next(z, &pos, ps);
+            R->buf[i] = (int16_t)ps[0];
+        }
+        R->c = (int32_t)c;
+    }
+    return R->buf[k - c * SMP_RCHUNK];
+}
+
 /* voice: ph[0] position (samples), ph[1] fraction Q16, s[0] predictor, s[1] step
  * index, s[2] previous sample, s[3] current sample, s[4] zone, s[5] ((2.0.3) the declick: sample_note_on), s[6] its
  * state, s[7] the CUT low-pass. ((2.0) A call per sample decoded, as it always was: inlined, the render loop's cost
@@ -246,6 +274,52 @@ static void sample_note_on(track_t *t, voice_t *v)
     v->s[7] = 0;                 /* lo-pass state */
     if (smp_set_missing(si))
         v->s[6] = 2;             /* 2 = no sample data: the sine (smp_sine; ph[0] its phase) */
+    v->ph[2] = 0;
+    if (t->p[P_X0] && zi < 0x8000u && !v->s[6] && SMP_ZONES[zi].n > 1u) {   /* ((Coracle 1.4.9) REVERSE: from the end */
+        smp_rv_t *R = smp_rv_of(t, v);
+        v->ph[2] = 1;
+        v->ph[0] = SMP_ZONES[zi].n - 1u;
+        R->c = -1;
+        v->s[3] = smp_rv_at(&SMP_ZONES[zi], zi, R, v->ph[0]);   /* (s[3] the sample at ph[0], s[2] the one before it) */
+        v->s[2] = smp_rv_at(&SMP_ZONES[zi], zi, R, v->ph[0] - 1u);
+    }
+}
+
+static void sample_declick(voice_t *v, int32_t *out, uint32_t n, const vmod_t *m);
+/* ((Coracle 1.4.9) REVERSE: the voice's sample read backwards, as sample_render's forwards (BITS, DRIVE, CUT the same) */
+static __attribute__((noinline)) void sample_render_rev(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m,
+                                                        const smp_zone_t *z, uint32_t stepq, int32_t lp)
+{
+    const int16_t *p = t->p;
+    smp_rv_t *R = smp_rv_of(t, v);
+    uint32_t i, frac = v->ph[1], zi = (uint32_t)v->s[4];
+    int32_t drv = p[P_E6], sh = p[P_E2] / 10;
+    for (i = 0; i < n && !v->s[6]; i++) {
+        int32_t s;
+        frac += stepq;
+        while (frac >= 65536u) {
+            frac -= 65536u;
+            if (v->ph[0] <= 1u) {                    /* the start reached: done */
+                v->s[6] = 1;
+                break;
+            }
+            v->ph[0]--;
+            v->s[3] = v->s[2];
+            v->s[2] = smp_rv_at(z, zi, R, v->ph[0] - 1u);
+        }
+        if (v->s[6])
+            break;
+        s = v->s[3] + (((v->s[2] - v->s[3]) * (int32_t)(frac >> 1)) >> 15);
+        if (sh)
+            s = (s >> sh) << sh;
+        if (drv)
+            s = softclip(s + (((s >> 2) * (drv * 150)) >> 11));
+        v->s[7] += mulq15(s - v->s[7], lp);
+        out[i] += voice_amp2(v->s[7], m, i);
+    }
+    v->ph[1] = frac;
+    if (v->s[5])
+        sample_declick(v, out, n, m);
 }
 
 /* ((2.0.3) found making the 2.0 video) a note struck while the voice still sounded starts from where it was (s[5],
@@ -277,6 +351,10 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     }
     if (v->s[6] || !z->n) {
         v->active = 0;
+        return;
+    }
+    if (v->ph[2]) {                                   /* ((Coracle 1.4.9) REVERSE */
+        sample_render_rev(t, v, out, n, m, z, stepq, lp);
         return;
     }
     if (v->ph[0] == 0 && v->ph[1] == 0 && v->s[3] == 0)
@@ -325,6 +403,10 @@ static const engine_t ENG_SAMPLE = {
         {"-", 0, 0, 0, 0, F_INT, 0},
         {"DRIVE", 0, 0, 127, 0, F_PCT, 0},
         {"-", 0, 0, 0, 0, F_INT, 0},
+    },
+    .page_title2 = {"PLAY", 0},  /* ((Coracle 1.4.9) EDIT 3: SET's second row */
+    .edit2 = {
+        {"REVERSE", N_ONOFF_E, 0, 1, 0, F_ENUM, 0},
     },
     .presets = SMP_PRESET_TABLE,
     .npresets = SMP_NPRESETS,

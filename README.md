@@ -25,7 +25,7 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
   when the sound has changed since it was loaded; another turn (or press) after a pause changes it.
 - **FILTER** (1.2, EDIT › FILTER and FILTER 2): a filter after any engine, OFF (no CPU), per NOTE or on the
   TRACK's sum, in seven TYPEs (LP, LP24, BP, HP, NOTCH, LADDR, MS20), swept by ENV 2 and the key.
-- **EDIT 3 and EDIT 4** (1.2): four or eight more knobs on twelve engines (a second oscillator's interval and wave,
+- **EDIT 3 and EDIT 4** (1.2): one to eight more knobs on thirteen engines (a second oscillator's interval and wave,
   cross and ring modulation, folding, drift, filter types, chip arpeggios, formant and rotor controls...), each 0 by
   default. See [EDIT 3, EDIT 4 and the FILTER](#edit-3-edit-4-and-the-filter-coracle-12).
 - **Voice limits** (1.2): VOICE › VOICE steps POLY, 8, 6, 4, 3, 2, MONO, LEGATO, UNISON: POLY with at most that many
@@ -696,6 +696,7 @@ the right counts whole pages.
 | Page | Rows |
 | --- | --- |
 | EDIT › OSC (EDIT 1), TONE (EDIT 2) | the engine's four, then its four more (EDIT 3, EDIT 4) where it has them |
+| EDIT › first page, (1.4.9) LOGIC, HARMONIC, WEST, FM6, DRUM-X | all of the engine's own knobs on one page: LOGIC SOURCES, OP 2, SHAPE, GRAIN (no panel); HARMONIC SPECTRUM, LEVELS, COLOR; WEST OSC, MOD, GATE, STRIKE (no panel); FM6 OPS, PATCH (the algorithm under them); DRUM-X KIT, HIT. Their later pages move up one |
 | EDIT › FILTER | MODE TYPE CUTOFF RES; ENV AMT KEYTRK ATTACK DECAY |
 | EDIT › VOICE | VOICE GLIDE GL MODE PRIORITY; ALLOC DETUNE SPREAD |
 | LFO › LFO 1 | RATE WAVE PHASE FADE; SYNC TRIG POLARITY ENV SYNC |
@@ -853,7 +854,9 @@ In the order the device lists them:
 - **PHASE**: phase distortion (ported from CrispyZebra); (1.3) FOLD, a wavefolder
 - **LOFI**: chiptune; pulse, triangle, saw, noise and a 4-bit wave RAM, stepped envelope, sweep, arpeggio
 - **SAMPLE**: multisampled instruments, each sample with its own level, reverb and delay
-  (EDIT › SAMPLES)
+  (EDIT › SAMPLES); (1.4.9) EDIT › SET's second row, PLAY: **REVERSE** plays each note from the sample's end to its
+  start, once (LOOP has no say while it is on; the panel draws the sample end first). A knob like any other, so a
+  step can lock it
 - **VOICE**: formant oscillator, sung vowels
 - **TRIO**: 3 oscillators with ring modulation and sync, multimode filter
 - **WHEEL**: tonewheel-style organ; drawbar registrations, percussion, key click, drive, rotary speaker

@@ -850,6 +850,9 @@ static const page_t PAGES[] = {
                                                                           * (2.5) STRUM, its DIR (voice.c) */
     {"FOLLOW", FAM_SCL, SC_TRACK, GR_FOLLOW, {P_FOLLOW, P_FMODE, P_FNOTE, 0xFF}},   /* (2.1) again: the chord follow */
     {"EDIT 1", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E0, P_E1, P_E2, P_E3}},
+    {"EDIT 2 ROW", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E4, P_E5, P_E6, P_E7}, 2},   /* ((Coracle 1.4.9) EDIT 2 as EDIT 1's
+                                                       * second row: an engine with merge ENG_MERGE_EEXX only (ui.c
+                                                       * page_visible); EDIT 2 below hidden then */
     {"EDIT 3", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X0, P_X1, P_X2, P_X3}, 2},   /* ((Coracle 1.2) the engine's eight more */
     {"EDIT 2", FAM_EDIT, SC_ENGINE, GR_NONE, {P_E4, P_E5, P_E6, P_E7}},   /* ((1.2.2) as the sound flows: EDIT 1, 3 the
                                                        * source, EDIT 2 its filter (ANALOG, TABLE: TONE), EDIT 4 after it

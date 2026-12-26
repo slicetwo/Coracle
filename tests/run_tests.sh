@@ -294,6 +294,11 @@ if [ -f build/gen/felucca_tables.h ]; then
     ${CC%% *} -O1 -g -w -fsanitize=address,undefined -fno-sanitize=shift -fno-sanitize-recover=all -Ibuild/gen -Ifirmware/src \
         -o "$OUT/edit34_test_asan" tests/edit34_test.c -lm
     run "(Coracle 1.2) EDIT 3, 4 under ASan and UBSan" "$OUT/edit34_test_asan"
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/sample_rev_test" tests/sample_rev_test.c -lm
+    run "(Coracle 1.4.9) SAMPLE's REVERSE: chunks as the forward decoder's, a note end to start, ending, bounded" "$OUT/sample_rev_test"
+    ${CC%% *} -O1 -g -w -fsanitize=address,undefined -fno-sanitize=shift -fno-sanitize-recover=all -Ibuild/gen -Ifirmware/src \
+        -o "$OUT/sample_rev_test_asan" tests/sample_rev_test.c -lm
+    run "(Coracle 1.4.9) SAMPLE's REVERSE under ASan and UBSan" "$OUT/sample_rev_test_asan"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/motion_test" tests/motion_test.c -lm
     run "motion, whole-step chance, FUN7 migration, song restore, ARP repeat and the 1.2 ARP modes (the converter's build)" "$OUT/motion_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/fixes13_test" tests/fixes13_test.c -lm

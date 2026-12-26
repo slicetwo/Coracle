@@ -255,6 +255,7 @@ static const engine_t ENG_WEST = {
     .npresets = NELEM(WEST_PRESETS),
     .note_on = west_note_on,
     .render = west_render,
+    .merge = ENG_MERGE_EXEX,       /* ((Coracle 1.4.9) its first EDIT pages as one */
     .desc = west_desc,
     .knob = {P_E3, P_E1, P_E6, P_E7},
     .keep = 0x1F,                /* the filter, the DC blocker, the gate (a retrigger strikes it again from where it is);

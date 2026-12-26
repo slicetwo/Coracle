@@ -1577,13 +1577,17 @@ static void graph_sample(uint16_t c)
 {
     uint32_t i;
     const smp_zone_t *z = sample_wave.zone;
+    int rev = TSEL->p[P_X0] && cur_page()->graph != GR_SMIX && TSEL->eng_req % NENGINES == ENGI_SAMPLE &&
+              z >= SMP_ZONES && z < SMP_ZONES + NELEM(SMP_ZONES);   /* ((Coracle 1.4.9) REVERSE: drawn as it plays,
+                                                         * end first (a built-in set's; LOOP has no say) */
     cv_rect(PANEL_X0, 48, PANEL_W, 1, T_RAISE);
     for (i = 0; i < SAMPLE_WAVE_COLS; i++) {
+        uint32_t k = rev ? SAMPLE_WAVE_COLS - 1u - i : i;
         int32_t x = 12 + (int32_t)i * 216 / (SAMPLE_WAVE_COLS - 1u);
-        cv_line(x, 48 - sample_wave.hi[i] * 38 / sample_wave.peak,
-                x, 48 - sample_wave.lo[i] * 38 / sample_wave.peak, c);
+        cv_line(x, 48 - sample_wave.hi[k] * 38 / sample_wave.peak,
+                x, 48 - sample_wave.lo[k] * 38 / sample_wave.peak, c);
     }
-    if (z->looped && TSEL->p[P_E3]) {
+    if (z->looped && TSEL->p[P_E3] && !rev) {
         int32_t left = 12 + (int32_t)(z->ls * 216u / z->n), right = 12 + (int32_t)(z->le * 216u / z->n);
         cv_line(left, 4, left, 90, T_MID); cv_line(right, 4, right, 90, T_MID);
     }
@@ -1954,7 +1958,7 @@ static void page_pos(char *ti)
     uint32_t i, n = 0, k = 0;
     ti[0] = 0;
     for (i = 0; i < NPAGES; i++)
-        if (page_group(i) == page_group(ui.page) && page_visible(i) && !PAGES[i].row) {   /* ((Coracle 1.3) a page's rows:
+        if (page_group(i) == page_group(ui.page) && page_visible(i) && !page_row(i)) {   /* ((Coracle 1.3) a page's rows:
                                                          * its count) */
             n++;
             if (page_order(i) <= page_order(page_of_row(ui.page)))

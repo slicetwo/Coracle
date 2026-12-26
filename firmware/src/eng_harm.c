@@ -183,6 +183,7 @@ static const engine_t ENG_HARM = {
     .npresets = NELEM(HARM_PRESETS),
     .note_on = harm_note_on,
     .render = harm_render,
+    .merge = ENG_MERGE_EEXX,       /* ((Coracle 1.4.9) its first EDIT pages as one */
     .knob = {P_E0, P_E1, P_E4, P_E5},
     .poly = HM_POLY,
 };

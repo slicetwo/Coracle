@@ -47,6 +47,7 @@ typedef union {
     drumx_lane_t drumx[DV_NLANE];
     fm6_note_t fm6[FM6_POLY];
     drw_vc_t wheel[NVOICE];
+    smp_rv_t smp_rv[NVOICE];     /* ((Coracle 1.4.9) SAMPLE's REVERSE: a chunk a voice */
     lg_voice_t logic[LG_POLY];   /* ((Coracle 1.4.8) LOGIC (a heavy track's only: its grains' memory) */
     hm_voice_t harm[HM_POLY];    /* ((Coracle 1.4.8) HARMONIC */
 #if FELUCCA_SLICE
@@ -61,6 +62,7 @@ typedef union {
     drumx_lane_t drumx[DV_NLANE];
     fm6_note_t fm6[FM6_POLY];
     drw_vc_t wheel[NVOICE];
+    smp_rv_t smp_rv[NVOICE];     /* ((Coracle 1.4.9) SAMPLE's REVERSE: a chunk a voice */
     hm_voice_t harm[HM_POLY];    /* ((Coracle 1.4.8) HARMONIC */
 #if FELUCCA_SLICE
     int16_t slice[SLC_NV][SLC_RB];

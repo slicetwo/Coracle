@@ -900,7 +900,7 @@ static void stk_cards(void)
     if (!n)
         return;
     h = page_of_row(ui.page);
-    for (j = h; j < NPAGES && (j == h || PAGES[j].row) && k < 4u; j++) {
+    for (j = h; j < NPAGES && (j == h || page_row(j)) && k < 4u; j++) {
         if (!page_visible(j))
             continue;
         if (j != ui.page)

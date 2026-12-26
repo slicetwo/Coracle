@@ -562,7 +562,12 @@ typedef struct {                 /* an engine (engines.c ENGINES[]; the eng_*.c 
      * done() says so (once per control tick, before the render), not at the end of the ADSR's release */
     uint8_t ownenv;
     int (*done)(struct track *t, voice_t *v);
+    /* ((Coracle 1.4.9) its first EDIT pages as one page of rows (params.c PAGES, ui.c page_row): 0 = two pages (EDIT 1
+     * with EDIT 3 under it, EDIT 2 with EDIT 4), ENG_MERGE_EXEX = one, EDIT 1 3 2 4 in that order, ENG_MERGE_EEXX = one,
+     * EDIT 1 2 3 4 */
+    uint8_t merge;
 } engine_t;
+enum { ENG_MERGE_NONE, ENG_MERGE_EXEX, ENG_MERGE_EEXX };
 
 /* ------------------------------------------------- tracks, the song --- */
 enum { ST_NOTE, ST_TIE, ST_REST };

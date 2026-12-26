@@ -69,6 +69,8 @@ KIT_BASE = 53                     # F3, the lowest FM-1 key
 NOTE = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
 
 BREAK_BPM, BREAK_STEPS = 120, 16          # SLICE's BREAK: one bar of 16ths (assets/breaks/break.wav)
+RCHUNK = 112                              # (Coracle 1.4.9) SAMPLE's REVERSE: samples a chunk (eng_sample.c smp_rv_t: 8
+                                          # voices' chunks fit a light track's engine area, eng_lite_t)
 SLC_PIANO_NOTE = 60                          # SLICE's SRC PIANO: the PIANO zone of this root (middle C)
 SLC_GRID, SLC_AUTO, SLC_HOP = 128, 32, 32   # eng_slice.c slc_src_t, its AUTO detector's hop
 
@@ -307,6 +309,27 @@ class Builder:
                      f"{e['idx']}, {e['lo']}, {e['hi']}, {1 if e['looped'] else 0}}},")
         if not zones:
             L.append("    {0, 0, 0, 0, 65536, 960, 0, 0, 0, 127, 0},")
+        L.append("};")
+        # ((Coracle 1.4.9) SAMPLE's REVERSE: each zone's decoder state every SMP_RCHUNK samples (from predictor 0 /
+        # index 0 at its start, as eng_sample.c's), so a chunk can be decoded on its own and played backwards
+        ck0, ckp, cki = [], [], []
+        for e in zones:
+            ck0.append(len(ckp))
+            data = blob[e["off"]:e["off"] + (e["n"] + 1) // 2]
+            st = ima_steps(data, e["n"])
+            for c in range(0, max(1, e["n"]), RCHUNK):
+                ckp.append(st[c][0])
+                cki.append(st[c][1])
+        ck0.append(len(ckp))
+        L.append(f"#define SMP_RCHUNK {RCHUNK}   /* (Coracle 1.4.9) REVERSE: a chunk, decoded on its own */")
+        L.append(f"static const uint16_t SMP_RCK0[{len(ck0)}] = {{" + ",".join(map(str, ck0)) + "};   /* a zone's first */")
+        L.append(f"static const int16_t SMP_RCKP[{max(1, len(ckp))}] = {{")
+        for i in range(0, max(1, len(ckp)), 32):
+            L.append("    " + ",".join(map(str, ckp[i:i + 32] or [0])) + ",")
+        L.append("};")
+        L.append(f"static const uint8_t SMP_RCKI[{max(1, len(cki))}] = {{")
+        for i in range(0, max(1, len(cki)), 32):
+            L.append("    " + ",".join(map(str, cki[i:i + 32] or [0])) + ",")
         L.append("};")
         L.append("static const smp_set_t SMP_SETS[] = {")
         for name, z0, nz in sets:

@@ -703,6 +703,8 @@ static int page_visible(uint32_t i)
         return song.g[G_RTYPE] == RT_PLATE;
     if (PAGES[i].scope == SC_ENGINE && id >= P_X0 && id <= P_X7)   /* ((Coracle 1.2) EDIT 3, 4: an engine with them */
         return e->edit2[id - P_X0].label != 0;
+    if (PAGES[i].scope == SC_ENGINE && id == P_E4)     /* ((Coracle 1.4.9) EDIT 2: its own page, or EDIT 1's row 3 */
+        return PAGES[i].row ? e->merge == ENG_MERGE_EEXX : e->merge != ENG_MERGE_EEXX;   /* (EXEX), or the row after it (EEXX) */
     if (PAGES[i].graph == GR_LMIX)                      /* ((2.0, #36) a kit's: DRUM, DRUM-X) */
         return drum_engine(TSEL->eng_req % NENGINES);
     if (PAGES[i].graph == GR_SMIX)                     /* ((#21) a SAMPLE track's on a USR set with samples) */
@@ -1413,9 +1415,18 @@ static uint32_t page_group(uint32_t i) { return PAGES[i].fam == FAM_TRK ? FAM_GL
 static int32_t page_order(uint32_t i) { return PAGES[i].fam == FAM_TRK ? -1 : (int32_t)i; }
 /* ((Coracle 1.3) a page's rows (page_t.row): the page they are of; that page's shown rows, *r the one i is of them
  * (0: the page itself). SELECT steps through them as pages; the footer counts them as theirs */
+/* ((Coracle 1.4.9) page i's row (page_t.row), the engine's merge counted: an engine with one first page (engine_t.merge)
+ * has EDIT 2 and EDIT 4 as rows of EDIT 1's (EDIT 2 a stacked row, 2) */
+static uint32_t page_row(uint32_t i)
+{
+    if (!PAGES[i].row && PAGES[i].scope == SC_ENGINE && PAGES[i].id[0] == P_E4 &&
+        ENGINES[TSEL->eng_req % NENGINES]->merge != ENG_MERGE_NONE)
+        return 2u;
+    return PAGES[i].row;
+}
 static uint32_t page_of_row(uint32_t i)
 {
-    while (i && PAGES[i].row)
+    while (i && page_row(i))
         i--;
     return i;
 }
@@ -1423,7 +1434,7 @@ static uint32_t page_rows(uint32_t i, uint32_t *r)
 {
     uint32_t h = page_of_row(i), j, n = 0;
     *r = 0;
-    for (j = h; j < NPAGES && (j == h || PAGES[j].row); j++)
+    for (j = h; j < NPAGES && (j == h || page_row(j)); j++)
         if (page_visible(j)) {
             if (j <= i)
                 *r = n;
@@ -1456,7 +1467,7 @@ static int row_hint(char *b, uint32_t n)
     if (ui.home || ((page_rows(i, &r) < 2u) && !(sh && sh->nwin > 1u)) || (nx = page_after(i)) == NPAGES)
         return 0;
     ti = PAGES[nx].scope == SC_ENGINE ? eng_page_title(ENGINES[TSEL->eng_req % NENGINES], PAGES[nx].id[0]) : PAGES[nx].title;   /* ((1.4) OSC 2) */
-    if (PAGES[nx].row == 1u && page_of_row(nx) == page_of_row(i)) {   /* ((1.4) a stacked row: its own name whole) */
+    if (page_row(nx) == 1u && page_of_row(nx) == page_of_row(i)) {   /* ((1.4) a stacked row: its own name whole) */
         uint32_t k = str_len(ht = PAGES[page_of_row(i)].title);
         if (!memcmp(ti, ht, k) && ti[k] == ' ') {
             ti += k + 1u;
@@ -1904,8 +1915,8 @@ static uint32_t stk_rows(uint32_t *r)
     if (ui.home || ui.layer || ui.shift || fr.on || ui.page >= NPAGES)
         return 0;
     h = page_of_row(ui.page);
-    for (j = h + 1u; j < NPAGES && PAGES[j].row && !on; j++)   /* (GENERATE: BOXIES' rows stack, GRILL's not) */
-        on = PAGES[j].row == 2u && page_visible(j);
+    for (j = h + 1u; j < NPAGES && page_row(j) && !on; j++)   /* (GENERATE: BOXIES' rows stack, GRILL's not) */
+        on = page_row(j) == 2u && page_visible(j);
     if (!on || large_kind() == LK_TALL)
         return 0;
     n = page_rows(ui.page, r);

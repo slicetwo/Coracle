@@ -277,6 +277,7 @@ static const engine_t ENG_LOGIC = {
     .npresets = NELEM(LOGIC_PRESETS),
     .note_on = logic_note_on,
     .render = logic_render,
+    .merge = ENG_MERGE_EEXX,       /* ((Coracle 1.4.9) its first EDIT pages as one */
     .knob = {P_E1, P_E3, P_E7, P_REL},
     .poly = LG_POLY,
     .keep = 0x0F,                /* (the smoothing, the noise, the DC blocker) */
