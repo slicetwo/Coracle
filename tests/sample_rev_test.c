@@ -1,4 +1,4 @@
-/* (Coracle 1.4.9) SAMPLE's REVERSE (EDIT 3, PLAY): every built-in zone's chunks (tools/gen_samples.py SMP_RCKP, SMP_RCKI)
+/* (Coracle 1.4.9) SAMPLE's REVERSE (EDIT 2, TONE's last knob): every built-in zone's chunks (tools/gen_samples.py SMP_RCKP, SMP_RCKI)
  * decode to exactly the samples the forward decoder makes; a reversed note plays the zone from its end to its start
  * (the forward note's samples in the other order), ends by itself (LOOP has no say), stays bounded, and a note with
  * REVERSE off plays as before */
@@ -26,7 +26,7 @@ static uint32_t render(int rev, uint32_t note, int loop, int set)   /* track 1 a
     host_tracks_init();
     host_preset(&trk[0], ENGI_SAMPLE, 0);
     trk[0].p[P_E0] = (int16_t)set;
-    trk[0].p[P_X0] = (int16_t)rev;
+    trk[0].p[P_E7] = (int16_t)rev;
     trk[0].p[P_E3] = (int16_t)loop;
     trk[0].p[P_SPRD] = 0;
     trk[0].p[P_DIST] = trk[0].p[P_CHOR] = trk[0].p[P_DLY] = trk[0].p[P_REV] = 0;

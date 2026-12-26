@@ -1334,9 +1334,9 @@ static void setup(int s)
                                                      * DRUM-X's KIT (two) first page, on its first row */
         eng(s == S_EDIT_LOGIC ? ENGI_LOGIC : s == S_EDIT_HARM ? ENGI_HARM : ENGI_DRUMX);
         go_title("EDIT 1"); break;
-    case S_EDIT_SMPREV: {                           /* ((Coracle 1.4.9) SAMPLE's PLAY row, REVERSE on: the wave end first */
+    case S_EDIT_SMPREV: {                           /* ((Coracle 1.4.9) SAMPLE's TONE row, REVERSE on: the wave end first */
         uint32_t i;
-        eng(4); TSEL->p[P_X0] = 1; go_title("EDIT 3"); last_note = 60;
+        eng(4); TSEL->p[P_E7] = 1; go_title("EDIT 2"); last_note = 60;
         for (i = 0; i < 4000u && !sample_wave.ready; i++) sample_wave_tick(TSEL);
         break;
     }

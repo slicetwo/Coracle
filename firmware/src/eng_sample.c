@@ -199,7 +199,7 @@ static inline void adpcm_next(const smp_zone_t *z, uint32_t *pos, int32_t *ps)
     ps[1] = clamp(ps[1] + IMA_IDX[code & 7u], 0, 88);
     (*pos)++;
 }
-/* ((Coracle 1.4.9) REVERSE (EDIT 3, PLAY): a note plays its sample once from its end to its start (LOOP has no say).
+/* ((Coracle 1.4.9) REVERSE (EDIT 2, TONE's last): a note plays its sample once from its end to its start (LOOP has no say).
  * IMA ADPCM decodes only forwards, so the sample's decoder state is kept every SMP_RCHUNK samples (tools/gen_samples.py
  * SMP_RCKP, SMP_RCKI; a built-in set's zones only: a user slot's play forwards); a chunk is decoded on its own into the
  * voice's smp_rv_t (the track's engine area, eng_part) and read backwards. ph[2] 1: the voice plays reversed */
@@ -279,7 +279,7 @@ static void sample_note_on(track_t *t, voice_t *v)
     if (smp_set_missing(si))
         v->s[6] = 2;             /* 2 = no sample data: the sine (smp_sine; ph[0] its phase) */
     v->ph[2] = 0;
-    if (t->p[P_X0] && zi < 0x8000u && !v->s[6] && SMP_ZONES[zi].n > 1u) {   /* ((Coracle 1.4.9) REVERSE: from the end */
+    if (t->p[P_E7] && zi < 0x8000u && !v->s[6] && SMP_ZONES[zi].n > 1u) {   /* ((Coracle 1.4.9) REVERSE: from the end */
         smp_rv_t *R = smp_rv_of(t, v);
         v->ph[2] = 1;
         v->ph[0] = SMP_ZONES[zi].n - 1u;
@@ -414,16 +414,13 @@ static const engine_t ENG_SAMPLE = {
         {"CUTOFF", 0, 0, 127, 127, F_INT, 0},
         {"-", 0, 0, 0, 0, F_INT, 0},
         {"DRIVE", 0, 0, 127, 0, F_PCT, 0},
-        {"-", 0, 0, 0, 0, F_INT, 0},
-    },
-    .page_title2 = {"PLAY", 0},  /* ((Coracle 1.4.9) EDIT 3: SET's second row */
-    .edit2 = {
-        {"REVERSE", N_ONOFF_E, 0, 1, 0, F_ENUM, 0},
+        {"REVERSE", N_ONOFF_E, 0, 1, 0, F_ENUM, 0},   /* ((Coracle 1.4.9) */
     },
     .presets = SMP_PRESET_TABLE,
     .npresets = SMP_NPRESETS,
     .note_on = sample_note_on,
     .render = sample_render,
+    .merge = ENG_MERGE_EXEX,     /* ((Coracle 1.4.9) SET and TONE one page */
     .knob = {P_E0, P_E4, P_ATK, P_REL},
     .sampled = 1,
 };

@@ -3135,8 +3135,8 @@ static int test_edit_cycle(void)
                                             "VOICE 2", "EDIT 1"};
         uint32_t r, n, e, okm = 1;
         char pos[8];
-        static const uint8_t ME[] = {ENGI_LOGIC, ENGI_HARM, ENGI_WEST, ENGI_FM6, ENGI_DRUMX, 0};
-        static const uint8_t MROWS[] = {4, 3, 4, 2, 2, 0};   /* (ANALOG: its two pages, two rows each) */
+        static const uint8_t ME[] = {ENGI_LOGIC, ENGI_HARM, ENGI_WEST, ENGI_FM6, ENGI_DRUMX, ENGI_SAMPLE, 0};
+        static const uint8_t MROWS[] = {4, 3, 4, 2, 2, 2, 0};   /* (ANALOG: its two pages, two rows each) */
         set_engine_of(TSEL, ENGI_LOGIC);
         okm &= engine_cycle(CYC_L, NELEM(CYC_L));
         set_engine_of(TSEL, ENGI_HARM);
@@ -3150,7 +3150,8 @@ static int test_edit_cycle(void)
             n = stk_rows(&r);
             page_pos(pos);
             if (n != (MROWS[e] ? MROWS[e] : 2u) || r != 0u || !str_eq(pos, ME[e] == ENGI_FM6 ? "1/5" : ME[e] == ENGI_DRUMX ? "1/4" :
-                                                                          ME[e] ? "1/3" : "1/4"))
+                                                                          ME[e] ? "1/3" : "1/4"))   /* (SAMPLE: SET TONE,
+                                                         * FILTER, VOICE) */
                 printf("  (%s: %u rows, row %u, %s)\n", ENGINES[ME[e]]->name, (unsigned)n, (unsigned)r, pos), okm = 0;
         }
         set_engine_of(TSEL, ENGI_HARM);
@@ -3588,15 +3589,15 @@ static int test_slices(void)
  * set: the page goes */
 static int test_samples_page(void)
 {
-    static const char *const CYC_B[] = {"EDIT 1", "EDIT 3", "EDIT 2", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
-    static const char *const CYC_U[] = {"EDIT 1", "EDIT 3", "EDIT 2", "SAMPLES", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
-                                        "EDIT 1"};   /* ((Coracle 1.4.9) EDIT 3: SET's PLAY row, REVERSE */
+    static const char *const CYC_B[] = {"EDIT 1", "EDIT 2", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
+    static const char *const CYC_U[] = {"EDIT 1", "EDIT 2", "SAMPLES", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
+                                                      /* ((Coracle 1.4.9) EDIT 1, 2 rows of one page */
     smp_user_hdr_t *h = (smp_user_hdr_t *)host_slots;
     int bad = 0, ok;
     uint32_t z;
     ui_power_on();
     set_engine_of(TSEL, ENGI_SAMPLE);                /* SET PIANO */
-    bad += check("SAMPLES: not on a built-in set (EDIT 1 (3) EDIT 2 FILTER FILTER 2 VOICE VOICE 2)", engine_cycle(CYC_B, NELEM(CYC_B)));
+    bad += check("SAMPLES: not on a built-in set (EDIT 1 EDIT 2 FILTER FILTER 2 VOICE VOICE 2)", engine_cycle(CYC_B, NELEM(CYC_B)));
     host_slot_make(0);                               /* USR1: three sounds on C4 C#4 D4 */
     for (h->nz = 3, z = 0; z < 3u; z++) {
         h->zone[z] = h->zone[0];

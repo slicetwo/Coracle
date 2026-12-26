@@ -80,8 +80,8 @@ d851232c7b502287 CRYPT_edit_grain
 f2355503a07ae396 CRYPT_edit_harm
 06edc01a384ed940 CRYPT_edit_logic
 ba7b746a50ba3fae CRYPT_edit_phys
-08e0b46ac7afd62f CRYPT_edit_sample
-a6772cfcf0c66d62 CRYPT_edit_sample_rev
+5fe677845a405a97 CRYPT_edit_sample
+6549a51d8597bc60 CRYPT_edit_sample_rev
 0935ccf19fbda9ed CRYPT_edit_wheel
 e0d15277e9cca2f6 CRYPT_env
 d6371b1d93c21a92 CRYPT_env3
@@ -264,7 +264,7 @@ a054215ef3d9c3cf CRYPT_roll_low
 4e83c6bc3d2c6892 CRYPT_roll_playing
 f3642b84e86ee0a6 CRYPT_roll_ties
 a967bad028e96fbf CRYPT_roll_wide
-94c924e59e548229 CRYPT_samples
+283377bb72c057e8 CRYPT_samples
 54ea008b9ec79e36 CRYPT_scl
 36e2475323a0e9df CRYPT_scl_page2
 c7c4f1bf2cfd0384 CRYPT_scl_page3
@@ -396,8 +396,8 @@ befb8cfe7e99a612 CUSTOM_CRYPT_edit_flt
 139b21277fface0e CUSTOM_CRYPT_edit_harm
 c6f3fb7ac84b0c58 CUSTOM_CRYPT_edit_logic
 cb3cace24473f86c CUSTOM_CRYPT_edit_phys
-4d95623085949264 CUSTOM_CRYPT_edit_sample
-266e1d33f5d27978 CUSTOM_CRYPT_edit_sample_rev
+ac97551881ed9fc7 CUSTOM_CRYPT_edit_sample
+796858f24e16a648 CUSTOM_CRYPT_edit_sample_rev
 8be0111c6a7792f1 CUSTOM_CRYPT_edit_wheel
 87c6209ba3b79513 CUSTOM_CRYPT_env
 96f72b5ca1f8e6b5 CUSTOM_CRYPT_env3
@@ -580,7 +580,7 @@ e1e745356bde54ce CUSTOM_CRYPT_roll_low
 fad9d5ac76be4db9 CUSTOM_CRYPT_roll_playing
 27512e4b884bed1a CUSTOM_CRYPT_roll_ties
 6a9889570bae05fc CUSTOM_CRYPT_roll_wide
-04f1987f2e025767 CUSTOM_CRYPT_samples
+d4f8884385906494 CUSTOM_CRYPT_samples
 24f9dd8b620ea0e2 CUSTOM_CRYPT_scl
 ecaff10ea5cadaac CUSTOM_CRYPT_scl_page2
 55c21609b808dc8c CUSTOM_CRYPT_scl_page3
@@ -712,8 +712,8 @@ befb8cfe7e99a612 CUSTOM_NEON_edit_flt
 139b21277fface0e CUSTOM_NEON_edit_harm
 c6f3fb7ac84b0c58 CUSTOM_NEON_edit_logic
 cb3cace24473f86c CUSTOM_NEON_edit_phys
-4d95623085949264 CUSTOM_NEON_edit_sample
-266e1d33f5d27978 CUSTOM_NEON_edit_sample_rev
+ac97551881ed9fc7 CUSTOM_NEON_edit_sample
+796858f24e16a648 CUSTOM_NEON_edit_sample_rev
 8be0111c6a7792f1 CUSTOM_NEON_edit_wheel
 87c6209ba3b79513 CUSTOM_NEON_env
 96f72b5ca1f8e6b5 CUSTOM_NEON_env3
@@ -896,7 +896,7 @@ e1e745356bde54ce CUSTOM_NEON_roll_low
 fad9d5ac76be4db9 CUSTOM_NEON_roll_playing
 27512e4b884bed1a CUSTOM_NEON_roll_ties
 6a9889570bae05fc CUSTOM_NEON_roll_wide
-04f1987f2e025767 CUSTOM_NEON_samples
+d4f8884385906494 CUSTOM_NEON_samples
 24f9dd8b620ea0e2 CUSTOM_NEON_scl
 ecaff10ea5cadaac CUSTOM_NEON_scl_page2
 55c21609b808dc8c CUSTOM_NEON_scl_page3
@@ -1028,8 +1028,8 @@ befb8cfe7e99a612 CUSTOM_QUARK_edit_flt
 139b21277fface0e CUSTOM_QUARK_edit_harm
 c6f3fb7ac84b0c58 CUSTOM_QUARK_edit_logic
 cb3cace24473f86c CUSTOM_QUARK_edit_phys
-4d95623085949264 CUSTOM_QUARK_edit_sample
-266e1d33f5d27978 CUSTOM_QUARK_edit_sample_rev
+ac97551881ed9fc7 CUSTOM_QUARK_edit_sample
+796858f24e16a648 CUSTOM_QUARK_edit_sample_rev
 8be0111c6a7792f1 CUSTOM_QUARK_edit_wheel
 87c6209ba3b79513 CUSTOM_QUARK_env
 96f72b5ca1f8e6b5 CUSTOM_QUARK_env3
@@ -1212,7 +1212,7 @@ e1e745356bde54ce CUSTOM_QUARK_roll_low
 fad9d5ac76be4db9 CUSTOM_QUARK_roll_playing
 27512e4b884bed1a CUSTOM_QUARK_roll_ties
 6a9889570bae05fc CUSTOM_QUARK_roll_wide
-04f1987f2e025767 CUSTOM_QUARK_samples
+d4f8884385906494 CUSTOM_QUARK_samples
 24f9dd8b620ea0e2 CUSTOM_QUARK_scl
 ecaff10ea5cadaac CUSTOM_QUARK_scl_page2
 55c21609b808dc8c CUSTOM_QUARK_scl_page3
@@ -1344,8 +1344,8 @@ befb8cfe7e99a612 CUSTOM_SKIFF_edit_flt
 d22541ec9318dea8 CUSTOM_SKIFF_edit_harm
 c6f3fb7ac84b0c58 CUSTOM_SKIFF_edit_logic
 b6395ac3e6484ef0 CUSTOM_SKIFF_edit_phys
-4d95623085949264 CUSTOM_SKIFF_edit_sample
-266e1d33f5d27978 CUSTOM_SKIFF_edit_sample_rev
+ac97551881ed9fc7 CUSTOM_SKIFF_edit_sample
+796858f24e16a648 CUSTOM_SKIFF_edit_sample_rev
 8be0111c6a7792f1 CUSTOM_SKIFF_edit_wheel
 87c6209ba3b79513 CUSTOM_SKIFF_env
 96f72b5ca1f8e6b5 CUSTOM_SKIFF_env3
@@ -1528,7 +1528,7 @@ e1e745356bde54ce CUSTOM_SKIFF_roll_low
 fad9d5ac76be4db9 CUSTOM_SKIFF_roll_playing
 27512e4b884bed1a CUSTOM_SKIFF_roll_ties
 6a9889570bae05fc CUSTOM_SKIFF_roll_wide
-da3f51292bbb2b6d CUSTOM_SKIFF_samples
+bb16aa9af18c5cd6 CUSTOM_SKIFF_samples
 24f9dd8b620ea0e2 CUSTOM_SKIFF_scl
 ecaff10ea5cadaac CUSTOM_SKIFF_scl_page2
 55c21609b808dc8c CUSTOM_SKIFF_scl_page3
@@ -1660,8 +1660,8 @@ f9981d35d3f1b758 HI-CON_edit_flt
 ccda33580333a3e9 HI-CON_edit_harm
 68af025605f69406 HI-CON_edit_logic
 74394e1abced05db HI-CON_edit_phys
-10d930a0a7061c78 HI-CON_edit_sample
-f5fa7e5c6c8e510b HI-CON_edit_sample_rev
+12aab4b76c6e9e78 HI-CON_edit_sample
+60346ee93a9e0235 HI-CON_edit_sample_rev
 7a2145d5e6619d44 HI-CON_edit_wheel
 a05ae301965c1a2b HI-CON_env
 4ae5317bb2286c19 HI-CON_env3
@@ -1844,7 +1844,7 @@ cebee7cd70524984 HI-CON_roll_locks
 2ada5d4d3cb0137d HI-CON_roll_playing
 21c8b0410bc6b82c HI-CON_roll_ties
 fb5afae6af4cea62 HI-CON_roll_wide
-f716258f504d3251 HI-CON_samples
+655b64165ee9baab HI-CON_samples
 7ad3f3366ed6f84b HI-CON_scl
 beca252070af22d3 HI-CON_scl_page2
 6802328248d4a7e7 HI-CON_scl_page3
@@ -1976,8 +1976,8 @@ ff54ce8995bca351 LARGE_CRYPT_edit_grain
 01c7a5d864fa5c6d LARGE_CRYPT_edit_harm
 3b3ea79cad335483 LARGE_CRYPT_edit_logic
 fa2272dd0e57101b LARGE_CRYPT_edit_phys
-9c8ab6502b8d9882 LARGE_CRYPT_edit_sample
-58065574a3aa13d0 LARGE_CRYPT_edit_sample_rev
+5168dd350c6be12c LARGE_CRYPT_edit_sample
+111574e144014bdb LARGE_CRYPT_edit_sample_rev
 2a701f7dcf2cd9e3 LARGE_CRYPT_edit_wheel
 2383d76a980d19f4 LARGE_CRYPT_env
 c07b2245021728b7 LARGE_CRYPT_env3
@@ -2160,7 +2160,7 @@ eeff657930332b85 LARGE_CRYPT_roll_locks
 ef4f3a64b31dd258 LARGE_CRYPT_roll_playing
 edacc5f8e3d655d4 LARGE_CRYPT_roll_ties
 ce42a1003507ed1d LARGE_CRYPT_roll_wide
-d72e044e5f5ecdc5 LARGE_CRYPT_samples
+880e22bb9ae6a517 LARGE_CRYPT_samples
 292643c9ed9f1041 LARGE_CRYPT_scl
 35f5fddfcdfbdeae LARGE_CRYPT_scl_page2
 5721cbbb5c1a1c09 LARGE_CRYPT_scl_page3
@@ -2292,8 +2292,8 @@ ff153cbf0593aa82 LARGE_NEON_edit_grain
 b88965b992ddf95e LARGE_NEON_edit_harm
 9dbf693cd6e9e5ff LARGE_NEON_edit_logic
 1e39465f28284677 LARGE_NEON_edit_phys
-4922da4dda2c7ec6 LARGE_NEON_edit_sample
-69a07384ad402ba2 LARGE_NEON_edit_sample_rev
+bf4d7ef827d4791d LARGE_NEON_edit_sample
+3fad1df7a78dac63 LARGE_NEON_edit_sample_rev
 1646cee560012651 LARGE_NEON_edit_wheel
 a404303d79826c46 LARGE_NEON_env
 d590267579fbe29c LARGE_NEON_env3
@@ -2476,7 +2476,7 @@ cb53341155f72985 LARGE_NEON_roll_len32_p2
 8d85cf6b8b6133f8 LARGE_NEON_roll_playing
 7a6eb64b9218c609 LARGE_NEON_roll_ties
 6c98edb6f73b8ef5 LARGE_NEON_roll_wide
-acea40617c7b613d LARGE_NEON_samples
+88249e98604624c9 LARGE_NEON_samples
 b09c655920b0ce0a LARGE_NEON_scl
 70d3b63bd4df3fe1 LARGE_NEON_scl_page2
 6ce41fd5d3b054b0 LARGE_NEON_scl_page3
@@ -2608,8 +2608,8 @@ dc39e813a4bce143 LARGE_QUARK_edit_grain
 c57da93b79e7554e LARGE_QUARK_edit_harm
 3d7e264025d7c821 LARGE_QUARK_edit_logic
 a2d358f7aea2d494 LARGE_QUARK_edit_phys
-4aa19a0abf7d60a3 LARGE_QUARK_edit_sample
-baf7d4c4f5c59dda LARGE_QUARK_edit_sample_rev
+ef6035a818493bf0 LARGE_QUARK_edit_sample
+7c90f4ba06db074e LARGE_QUARK_edit_sample_rev
 7dd55f477faab0f1 LARGE_QUARK_edit_wheel
 cc45ed9663f8209d LARGE_QUARK_env
 9641c9ce06f974c5 LARGE_QUARK_env3
@@ -2792,7 +2792,7 @@ e0f9fbfeb268d7d6 LARGE_QUARK_roll_acid
 f769bb9fb748873f LARGE_QUARK_roll_playing
 0829700806766ba4 LARGE_QUARK_roll_ties
 a6b34e7f1ba508ab LARGE_QUARK_roll_wide
-d7cf0e33c7fb7ae3 LARGE_QUARK_samples
+8ad6859ea5aee947 LARGE_QUARK_samples
 c4daf5c0ecfe6d11 LARGE_QUARK_scl
 b639b2770200e8e5 LARGE_QUARK_scl_page2
 cfe9b867f88009ba LARGE_QUARK_scl_page3
@@ -2924,8 +2924,8 @@ ac722cfb3fe296f1 LARGE_SKIFF_edit_grain
 2ab30cc380ecdc42 LARGE_SKIFF_edit_harm
 36ee3e34cf8e46f8 LARGE_SKIFF_edit_logic
 14e8f11ab981710f LARGE_SKIFF_edit_phys
-e33336d585401e59 LARGE_SKIFF_edit_sample
-f572732dbdf1e267 LARGE_SKIFF_edit_sample_rev
+554c28b4f3e4ae16 LARGE_SKIFF_edit_sample
+769c27ac22541336 LARGE_SKIFF_edit_sample_rev
 175ed3af41fc0700 LARGE_SKIFF_edit_wheel
 0ec3d351807d2fb9 LARGE_SKIFF_env
 eb85260a46ec00f5 LARGE_SKIFF_env3
@@ -3108,7 +3108,7 @@ afba17d8a3842b69 LARGE_SKIFF_roll_locks
 48d4b794799d53d9 LARGE_SKIFF_roll_playing
 8ab9de46c56bcd74 LARGE_SKIFF_roll_ties
 86059102214fbc71 LARGE_SKIFF_roll_wide
-02f77e33a5caffe2 LARGE_SKIFF_samples
+107db1c2d1d1d8a2 LARGE_SKIFF_samples
 8506d3ceb10cf4c2 LARGE_SKIFF_scl
 f372642f6ccc9cc3 LARGE_SKIFF_scl_page2
 9a82bd0d192f2341 LARGE_SKIFF_scl_page3
@@ -3242,8 +3242,8 @@ e7d607ffdec50f9a NEON_edit_fm6
 94cbee7f882f86a5 NEON_edit_harm
 dcf32bb37ed79121 NEON_edit_logic
 75006f3645773fe5 NEON_edit_phys
-5d43867c87c6addb NEON_edit_sample
-0a56484ef1cc812e NEON_edit_sample_rev
+7f40e5d71d59b9b0 NEON_edit_sample
+dc78bb7fe7e204e2 NEON_edit_sample_rev
 9ceaf3adb9d9bd27 NEON_edit_wheel
 08bb49fa7305bce4 NEON_env
 7f3c8534345dc27d NEON_env3
@@ -3426,7 +3426,7 @@ bd1f5fd9ae549b73 NEON_roll_low
 161a3f0ce84c89e7 NEON_roll_playing
 648c3cf4e77cf736 NEON_roll_ties
 040707ea9ea89dde NEON_roll_wide
-7174dffd4bd16d97 NEON_samples
+76de05e773b2332b NEON_samples
 793b014dfe4deba5 NEON_scl
 1e54173afaa549ee NEON_scl_page2
 02856004cc3c22bb NEON_scl_page3
@@ -3558,8 +3558,8 @@ e9bfd50c79356aa2 PAPER_edit_fm6
 4120c36ae365262d PAPER_edit_harm
 5c35852aa36a70de PAPER_edit_logic
 0a7d7b1728d50319 PAPER_edit_phys
-5c5a0d69434241f6 PAPER_edit_sample
-c1106f062f051c4a PAPER_edit_sample_rev
+b834347bf578b2a2 PAPER_edit_sample
+ce7adc3854d61175 PAPER_edit_sample_rev
 905c76d43f570ac9 PAPER_edit_wheel
 4279cab5c4924591 PAPER_env
 b7569fdce5c64696 PAPER_env3
@@ -3742,7 +3742,7 @@ d8bdf9112ad04186 PAPER_roll_len32_p2
 685f57d34fd11e1e PAPER_roll_playing
 6394f7af57e2af0a PAPER_roll_ties
 4205a4fe58533ff5 PAPER_roll_wide
-0d768a45f8934700 PAPER_samples
+b0595e1899b1e2a5 PAPER_samples
 f3f0bd9a5710361e PAPER_scl
 7a82a1f6ae9a9762 PAPER_scl_page2
 93d60741387d4f52 PAPER_scl_page3
@@ -3882,8 +3882,8 @@ b857105d0cfdc6c3 QUARK_edit_analog
 19625a1d16ae77dc QUARK_edit_harm
 80ffcf906d5780fe QUARK_edit_logic
 601a3570def898a1 QUARK_edit_phys
-05dcae0668c4dd19 QUARK_edit_sample
-6ddfecfe999a4cac QUARK_edit_sample_rev
+05fc5cb3afa98cfd QUARK_edit_sample
+d3f52520f6c0e985 QUARK_edit_sample_rev
 4369d8e6c76e2836 QUARK_edit_wheel
 a073cce6dcd1c323 QUARK_env
 e2a734c00c503012 QUARK_env3
@@ -4066,7 +4066,7 @@ c4dc880a6f83bcd2 QUARK_roll_len32_p2
 86326e0ebd934869 QUARK_roll_playing
 785743dd4de978ea QUARK_roll_ties
 ba3e36a9c7fb0479 QUARK_roll_wide
-dd52152e2df6e43c QUARK_samples
+b7c4fda40dd17595 QUARK_samples
 b9edd001314d8a27 QUARK_scl
 8c0ccfa3b9dcf3b1 QUARK_scl_page2
 50ba19341c8c577e QUARK_scl_page3
@@ -4200,8 +4200,8 @@ fb8e74e4f30c5e4e SKIFF_edit4_analog
 9bcc56b83c764468 SKIFF_edit_harm
 dbe947897dac1986 SKIFF_edit_logic
 25fc6f8fb4d330d3 SKIFF_edit_phys
-9bca97d2a16a62e8 SKIFF_edit_sample
-0c3b7b8f2fa4247e SKIFF_edit_sample_rev
+fa74541836949e8a SKIFF_edit_sample
+4e042e74f0df3684 SKIFF_edit_sample_rev
 59aa444b5fc4c1b4 SKIFF_edit_wheel
 6a509c436b02b026 SKIFF_env
 d095ad0a3dc87c8f SKIFF_env3
@@ -4384,7 +4384,7 @@ f581702be5c74cc5 SKIFF_roll_low
 e3ec0115b3c7dcd1 SKIFF_roll_playing
 06126f983201d20c SKIFF_roll_ties
 e5277f653847b679 SKIFF_roll_wide
-db6f99e225d746ea SKIFF_samples
+552c5b0291eaa0eb SKIFF_samples
 9b8c6eb78f7fe5d3 SKIFF_scl
 399a46de5492f377 SKIFF_scl_page2
 1c001b4441174025 SKIFF_scl_page3

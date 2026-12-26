@@ -1577,7 +1577,7 @@ static void graph_sample(uint16_t c)
 {
     uint32_t i;
     const smp_zone_t *z = sample_wave.zone;
-    int rev = TSEL->p[P_X0] && cur_page()->graph != GR_SMIX && TSEL->eng_req % NENGINES == ENGI_SAMPLE &&
+    int rev = TSEL->p[P_E7] && cur_page()->graph != GR_SMIX && TSEL->eng_req % NENGINES == ENGI_SAMPLE &&
               z >= SMP_ZONES && z < SMP_ZONES + NELEM(SMP_ZONES);   /* ((Coracle 1.4.9) REVERSE: drawn as it plays,
                                                          * end first (a built-in set's; LOOP has no say) */
     cv_rect(PANEL_X0, 48, PANEL_W, 1, T_RAISE);
