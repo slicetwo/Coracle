@@ -323,7 +323,7 @@ static const engine_t ENG_WHEEL = {
     .npresets = NELEM(WHEEL_PRESETS),
     .note_on = wheel_note_on,
     .render = wheel_render,
-    .merge = ENG_MERGE_EXEX,     /* ((Coracle 1.4.10) its first EDIT pages as one */
+    .merge = ENG_MERGE_EXEX,     /* ((Coracle 1.5.0) its first EDIT pages as one */
     .knob = {P_E0, P_E4, P_E6, P_E7},
     .block = wheel_block,
 };

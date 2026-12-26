@@ -257,7 +257,7 @@ static const engine_t ENG_TABLE = {
     .npresets = NELEM(TABLE_PRESETS),
     .note_on = table_note_on,
     .render = table_render,
-    .merge = ENG_MERGE_EXEX,     /* ((Coracle 1.4.10) its first EDIT pages as one */
+    .merge = ENG_MERGE_EXEX,     /* ((Coracle 1.5.0) its first EDIT pages as one */
     .knob = {P_E1, P_E5, P_ATK, P_REL},
     .keep = 0x83,                /* the filter (LP24, LADDR's s[2] s[3]: no note_on writes them), the noise */
 };

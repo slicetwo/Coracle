@@ -420,7 +420,7 @@ static const engine_t ENG_PHASE = {
     .npresets = NELEM(PHASE_PRESETS),
     .note_on = phase_note_on,
     .render = phase_render,
-    .merge = ENG_MERGE_EXEX,     /* ((Coracle 1.4.10) its first EDIT pages as one */
+    .merge = ENG_MERGE_EXEX,     /* ((Coracle 1.5.0) its first EDIT pages as one */
     .keep = 0xBC,                /* ((Coracle 1.2) DCW 2's last, NOISE's state; ) FOLD's DC blocker (1.5.5), (#41) the last DCW: a retrigger does not restart them */
     .knob = {P_E2, P_E3, P_E4, P_REL},
 };

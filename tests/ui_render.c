@@ -1334,7 +1334,7 @@ static void setup(int s)
                                                      * DRUM-X's KIT (two) first page, on its first row */
         eng(s == S_EDIT_LOGIC ? ENGI_LOGIC : s == S_EDIT_HARM ? ENGI_HARM : ENGI_DRUMX);
         go_title("EDIT 1"); break;
-    case S_EDIT_PHASE: case S_EDIT_LOFI: case S_EDIT_VOICE: case S_EDIT_TRIO: case S_EDIT_TABLE:   /* ((Coracle 1.4.10) the
+    case S_EDIT_PHASE: case S_EDIT_LOFI: case S_EDIT_VOICE: case S_EDIT_TRIO: case S_EDIT_TABLE:   /* ((Coracle 1.5.0) the
                                                      * others' one first page: PHASE (2), LOFI (3), VOICE (5), TRIO (6), TABLE */
         eng(s == S_EDIT_PHASE ? 2u : s == S_EDIT_LOFI ? 3u : s == S_EDIT_VOICE ? 5u : s == S_EDIT_TRIO ? 6u : ENGI_TABLE);
         go_title("EDIT 1"); break;

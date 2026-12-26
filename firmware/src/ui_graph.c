@@ -1654,7 +1654,7 @@ static void graph_wheel(const track_t *t, uint16_t c)
 {
     uint32_t k;
     static const char *const names[9] = {"16", "5.3", "8", "4", "2.7", "2", "1.6", "1.3", "1"};
-    if (stk_full && stk_sh) {                        /* ((Coracle 1.4.10) under three rows: the bars in the room above
+    if (stk_full && stk_sh) {                        /* ((Coracle 1.5.0) under three rows: the bars in the room above
                                                       * the footages, the footages a strip at the bottom (gfx.c cv_squash
                                                       * keeps a text there at its distance from the bottom), every theme */
         int32_t H = (int32_t)graph_h(), h = (int32_t)stk_sh, top = 5 * H / h - cv_oy, bot = (h - 19) * H / h - cv_oy;   /*
@@ -3380,7 +3380,7 @@ static void draw_graph(void)
     if (!ui.home && !fr.on && strip_kind() == SK_NONE) {   /* ((Coracle 1.3) a page with rows: the row, "1/2", top right */
         uint32_t r, n = page_rows(ui.page, &r);
         if (n > 1u && pg->graph != GR_DELAY && !sn) {   /* ((1.4) DELAY's: its PRESETS dial there; the rows' outline
-                                                         * says which; (1.4.10) stacked rows: none, the outline says
+                                                         * says which; (1.5.0) stacked rows: none, the outline says
                                                          * which (a row a page, MENU > LARGE: it does) */
             char rb[8];
             fmt_kn(rb, (int32_t)r + 1, (int32_t)n);

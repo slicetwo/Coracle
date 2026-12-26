@@ -3136,7 +3136,7 @@ static int test_edit_cycle(void)
         uint32_t r, n, e, okm = 1;
         char pos[8];
         static const uint8_t ME[] = {ENGI_LOGIC, ENGI_HARM, ENGI_WEST, ENGI_FM6, ENGI_DRUMX, ENGI_SAMPLE, ENGI_TABLE, ENGI_GRAIN, 0};
-        static const uint8_t MROWS[] = {4, 3, 4, 2, 2, 2, 4, 3, 4};   /* ((1.4.10) every synth engine: TABLE 4, GRAIN 3,
+        static const uint8_t MROWS[] = {4, 3, 4, 2, 2, 2, 4, 3, 4};   /* ((1.5.0) every synth engine: TABLE 4, GRAIN 3,
                                                          * ANALOG 4) */
         set_engine_of(TSEL, ENGI_LOGIC);
         okm &= engine_cycle(CYC_L, NELEM(CYC_L));
@@ -3162,7 +3162,7 @@ static int test_edit_cycle(void)
         set_engine_of(TSEL, 0);
         TSEL->engine = TSEL->eng_req;
         bad += check("(1.4.9) LOGIC, HARMONIC: EDIT 1 2 3 4 as rows of one page; WEST 1 3 2 4; FM6, DRUM-X two rows; "
-                     "the footer counts it one page (LOGIC 4 rows, HARMONIC 3; (1.4.10) ANALOG 4, TABLE 4, GRAIN 3)", okm);
+                     "the footer counts it one page (LOGIC 4 rows, HARMONIC 3; (1.5.0) ANALOG 4, TABLE 4, GRAIN 3)", okm);
     }
 #if FELUCCA_FM4
     set_engine_of(TSEL, 1);
@@ -8759,7 +8759,7 @@ static int test_u4(void)
         go_title("EDIT 1"); frame();
         page_pos(ti);
         ok = str_eq(page_head(), "OSC") && str_eq(ti, "1/3");   /* ((Coracle 1.4) OSC TONE FILTER VOICE, each two rows;
-                                                         * (1.4.10) OSC and TONE one page, four rows */
+                                                         * (1.5.0) OSC and TONE one page, four rows */
         go_title("ENV"); frame();
         page_pos(ti);
         bad += check("U4 L5: the header names the page (EDIT 1 on ANALOG: OSC), the footer only where (1/3, ENV 1/4)",

@@ -4,7 +4,7 @@ The user's list, collected from 2026-12-25. Each item waits for the user's go-ah
 
 Done in 1.4.9: 1 and 2 (SAMPLE merged too, SET and TONE; REVERSE on TONE's row after DRIVE, not an EDIT 3 row; it plays
 once, LOOP no say). SAMPLE's CUTOFF stays (the user: FILTER does more, but it costs next to nothing).
-1.4.10: every synth, not only the five examples (the user: "ALL synth pages"); FILTER page 2 for all.
+1.5.0: every synth, not only the five examples (the user: "ALL synth pages"); FILTER page 2 for all.
 
 ## 1. An engine's first EDIT pages on one page, where it reads well
 

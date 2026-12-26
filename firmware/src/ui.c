@@ -586,7 +586,7 @@ static uint32_t large_kind(void)
 #define STK_P 47
 #define STK_END (Y_GRAPH + H_GRAPH + FOOT_LINE)
 static uint8_t stk_full, col_dim;
-static uint32_t stk_sh;                          /* ((Coracle 1.4.10) the room a squashed panel goes into (stk_full) */                /* (col_dim: a row SELECT is not on: its labels DIM) */
+static uint32_t stk_sh;                          /* ((Coracle 1.5.0) the room a squashed panel goes into (stk_full) */                /* (col_dim: a row SELECT is not on: its labels DIM) */
 static uint32_t col_dy;                          /* (the cards drawn: their row's offset) */
 static uint32_t stk_rows(uint32_t *r);
 static uint32_t card_h(void) { return large_kind() == LK_TALL ? LG_CARD_H : CARD_H; }
