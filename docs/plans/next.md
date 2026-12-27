@@ -60,12 +60,10 @@ projects load unchanged, no ghosts. RAM is tight (1.1 KB left): see 6.
 
 Now: RAM (.data + .bss) 93,104 of 94,208; pool 351,864 of 360,448 (8 KB kept spare); flash about 17 KB left.
 
-Chosen (the user, 2026-12-26), all four:
+Chosen (the user, 2026-12-26):
 - Undo: 5 levels to 3 (undo_ring, .ramx: about 4 KB of the RAM code's area).
-- 5 tracks, not 6 (NTRK): about 3.5 KB of RAM (trk) and 13 KB of the pool (track 6's SLICER recording, launch queue,
-  recording buffer, insert, light engine area). To settle when building: a 6-track project loading (track 6 dropped,
-  said), the web editor, MIDI channels, the tests.
+- (5 tracks, not 6: chosen, then withdrawn the same evening: keep 6 for now.)
 - SLICER (stutter): one shared recording for 2 tracks at a time, not one each (sl_buf: about 32 KB of the pool with 6
-  tracks; recount with 5). To settle: what a third track's STUTTER does (nothing, or takes the oldest one's).
+  tracks). To settle: what a third track's STUTTER does (nothing, or takes the oldest one's).
 - Save/load buffers shared (proj_slot, proj_scratch, proj_wire_u, upf, up_bank, st_buf: about 34 KB, never in use
   together, to confirm first): about 10 to 15 KB across RAM and the pool.
