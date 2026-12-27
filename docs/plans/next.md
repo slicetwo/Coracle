@@ -67,3 +67,8 @@ Chosen (the user, 2026-12-26):
   tracks). To settle: what a third track's STUTTER does (nothing, or takes the oldest one's).
 - Save/load buffers shared (proj_slot, proj_scratch, proj_wire_u, upf, up_bank, st_buf: about 34 KB, never in use
   together, to confirm first): about 10 to 15 KB across RAM and the pool.
+- Then the line between RAM and the pool moved (firmware/app.ld MEMORY: POOL's ORIGIN up, RAM's LENGTH by the same,
+  in 4 KiB steps, as Skiff 2.5 moved 4 KiB the other way): both are the same SRAM, the line is our map's. Part of what
+  the pool frees goes to RAM (the tight one: 1.1 KB left), the rest stays, the pool's 8 KB spare kept. How much each
+  way: to settle with the user when building (suggested: about half to RAM). The per-hit ghost velocity (5) needs
+  about 0.4 KB of RAM of it. To check: the update loader's region (loader.ld LDR) over RAM, the stacks, the PC guard.
