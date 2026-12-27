@@ -39,3 +39,23 @@ is active; SELECT keeps stepping row by row (and on to the next page after the l
 (tests/ui_test.c engine_cycle: EDIT tapped walks EDIT 1, EDIT 3, EDIT 2, EDIT 4 as rows). To check when building:
 the wrap from the family's last page back to its first, the footer's SELECT hint, MENU › LARGE (a row a page there:
 the button by pages still), the EDIT layer's and the locks' page memory (ui.fam_last), the tests' cycles.
+
+## 4. Effects awake while the sequencer plays (the user's clicks, 2026-12-26)
+
+Clicks on the first DRUM-X hit after a quiet gap, with the delay asleep (fx.c fxs_sleep: a bus whose send has been
+silent 0.5 s and whose state is exactly zero is skipped). The user confirmed the delay going to sleep; asleep is bit
+for bit what running gives (tests/fxsleep_test.c), so the likely cause is the wake: the hit's voices, the delay and
+the reverb all starting in one block, past its time (MENU › CPU 35 % is an average). Fix: while the sequencer plays,
+the buses don't sleep (or only after several seconds' silence); stopped, as now. Costs CPU only in quiet passages.
+
+## 5. DRUM grid: velocity per hit (the user's bug report, 2026-12-26)
+
+A step holds one velocity (step_t.vel) shared by every lane's hit, and an accent bit per lane (127), so the grid's
+VELOCITY changes all the step's hits. Chosen direction: a ghost bit per lane (1 byte a step: about 400 B of RAM, plus
+the undo ring's and the launch queue's step copies), so a hit is ghost, normal (the step's velocity) or accented. The
+ghost level: undecided (MENU, the project, or a GHOST knob on the drum track's LANE MIX page, recommended). Old
+projects load unchanged, no ghosts. RAM is tight (1.1 KB left): see 6.
+
+## 6. More memory (asked 2026-12-26; options given, none chosen)
+
+Now: RAM (.data + .bss) 93,104 of 94,208; pool 351,864 of 360,448 (8 KB kept spare); flash about 17 KB left.
