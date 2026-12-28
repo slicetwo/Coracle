@@ -18,7 +18,9 @@
  * a parameter added since phase 9 named) is version 2 (BK_VER2), its ids' bit 7 in bit 6 of their step byte; every
  * other one version 1 as before, which firmware before reads (it shows a version 2 as empty).
  * (Skiff 2.0, #25) A record with a step's per-note ties (core.h step_ties: byte 7 of a step without hits) is version 3
- * (BK_VER3, BK_VER2's ids too): 1.4 shows it as empty; one without any stays version 1 or 2, byte for byte as before
+ * (BK_VER3, BK_VER2's ids too): 1.4 shows it as empty; one without any stays version 1 or 2, byte for byte as before.
+ * ((Coracle 1.5.1) A record with a ghost hit (project.c step_put9: its step's time 3) is version 4 (BK_VER4, VER3's
+ * ties and ids too): 1.5.0 and before show it as empty; one without any stays as before, byte for byte)
  * Phase 5: the records are one pool, ids 0..BK_POOL-1 (pool_put, pat_decode); id = track x 16 + slot, so a chunk is
  * still one track's A..D, E..H, I..L or M..P and every bank saved before reads the same by id.
  * Flash: BK_CHUNKS chunks of BK_PER patterns (ids 4c .. 4c+3), each written whole to one
@@ -33,7 +35,8 @@
 #define BK_VER 1u
 #define BK_VER2 2u                                 /* (Skiff 1.3) an id from 128 on (see the top) */
 #define BK_VER3 3u                                 /* (Skiff 2.0, #25) per-note ties (see the top) */
-static int bk_ver(uint32_t v) { return v == BK_VER || v == BK_VER2 || v == BK_VER3; }
+#define BK_VER4 4u                                 /* ((Coracle 1.5.1) ghost hits (see the top) */
+static int bk_ver(uint32_t v) { return v == BK_VER || v == BK_VER2 || v == BK_VER3 || v == BK_VER4; }
 #define BK_PER 4u
 #define BK_POOL NPAT                               /* the patterns, ids 0 .. 63 (every track's: phase 5) */
 #define BK_CHUNKS (BK_POOL / BK_PER)
@@ -275,7 +278,7 @@ static int bk_write(uint32_t c)
  * automation on or not: 0 for a step no format can hold (none the UI makes) */
 static int bk_pack_raw(uint8_t *r, uint32_t k, const step_t *st, const int16_t *tv, const motion_store_t *ms, int on)
 {
-    uint32_t i, n = 0, np = PROJ_NP, ties = 0;
+    uint32_t i, n = 0, np = PROJ_NP, ties = 0, gh = 0;
     /* ((Skiff phase 9) the motion's ids as a store of PROJ_NP has them, which firmware before reads; today's when it
      * names a parameter added since) */
     for (i = 0; i < ms->count && i < MOTION_MAX; i++)
@@ -290,6 +293,7 @@ static int bk_pack_raw(uint8_t *r, uint32_t k, const step_t *st, const int16_t *
         if (!step_put9(r + BK_STEPS + i * 9u, &st[i]))
             return 0;
         ties |= step_ties(&st[i]);
+        gh |= step_gst9(&st[i]);
     }
     nudge_pack(r + BK_NUDGE, st, NSTEP);
     for (i = 0; i < NSTEP; i++) {                  /* ((Coracle 1.1) the RATCHET page) */
@@ -313,6 +317,8 @@ static int bk_pack_raw(uint8_t *r, uint32_t k, const step_t *st, const int16_t *
     r[7] = (uint8_t)(n | (on ? 128u : 0u));
     if (ties)
         r[0] = BK_VER3;                            /* ((2.0) its ids as BK_VER2's too) */
+    if (gh)
+        r[0] = BK_VER4;                            /* ((1.5.1) ghosts: VER3's ties and ids too */
     return 1;
 }
 /* track t's pattern as it is (the sound's own timing, its automation and locks) -> record r */
@@ -774,7 +780,8 @@ static int chain_tails(uint32_t k, const step_t *last, uint32_t cnt, const uint8
     for (i = 0; i < un; i++)
         if (!step_put9(bk_rec + BK_STEPS + i * 9u, &u[i]))
             return 2;
-    bk_rec[0] = BK_VER3;                           /* (ties in it) */
+    if (bk_rec[0] != BK_VER4)                      /* ((1.5.1) a record with ghosts stays one) */
+        bk_rec[0] = BK_VER3;                       /* (ties in it) */
     if (pat_keep_rec(id, bk_rec))
         return 2;
     if (q->armed && q->slot == e2 && !q->done) {   /* (playing: the copy coming in next, the same) */

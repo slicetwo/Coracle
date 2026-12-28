@@ -336,6 +336,8 @@ static void ed_step_put(step_t *st, const uint8_t *a, uint32_t na)
     if (na >= 11u) {
         st->hit = (uint8_t)((a[8] & 0x7Fu) | (a[10] & 1u) << 7);
         st->acc = (uint8_t)(((a[9] & 0x7Fu) | (a[10] & 2u) << 6) & st->hit);
+        st->gst &= (uint8_t)(st->hit & ~st->acc);       /* ((Coracle 1.5.1) the editor knows no ghosts: kept where it
+                                                         * keeps the hit as written */
     }
     if (na >= 12u) step_set_chance(st, a[11] <= 100u ? a[11] : 100u);
     if (na >= 13u && a[12] != step_ratchet(st)) step_set_ratchet(st, a[12]);

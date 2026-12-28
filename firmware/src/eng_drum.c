@@ -190,6 +190,8 @@ static uint32_t step_lanes(const step_t *s)
 
 /* .. and which of them are accented */
 static uint32_t step_accents(const step_t *s) { return s->flags & SF_ACCENT ? step_lanes(s) : s->acc & step_lanes(s); }
+/* ((Coracle 1.5.1) .. and which hits are ghosts: a hit's three levels, GHOST, as written, ACCENT (an accent wins) */
+static uint32_t step_ghosts(const step_t *s) { return s->gst & s->hit & ~step_accents(s); }
 
 /* a step's notes that are a lane's note become that lane's hits (the same note, the same velocity: nothing
  * sounds different). Other notes (a low tom 41, a crash 49) stay notes, shown on their lane. A step accent

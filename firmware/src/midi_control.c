@@ -14,7 +14,8 @@ typedef struct {
 } midi_channel_t;
 static midi_channel_t midi_ch[16];
 /* Low bits: track + 1. High bit: key released, held by its channel's pedal. */
-static uint8_t midi_sel_on[16][128];
+static uint8_t midi_sel_on[16][128] __attribute__((section(".ramx")));   /* ((Coracle 1.5.1) .ramx: two undo levels
+                                                                          * freed room there; off the tight RAM (main loop, MIDI in) */
 #define midi_notes midi_sel_on
 static uint16_t midi_owners[NTRK];           /* avoids rescanning all 2048 entries for CC123 */
 #define MIDI_PEDAL_NOTE 0x80u

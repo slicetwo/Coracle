@@ -36,6 +36,7 @@ static int st_prog(uint32_t off, const void *src, uint32_t n)
         nor[off + i] &= s[i];
     return 0;
 }
+#define ST_STANDALONE 1                    /* ((Coracle 1.5.1) storage.c with its own buffer */
 #include "../firmware/src/storage.c"
 
 static int bad;

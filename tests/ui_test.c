@@ -639,6 +639,158 @@ static int test_sound_loads(void)
     return bad;
 }
 
+/* ((Coracle 1.5.1) the family button steps pages, not rows: each press from a page with rows lands on another page,
+ * at its first row shown; SELECT still steps the rows, then on to the next page */
+static int test_fam_pages(void)
+{
+    static const uint8_t ENG[4] = {0, 2, 5, 9};
+    uint32_t f, e, n, ok = 1, rows_seen = 0, sel_ok = 1;
+    int bad = 0;
+    for (e = 0; e < 4u; e++)
+        for (f = 1; f < FAM_COUNT; f++) {
+            uint32_t heads = 0, h, j, r;
+            ui_power_on();
+            track_select(0);
+            TSEL->eng_req = (uint8_t)(ENG[e] % NENGINES);
+            if (page_vis_first(f) == NPAGES)
+                continue;
+            for (j = 0; j < NPAGES; j++)        /* the family's pages, rows apart */
+                heads += PAGES[j].fam == f && page_visible(j) && page_of_row(j) == j;
+            if (f == FAM_GLO || f == FAM_TRK)
+                continue;                       /* (GLO's own button: open_global) */
+            open_family(f);
+            for (n = 0; n < 2u * heads + 2u; n++) {
+                h = page_of_row(ui.page);
+                if (page_rows(ui.page, &r) > 1u)
+                    rows_seen++;
+                open_family(f);
+                if (heads > 1u)
+                    ok &= page_of_row(ui.page) != h;
+                for (j = page_of_row(ui.page); j < ui.page; j++)
+                    ok &= !page_visible(j);     /* (its first row shown) */
+            }
+        }
+    bad += check("(1.5.1) the family button: the next page, at its first row (rows are SELECT's)", ok && rows_seen > 0u);
+    ui_power_on();
+    track_select(0);
+    for (n = 0; n < NPAGES; n++)
+        if (PAGES[n].fam == FAM_SCL && page_visible(n) && page_of_row(n) == n) {
+            uint32_t r, k = page_rows(n, &r);
+            if (k > 1u) {
+                ui.page = (uint8_t)n;
+                ui.home = 0;
+                page_step(1);
+                sel_ok &= page_of_row(ui.page) == n && ui.page != n;
+            }
+            break;
+        }
+    bad += check("(1.5.1) SELECT on a page with rows: its next row", sel_ok);
+    return bad;
+}
+
+/* ((Coracle 1.5.1) ghost hits on the DRUM grid: a hit's three levels (KNOB 3, ACC + its key), GHOST's share of the
+ * velocity (MENU > CONTROL > GHOST), the pattern bank keeping them (a record of version 4; one without, as before) */
+static int ghost_vel_played(track_t *t)              /* the KICK's velocity as step 1 plays it (0: none) */
+{
+    static int32_t o[2 * CTL];
+    uint32_t b, v;
+    seq_stop();
+    for (v = 0; v < NVOICE; v++)
+        t->v[v].active = 0;
+    seq_start();
+    for (b = 0; b < 8u; b++) {
+        mix_block(o, CTL);
+        for (v = 0; v < NVOICE; v++)
+            if (t->v[v].active && t->v[v].note == DRUM_LANE_NOTE[DV_KICK]) {
+                uint32_t r = t->v[v].vel;
+                seq_stop();
+                return (int)r;
+            }
+    }
+    seq_stop();
+    return 0;
+}
+static int test_ghost(void)
+{
+    track_t *t;
+    uint32_t i, lv[6];
+    int bad = 0, ok, v40, v70, va, vn;
+    ui_power_on();
+    track_select(3);                                  /* (T4: the DRUM kit) */
+    t = TSEL;
+    for (i = 0; i < NSTEP; i++)
+        step_clear(&t->step[i]);
+    grid_hit(t, 0, DV_KICK, 1);
+    t->step[0].vel = 100;
+    ui.cursor = 0;
+    nsel.a1 = 0;
+    lv[0] = lane_level(&t->step[0], DV_KICK);
+    ui.lane = DV_KICK;
+    grid_edit(2, -1); lv[1] = lane_level(&t->step[0], DV_KICK);
+    grid_edit(2, -1); lv[2] = lane_level(&t->step[0], DV_KICK);
+    grid_edit(2, 1); lv[3] = lane_level(&t->step[0], DV_KICK);
+    grid_edit(2, 1); lv[4] = lane_level(&t->step[0], DV_KICK);
+    grid_edit(2, 1); lv[5] = lane_level(&t->step[0], DV_KICK);
+    bad += check("(1.5.1) GHOST: KNOB 3 steps a hit's level (as written, left GHOST and stays, right HIT, ACCENT and stays)",
+                 lv[0] == 1u && lv[1] == 0u && lv[2] == 0u && lv[3] == 1u && lv[4] == 2u && lv[5] == 2u);
+    grid_lvl(t, 0, DV_KICK, 0);
+    ok = step_ghosts(&t->step[0]) == 1u << DV_KICK && !(step_accents(&t->step[0]) & (1u << DV_KICK));
+    grid_hit(t, 0, DV_KICK, 0);
+    grid_hit(t, 0, DV_KICK, 1);
+    ok &= lane_level(&t->step[0], DV_KICK) == 1u;      /* (off and on again: as written) */
+    bad += check("  a ghost is no accent; a hit taken off and set again is as written", ok);
+    grid_lvl(t, 0, DV_KICK, 0);
+    menu_put(MI_GHOST, 1);
+    v40 = ghost_vel_played(t);
+    menu_put(MI_GHOST, 3);
+    v70 = ghost_vel_played(t);
+    grid_lvl(t, 0, DV_KICK, 2);
+    va = ghost_vel_played(t);
+    grid_lvl(t, 0, DV_KICK, 1);
+    vn = ghost_vel_played(t);
+    menu_put(MI_GHOST, 1);
+    ok = vn > 80 && v40 == vn * 40 / 100 + 1 && v70 == vn * 70 / 100 + 1 && va == 127;   /* (the step's 100 as the
+                                                         * track plays it: vn) */
+    if (!ok)
+        printf("  (ghost 40 %%: %d, 70 %%: %d, accent %d, as written %d)\n", v40, v70, va, vn);
+    bad += check("  played: a ghost at GHOST's share (40 %, 70 %) of the hit's velocity as written, an accent 127", ok);
+    ok = menu_get(MI_GHOST) == 1u && str_eq(menu_vname(MI_GHOST, 0), "25 %") && menu_n(MI_GHOST) == 4u;
+    PH_BYTE = 0;
+    ok &= menu_get(MI_GHOST) == 1u && !ui_ph_line;   /* (every older setting: 40 %, the THEME's figure) */
+    menu_put(MI_GHOST, 0);
+    menu_put(MI_PHEAD, 1);
+    ok &= menu_get(MI_GHOST) == 0u && ui_ph_line && menu_get(MI_PHEAD) == 1u;
+    menu_put(MI_PHEAD, 0);
+    ok &= menu_get(MI_GHOST) == 0u && !ui_ph_line;
+    menu_put(MI_GHOST, 1);
+    bad += check("  MENU > CONTROL > GHOST: 25 40 55 70 %, 40 % in every older setting, beside PLAYHEAD LINE", ok);
+    {   /* the bank: a ghost kept (version 4); the same pattern without, as before */
+        static uint8_t r[BK_REC];
+        step_t st;
+        grid_hit(t, 4, DV_SNARE, 1);
+        grid_lvl(t, 4, DV_SNARE, 2);
+        grid_hit(t, 4, DV_HATC, 1);
+        grid_lvl(t, 4, DV_HATC, 0);
+        grid_hit(t, 4, DV_RIM, 1);
+        grid_lvl(t, 0, DV_KICK, 0);
+        ok = bk_pack(r, t) && r[0] == BK_VER4 && step_get9(&st, r + BK_STEPS) &&
+             st.hit == t->step[0].hit && st.gst == 1u << DV_KICK && !st.acc && st.time == ST_NOTE &&
+             step_get9(&st, r + BK_STEPS + 4u * 9u) && st.hit == t->step[4].hit && st.acc == 1u << DV_SNARE &&
+             st.gst == 1u << DV_HATC && lane_level(&st, DV_RIM) == 1u;
+        bad += check("  the bank keeps them: ghost, accent and as written on one step (a version 4 record)", ok);
+        grid_lvl(t, 0, DV_KICK, 1);
+        grid_lvl(t, 4, DV_HATC, 1);
+        t->step[0].gst = 1u << DV_KICK;               /* (a stale bit on an accent: no ghost) */
+        grid_lvl(t, 0, DV_KICK, 2);
+        t->step[0].gst = 1u << DV_KICK;
+        ok = bk_pack(r, t) && r[0] == BK_VER && ((r[BK_STEPS + 4u] >> 3) & 3u) == ST_NOTE;
+        bad += check("  .. a pattern without one: version 1 as before, its steps' bytes as before", ok);
+    }
+    for (i = 0; i < NSTEP; i++)
+        step_clear(&t->step[i]);
+    return bad;
+}
+
 static int test_rec(void)
 {
     static const uint8_t FAMS[3] = {FAM_TRK, FAM_SEQ, FAM_ARP};
@@ -1251,12 +1403,17 @@ static int test_grid(void)
     tap_key(key_at(0, 0));
     fm1_in.notes |= 1u << key_at(1, GK_ACC);
     leds = grid_leds();
-    ok &= t->step[0].hit == 1u << DV_SNARE && !t->step[0].acc && !(leds >> key_at(0, 0) & 1u);
+    ok &= t->step[0].hit == 1u << DV_SNARE && !t->step[0].acc && !(leds >> key_at(0, 0) & 1u) &&
+          step_ghosts(&t->step[0]) == 1u << DV_SNARE;   /* ((1.5.1) the accent off: a ghost */
+    tap_key(key_at(0, 0));
+    fm1_in.notes |= 1u << key_at(1, GK_ACC);
+    ok &= t->step[0].hit == 1u << DV_SNARE && !t->step[0].acc && !step_ghosts(&t->step[0]);   /* (.. then as written) */
     fm1_in.notes = 0;
     frame();
     leds = grid_leds();
     ok &= (leds >> key_at(0, 0) & 1u) != 0u;
-    bad += check("ACC held: a tap adds the hit accented, again drops the accent only; the LEDs show accents", ok);
+    bad += check("ACC held: a tap adds the hit accented, again makes it a ghost ((1.5.1)), again as written; the LEDs "
+                 "show accents", ok);
     /* the knobs ((2.0) PRESETS the cursor): LANE HIT ACC VELOCITY */
     turn(EN_PRESET, 2);
     turn(EN_K1, 1);
@@ -1654,7 +1811,8 @@ static int test_menu_tabs(void)
     bad += check("MENU tabs: DISPLAY CONTROL AUDIO SYSTEM MIDI ((1.3) MIDI appended), rows in a run, 6 shown fit the page; "
                  "tab gaps constant (S, LARGE)",
                  ok && MTAB_COUNT == 5u && str_eq(MTAB_NAME[0], "DISPLAY") && str_eq(MTAB_NAME[MTAB_MIDI], "MIDI") &&
-                 mtab_rows(MTAB_DISPLAY) == 7u && mtab_rows(MTAB_CONTROL) == 8u && mtab_rows(MTAB_AUDIO) == 9u &&   /* (#27; (2.0) RETURN; (2.5) KEEP SENDS; AUDIO: SYNC OUT, PPQN, INVERT) */
+                 mtab_rows(MTAB_DISPLAY) == 7u && mtab_rows(MTAB_CONTROL) == 9u && mtab_rows(MTAB_AUDIO) == 9u &&   /* (#27; (2.0) RETURN; (2.5) KEEP SENDS; ((1.5.1) GHOST);
+                                                         * AUDIO: SYNC OUT, PPQN, INVERT) */
                  mtab_rows(MTAB_SYSTEM) == 6u + FELUCCA_CDC && mtab_rows(MTAB_MIDI) == 17u);   /* ((Skiff) SYSTEM: CPU
                                                          * CLOCK; (Skiff 2.0) USB SERIAL with the console only; (2.2)
                                                          * MIDI: CLOCK OUT, AUTO CHANNEL, NOTES OUT, CC OUT, THRU, REMOTE;
@@ -2485,8 +2643,8 @@ static int test_layer(void)
     bad += check("FX tap: nothing on press, the FX page when let go", ok && !ui.home && cur_page()->fam == FAM_FX);
     frames(320);                                       /* (not a double tap: #83) */
     press(B_FX);
-    bad += check("  a second tap: the next page of the family ((2.5) FX > DELAY; (Coracle 1.4) FX's row DRIVE)",
-                 str_eq(cur_page()->title, "DRIVE") && cur_page()->graph == GR_DRIVE);
+    bad += check("  a second tap: the next page of the family ((2.5) FX > DELAY; (1.5.1) FX's row DRIVE: SELECT's)",
+                 str_eq(cur_page()->title, "DELAY") && cur_page()->graph == GR_FXDLY);
     ui_power_on();
     btn_down(B_FX);
     for (flash = 0, i = 0; i < 22u; i++) { frame(); flash |= ui.layer; }      /* 0.35 s */
@@ -3107,12 +3265,11 @@ static int test_fm6_lab(void)
 
 static int test_edit_cycle(void)
 {
-    static const char *const CYC_A[] = {"EDIT 1", "EDIT 3", "EDIT 2", "EDIT 4", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
-                                        "EDIT 1"};   /* ((Coracle 1.2) EDIT 3, 4, the FILTER) */
-    static const char *const CYC_F[] = {"EDIT 1", "EDIT 2", "OPERATOR", "ALL OPS", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
-                                        "EDIT 1"};
+    /* ((Coracle 1.5.1) the button by pages: a page's rows (EDIT 2-4, FILTER 2, VOICE 2) are SELECT's */
+    static const char *const CYC_A[] = {"EDIT 1", "FILTER", "VOICE", "EDIT 1"};
+    static const char *const CYC_F[] = {"EDIT 1", "OPERATOR", "ALL OPS", "FILTER", "VOICE", "EDIT 1"};
     static const char *const CYC_D[] = {"EDIT 1", "EDIT 2", "OP1 ENV", "OP2 ENV", "OP3 ENV", "OP4 ENV",
-                                        "OP LEVEL", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
+                                        "OP LEVEL", "FILTER", "VOICE", "EDIT 1"};   /* ((1.5.1) by pages) */
     int bad = 0, ok;
     uint32_t i;
     int16_t *vp;
@@ -3125,14 +3282,11 @@ static int test_edit_cycle(void)
         ok &= !str_eq(PAGES[i].title, "ENGINE");
     bad += check("no ENGINE page (engines are the EDIT layer's)", ok);
     set_engine_of(TSEL, 0);
-    bad += check("EDIT cycle (ANALOG): EDIT 1 3 2 4 (OSC, OSC 2, TONE, COLOR), FILTER, FILTER 2, VOICE, VOICE 2, EDIT 1", engine_cycle(CYC_A, NELEM(CYC_A)));
+    bad += check("EDIT cycle (ANALOG): EDIT 1, FILTER, VOICE, EDIT 1 ((1.5.1) the rows SELECT's)", engine_cycle(CYC_A, NELEM(CYC_A)));
     {   /* ((Coracle 1.4.9) an engine's first EDIT pages as one (engine_t.merge): the rows in their order, stacked, one page */
-        static const char *const CYC_L[] = {"EDIT 1", "EDIT 2 ROW", "EDIT 3", "EDIT 4", "FILTER", "FILTER 2", "VOICE",
-                                            "VOICE 2", "EDIT 1"};
-        static const char *const CYC_H[] = {"EDIT 1", "EDIT 2 ROW", "EDIT 3", "FILTER", "FILTER 2", "VOICE", "VOICE 2",
-                                            "EDIT 1"};
-        static const char *const CYC_W[] = {"EDIT 1", "EDIT 3", "EDIT 2", "EDIT 4", "FILTER", "FILTER 2", "VOICE",
-                                            "VOICE 2", "EDIT 1"};
+        static const char *const CYC_L[] = {"EDIT 1", "FILTER", "VOICE", "EDIT 1"};   /* ((1.5.1) by pages) */
+        static const char *const CYC_H[] = {"EDIT 1", "FILTER", "VOICE", "EDIT 1"};
+        static const char *const CYC_W[] = {"EDIT 1", "FILTER", "VOICE", "EDIT 1"};
         uint32_t r, n, e, okm = 1;
         char pos[8];
         static const uint8_t ME[] = {ENGI_LOGIC, ENGI_HARM, ENGI_WEST, ENGI_FM6, ENGI_DRUMX, ENGI_SAMPLE, ENGI_TABLE, ENGI_GRAIN, 0};
@@ -3166,19 +3320,20 @@ static int test_edit_cycle(void)
     }
 #if FELUCCA_FM4
     set_engine_of(TSEL, 1);
-    bad += check("EDIT cycle (DIGITAL): EDIT 1 EDIT 2 OP1..OP4 ENV OP LEVEL FILTER FILTER 2 VOICE VOICE 2 EDIT 1",
+    bad += check("EDIT cycle (DIGITAL): EDIT 1 EDIT 2 OP1..OP4 ENV OP LEVEL FILTER VOICE EDIT 1",
                  engine_cycle(CYC_D, NELEM(CYC_D)));
 #else
     set_engine_of(TSEL, ENGI_DIGITAL);
-    bad += check("EDIT cycle (engine 1 asked for: FM6, DIGITAL retired): EDIT 1 EDIT 2 OPERATOR ALL OPS FILTER FILTER 2 VOICE VOICE 2 EDIT 1",
+    bad += check("EDIT cycle (engine 1 asked for: FM6, DIGITAL retired): EDIT 1 OPERATOR ALL OPS FILTER VOICE EDIT 1",
                  TSEL->eng_req == ENGI_FM6 && engine_cycle(CYC_F, NELEM(CYC_F)));
     (void)CYC_D;
 #endif
     {   /* #97: a DRUM track's lane levels on EDIT > LANES ((Skiff U3, R6) one page: KNOB 1 the lane, KNOB 2 its level;
          * N5: VOICE and VOICE 2 change nothing on the hits, not there) */
-        static const char *const CYC_K[] = {"EDIT 1", "EDIT 2", "LANES", "LANE MIX", "FILTER", "FILTER 2", "EDIT 1"};
+        static const char *const CYC_K[] = {"EDIT 1", "EDIT 2", "LANES", "LANE MIX", "FILTER", "EDIT 1"};   /* ((1.5.1)
+                                                         * FILTER 2: FILTER's row) */
         set_engine_of(TSEL, ENGI_DRUM);
-        bad += check("EDIT cycle (DRUM): EDIT 1 EDIT 2 LANES (2.0) LANE MIX, FILTER, FILTER 2, EDIT 1", engine_cycle(CYC_K, NELEM(CYC_K)));
+        bad += check("EDIT cycle (DRUM): EDIT 1 EDIT 2 LANES (2.0) LANE MIX, FILTER, EDIT 1", engine_cycle(CYC_K, NELEM(CYC_K)));
         go_title("LANES"); frame();
         ok = TSEL->p[P_LN5] == 127;
         turn(EN_K1, 5 - (int32_t)ui.lane);
@@ -3210,7 +3365,7 @@ static int test_edit_cycle(void)
                      str_eq(cur_page()->title, "EDIT 1") && !memcmp(ui.msg, "NO LANES ON ", 12));
     }
     {   /* (Skiff phase 7, 8) DRUM-X: its lane levels, and SOUND, the sheet of a sound of the project's kit (ui_dx.c) */
-        static const char *const CYC_X[] = {"EDIT 1", "EDIT 2", "SOUND", "LANE MIX", "FILTER", "FILTER 2", "EDIT 1"};   /* ((U3) LANES: the
+        static const char *const CYC_X[] = {"EDIT 1", "SOUND", "LANE MIX", "FILTER", "EDIT 1"};   /* ((U3) LANES: the
                                                                                                 * sheet's LEVL) */
         static dx_lane_t keep[DV_NLANE];
         uint32_t pr;
@@ -3218,7 +3373,7 @@ static int test_edit_cycle(void)
         memcpy(keep, dx_kit, sizeof keep);
         set_engine_of(TSEL, ENGI_DRUMX);
         go_title("EDIT 1"); ui.fam_last[FAM_EDIT] = ui.page;   /* (EDIT reopens its last page: from the first) */
-        bad += check("EDIT cycle (DRUM-X): EDIT 1 EDIT 2 SOUND (2.0) LANE MIX, FILTER, FILTER 2, EDIT 1", engine_cycle(CYC_X, NELEM(CYC_X)));
+        bad += check("EDIT cycle (DRUM-X): EDIT 1 SOUND (2.0) LANE MIX, FILTER, EDIT 1 ((1.5.1) EDIT 2, FILTER 2: rows)", engine_cycle(CYC_X, NELEM(CYC_X)));
         ui_prefs |= PREF_BPM_LOCK;                    /* (SELECT: the pages, the sheet's rows) */
         dx_ui_lane = DV_KICK; dx_ui_win = 0;
         go_title("SOUND"); frame();
@@ -3446,12 +3601,12 @@ static void host_slot_make(uint32_t k)                /* USR k + 1: 2 s at 22.05
 }
 static int test_slices(void)
 {
-    static const char *const CYC_S[] = {"EDIT 1", "EDIT 2", "SLICES", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
+    static const char *const CYC_S[] = {"EDIT 1", "EDIT 2", "SLICES", "FILTER", "VOICE", "EDIT 1"};   /* ((1.5.1) by pages) */
     int bad = 0, ok;
     uint32_t n, j, p0, k, note;
     ui_power_on();
     set_engine_of(TSEL, 13u);                        /* SLICE CHOP: BREAK, 16 */
-    bad += check("SLICES: SLICE's EDIT cycle EDIT 1 EDIT 2 SLICES FILTER FILTER 2 VOICE VOICE 2 EDIT 1", engine_cycle(CYC_S, NELEM(CYC_S)));
+    bad += check("SLICES: SLICE's EDIT cycle EDIT 1 EDIT 2 SLICES FILTER VOICE EDIT 1", engine_cycle(CYC_S, NELEM(CYC_S)));
     go_page(GR_SLICES); frame();
     n = slice_count();
     p0 = TSEL->p[P_E1];
@@ -3590,15 +3745,15 @@ static int test_slices(void)
  * set: the page goes */
 static int test_samples_page(void)
 {
-    static const char *const CYC_B[] = {"EDIT 1", "EDIT 2", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
-    static const char *const CYC_U[] = {"EDIT 1", "EDIT 2", "SAMPLES", "FILTER", "FILTER 2", "VOICE", "VOICE 2", "EDIT 1"};
+    static const char *const CYC_B[] = {"EDIT 1", "FILTER", "VOICE", "EDIT 1"};   /* ((1.5.1) by pages) */
+    static const char *const CYC_U[] = {"EDIT 1", "SAMPLES", "FILTER", "VOICE", "EDIT 1"};
                                                       /* ((Coracle 1.4.9) EDIT 1, 2 rows of one page */
     smp_user_hdr_t *h = (smp_user_hdr_t *)host_slots;
     int bad = 0, ok;
     uint32_t z;
     ui_power_on();
     set_engine_of(TSEL, ENGI_SAMPLE);                /* SET PIANO */
-    bad += check("SAMPLES: not on a built-in set (EDIT 1 EDIT 2 FILTER FILTER 2 VOICE VOICE 2)", engine_cycle(CYC_B, NELEM(CYC_B)));
+    bad += check("SAMPLES: not on a built-in set (EDIT 1 FILTER VOICE)", engine_cycle(CYC_B, NELEM(CYC_B)));
     host_slot_make(0);                               /* USR1: three sounds on C4 C#4 D4 */
     for (h->nz = 3, z = 0; z < 3u; z++) {
         h->zone[z] = h->zone[0];
@@ -3610,7 +3765,7 @@ static int test_samples_page(void)
     }
     smp_user_scan(0);
     TSEL->p[P_E0] = (int16_t)SMP_NSETS;              /* SET USR1 */
-    bad += check("SAMPLES: on USR1 with samples, after EDIT 2", engine_cycle(CYC_U, NELEM(CYC_U)));
+    bad += check("SAMPLES: on USR1 with samples, after EDIT 1 (its page)", engine_cycle(CYC_U, NELEM(CYC_U)));
     go_page(GR_SMIX);
     last_note = 61;
     frame();
@@ -4161,11 +4316,9 @@ static int test_chord_page(void)
     go_home(); frame();
     press(B_SCL); frames(400);
     ok = str_eq(cur_page()->title, "SCALE");
-    press(B_SCL); frames(400);                         /* ((Coracle 1.4.6) its second row, OCTAVE and LOCK */
-    ok &= str_eq(cur_page()->title, "SCALE 2") && cur_page()->id[0] == P_OCT && cur_page()->id[1] == P_TLOCK;
-    press(B_SCL); frames(400);
+    press(B_SCL); frames(400);                         /* ((1.5.1) SCALE 2, OCTAVE and LOCK: its row, SELECT's */
     ok &= str_eq(cur_page()->title, "CHORD") && cur_page()->graph == GR_CHORD && cur_page()->fam == FAM_SCL;
-    bad += check("SCL tapped again: SCALE 2 (OCTAVE LOCK), then the CHORD page (CHRD VOIC, the chord graph)", ok && cur_page()->id[0] == P_CHRD &&
+    bad += check("SCL tapped again: the CHORD page (CHRD VOIC, the chord graph; (1.5.1) SCALE 2 a row)", ok && cur_page()->id[0] == P_CHRD &&
                  cur_page()->id[1] == P_VOIC);
     memset(host_screen, 0, sizeof host_screen); ui.force = 1; ui_draw();
     bad += check("  CHRD OFF: the page draws", cur_page()->graph == GR_CHORD && ui.graph_sig != 0u);
@@ -6194,27 +6347,19 @@ static int test_seq_tools(void)
     press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_FEEL && str_eq(cur_page()->title, "FEEL");
     press(B_SEQ); frames(320);
-    ok &= cur_page()->graph == GR_FEEL && str_eq(cur_page()->title, "RATCHET");   /* (FEEL's second row) */
-    press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_GEN;                                   /* ((mutable-seq) GENERATE, its generator's */
     press(B_SEQ); frames(320);                                          /* rows only while one is on) */
     ok &= cur_page()->graph == GR_KLANES && str_eq(cur_page()->title, "LANES");
     press(B_SEQ); frames(320);
-    ok &= cur_page()->graph == GR_KLANES && str_eq(cur_page()->title, "LANES DIV");
-    press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_TRANSP && str_eq(cur_page()->title, "TRNSPS");
-    press(B_SEQ); frames(320);
-    ok &= cur_page()->graph == GR_TRANSP && str_eq(cur_page()->title, "TRNSPS 1-4");
-    press(B_SEQ); frames(320);
-    ok &= cur_page()->graph == GR_TRANSP && str_eq(cur_page()->title, "TRNSPS 5-8");
     press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_EVENTS && str_eq(cur_page()->title, "AUTOMATION");
     press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_SONG;
     press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_ROLL;
-    bad += check("  a tap on NOTES: the next SEQ page ((Coracle 1.3) PATTERN, FEEL and its RATCHET row, GENERATE, LANES and its DIV "
-                 "row, TRNSPS and its two, AUTOMATION, LISTS, NOTES; the hint first)", ok);
+    bad += check("  a tap on NOTES: the next SEQ page (PATTERN, FEEL, GENERATE, LANES, TRNSPS, AUTOMATION, LISTS, NOTES; "
+                 "(1.5.1) their rows SELECT's; the hint first)", ok);
 
     /* the whole sequence: REVERSE (a note's ties stay after it), SHIFT, CLEAR, locks, LEN, silent keys, undo */
     ui_power_on();
@@ -10589,6 +10734,8 @@ int UI_TEST_MAIN(void)
     bad += test_large_face();
     bad += test_sound_loads();
     bad += test_rec();
+    bad += test_fam_pages();
+    bad += test_ghost();
     bad += test_step_rec();
     bad += test_step_rec();
     bad += test_presets_knob();

@@ -39,7 +39,7 @@ enum { PF_R8, PF_R16, PF_R32, PF_REV, PF_LPF, PF_HPF, PF_TAPE, PF_FRZ, PF_OUP, P
 #define PF_BUF (PF_REPEAT | PF_BIT(PF_REV) | PF_BIT(PF_TAPE) | PF_BIT(PF_FRZ) | PF_HARM | PF_BIT(PF_FLG) | PF_BIT(PF_VIN))
 #define PF_MUTE (((1u << NTRK) - 1u) << PF_M1)
 #define PB_FRAMES 8192u                       /* stereo frames in sl_buf (four tracks' of it): 371 ms at 22.05 kHz */
-_Static_assert((PB_FRAMES & (PB_FRAMES - 1u)) == 0u && PB_FRAMES * 2u <= NTRK * SL_LEN,
+_Static_assert((PB_FRAMES & (PB_FRAMES - 1u)) == 0u && PB_FRAMES * 2u <= SL_NREC * SL_LEN,   /* ((1.5.1) its 4 recordings */
                "a power of two (the loop's index is masked), inside sl_buf");
 #define PB_MAX (2u * PB_FRAMES)               /* the longest loop, 44.1 kHz samples */
 #define PB_TAPE 32000u                        /* TAPE STOP takes 1 beat, at most this (it lags a quarter of it) */

@@ -128,6 +128,7 @@ static __attribute__((noinline)) void tl_reverse_notes(track_t *t, uint32_t len)
             ed_vals(&r[to[j]], &w[j]);
             r[to[j]].hit = w[j].hit;
             r[to[j]].acc = w[j].acc;
+            r[to[j]].gst = w[j].gst;
         }
     for (i = 0; i < len; i++)
         for (k = 0; w[i].time != ST_TIE && k < w[i].n; k++) {
@@ -298,11 +299,11 @@ static uint32_t tl_cook_hit(track_t *t, uint32_t len)
     j = (i + (tl_rnd(2) ? 1u : len - 1u)) % len;        /* move one a step on (or back) */
     if (tl_lane(&t->step[j], l))
         return 0;
-    r = (step_accents(&t->step[i]) >> l) & 1u;
+    r = lane_level(&t->step[i], l);                      /* ((1.5.1) its level with it: ghost, as written, accent */
     grid_hit(t, i, l, 0);
     grid_hit(t, j, l, 1);
-    if (r)
-        grid_acc(t, j, l, 1);
+    if (r != 1u)
+        grid_lvl(t, j, l, r);
     return 1;
 }
 static void tl_cook_drum(track_t *t, uint32_t len, uint32_t hits)
@@ -774,7 +775,7 @@ static const char *tl_do(track_t *t, uint32_t p, uint32_t l)
                 const step_t *s = &undo.step[len - 1u - i];
                 grid_hit(t, i, l, tl_lane(s, l));
                 if (tl_lane(s, l))
-                    grid_acc(t, i, l, (step_accents(s) >> l) & 1u);
+                    grid_lvl(t, i, l, lane_level(s, l));   /* ((1.5.1) its level: a ghost stays one */
             }
             msg = " REVERSED";
         } else if (p == TL_LFILL) {

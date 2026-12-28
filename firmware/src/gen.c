@@ -352,12 +352,14 @@ static __attribute__((noinline)) const step_t *gen_make(const track_t *t, gen_rt
         *g = *s;
         g->hit = (uint8_t)((s->hit & ~gm) | gh);
         g->acc = (uint8_t)((s->acc & ~gm) | (ga & gh));
+        g->gst = (uint8_t)(s->gst & ~gm);   /* ((1.5.1) the generated hits as written) */
         return g;
     }
     *g = GEN_STEP0;                           /* nothing else: the generated hits, always */
     g->time = gh ? ST_NOTE : ST_REST;
     g->hit = (uint8_t)gh;
     g->acc = (uint8_t)(ga & gh);
+    g->gst = 0;
     return g;
 }
 

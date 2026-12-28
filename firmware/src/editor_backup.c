@@ -62,7 +62,8 @@ static const uint8_t *ed_bk_object(uint32_t id, uint32_t *len)
         const proj_fmt_t *f = proj_fmt_of(&proj_slot[id - 2u], sizeof proj_slot[0]);
 #if FELUCCA_FLASH
         st_hdr_t h;
-        if (proj_old(id - 2u) && st_current(OBJ_PROJECT0 + id - 2u, &h) >= 0) { *len = h.len; return st_buf; }
+        if (proj_old(id - 2u) && (wire_touch(), st_current(OBJ_PROJECT0 + id - 2u, &h) >= 0)) { *len = h.len; return st_buf; }   /*
+                                                     * ((Coracle 1.5.1) st_buf: the staging, so its copy is gone) */
 #endif
         if (project_used(id - 2u) && !proj_old(id - 2u)) *len = f ? f->size : sizeof proj_slot[0];   /* (the converter's
                                                                                                 * SKF1: the slot) */

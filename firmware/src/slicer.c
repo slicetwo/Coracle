@@ -9,7 +9,7 @@
  *   P_SLDEPTH GATE: how far a '.' step closes (100 % = silent); STUT: the level of the repeat
  * GATE: the gain moves at most 1 / SL_RAMP per sample (2.9 ms from open to closed): a closing
  *   ramp ends on the step boundary, an opening one starts on it.
- * STUT: an 'x' step plays live and is recorded (22.05 kHz, 16 bit, SL_LEN samples a track); a '.'
+ * STUT: an 'x' step plays live and is recorded (22.05 kHz, 16 bit, SL_LEN samples a recording); a '.'
  *   step plays that recording from its start, looped at the step length (halved until it fits the
  *   recording), cross-faded with the live sound by DEPTH. Every pass of the loop is windowed
  *   (SL_RAMP at both ends and at the step end), the cross-fade moves as the gate does.
@@ -46,7 +46,14 @@ static const uint16_t SL_PAT[SL_NPAT] = {
 static const uint8_t SL_DEN[6] = {2, 4, 8, 3, 6, 12};   /* P_SLRATE (N_SLDIV): a step = 1 / DEN beats */
 static uint32_t beat_samples(void);                    /* (fx.c: the quarter, a whole number of 24-sample units) */
 
-static int16_t sl_buf[NTRK][SL_LEN] __attribute__((section(".pool")));
+/* ((Coracle 1.5.1) SL_NREC recordings, not one a track (the pool: 16 KB): a track on STUT takes one (slicer_assign,
+ * at the mix's start, one core), the first tracks first; one off STUT, done with it (nothing recording, repeating or
+ * fading), gives it back. A track on STUT without one plays live (sl_wait: the SLICER's panel says so) until one is
+ * free. PERFORM's buffer effects borrow all four (32 KB) as before */
+#define SL_NREC 4u
+static int16_t sl_buf[SL_NREC][SL_LEN] __attribute__((section(".pool")));
+static uint8_t sl_rec[NTRK];     /* the track's recording + 1, 0: none */
+static uint8_t sl_wait;          /* bit k: track k on STUT, no recording free */
 typedef struct {
     uint32_t pos, len;           /* samples into the step, its length */
     uint32_t base;               /* the step without swing */
@@ -61,6 +68,33 @@ typedef struct {
 } sl_t;
 static sl_t sl[NTRK];
 static uint8_t sl_lent;          /* perform.c has borrowed sl_buf: STUT plays live, records nothing */
+
+/* ((Coracle 1.5.1) the recordings to the tracks on STUT (mix_block, before the tracks: one core at a time) */
+static void slicer_assign(void)
+{
+    uint32_t k, used = 0, wait = 0;
+    for (k = 0; k < NTRK; k++) {
+        const sl_t *s = &sl[k];
+        if (sl_rec[k] && trk[k].p[P_SLCR] != SL_STUT && !s->rec_on && !s->loop && !s->w)
+            sl_rec[k] = 0;                              /* (done with it) */
+        if (sl_rec[k])
+            used |= 1u << (sl_rec[k] - 1u);
+    }
+    for (k = 0; k < NTRK; k++)
+        if (!sl_rec[k] && trk[k].p[P_SLCR] == SL_STUT) {
+            uint32_t r;
+            for (r = 0; r < SL_NREC && (used >> r & 1u); r++)
+                ;
+            if (r < SL_NREC) {
+                sl_rec[k] = (uint8_t)(r + 1u);
+                used |= 1u << r;
+                sl[k].rec = 0;                          /* (nothing of another track's to repeat) */
+            } else {
+                wait |= 1u << k;
+            }
+        }
+    sl_wait = (uint8_t)wait;
+}
 
 static void slicer_start(void)   /* seq_start: the next block starts step 0 of every track */
 {
@@ -85,7 +119,7 @@ static void sl_enter(const track_t *t, sl_t *s)
     s->rp = 0;
     s->loop = 0;
     s->rec_on = 0;
-    if (mode != SL_STUT || sl_lent) {
+    if (mode != SL_STUT || sl_lent || !sl_rec[s - sl]) {   /* ((1.5.1) no recording: live */
         s->rec = 0;                                 /* nothing old to repeat when STUT comes on */
     } else if (s->bit) {
         s->rec = 0;                                 /* a live step: record it */
@@ -170,6 +204,7 @@ static void slicer_track(const track_t *t, int32_t *b, uint32_t n)
     uint32_t k = (uint32_t)(t - trk), i = 0;
     sl_t *s = &sl[k];
     int act = b && (t->p[P_SLCR] != SL_OFF || s->gc || s->w);
+    int16_t *buf = sl_buf[(sl_rec[k] ? sl_rec[k] - 1u : 0u) % SL_NREC];   /* ((1.5.1) none: never read, nor written */
     while (i < n) {
         uint32_t m;
         if (s->pos >= s->len)
@@ -178,7 +213,7 @@ static void slicer_track(const track_t *t, int32_t *b, uint32_t n)
         if (m > n - i)
             m = n - i;
         if (act)
-            sl_seg(t, s, sl_buf[k], b + i, 0, 0, m);
+            sl_seg(t, s, buf, b + i, 0, 0, m);
         s->pos += m;
         i += m;
     }
@@ -191,6 +226,7 @@ static __attribute__((noinline)) void slicer_track_sd(const track_t *t, int32_t 
     uint32_t k = (uint32_t)(t - trk), i = 0;
     sl_t *s = &sl[k];
     int act = t->p[P_SLCR] != SL_OFF || s->gc || s->w;
+    int16_t *buf = sl_buf[(sl_rec[k] ? sl_rec[k] - 1u : 0u) % SL_NREC];
     while (i < n) {
         uint32_t m;
         if (s->pos >= s->len)
@@ -199,7 +235,7 @@ static __attribute__((noinline)) void slicer_track_sd(const track_t *t, int32_t 
         if (m > n - i)
             m = n - i;
         if (act)
-            sl_seg(t, s, sl_buf[k], b + i, sd + i, sd2 ? sd2 + i : 0, m);
+            sl_seg(t, s, buf, b + i, sd + i, sd2 ? sd2 + i : 0, m);
         s->pos += m;
         i += m;
     }

@@ -136,7 +136,12 @@ static void theme_apply(void)                  /* settings.palette, and over it 
 }
 /* (Skiff #27) MENU > DISPLAY > PLAYHEAD LINE: HOME's selected lane without its THEME's figure at the playhead (NEON's
  * car, QUARK's collision, CRYPT's torch), the line only. A settings byte ([15][15]), 0 = the figure */
-#define ui_ph_line (favorites.factory[15][15])
+#define PH_BYTE (favorites.factory[15][15])
+#define ui_ph_line (PH_BYTE & 1u)
+/* ((Coracle 1.5.1) MENU > CONTROL > GHOST, a ghost hit's level (seq.c ghost_pct): bits 1..2 of the same byte, stored ^ 1
+ * (0 in every older setting: 40 %). Firmware before reads the byte whole: there a GHOST other than 40 % shows as
+ * PLAYHEAD LINE until set again */
+static const uint8_t *const ghost_io = &PH_BYTE;
 /* (Skiff 1.3) MENU > SYSTEM > CPU 2 CORES: the second core from the next power-on (main.c, hal/fm1_cpu1.h), bit 0
  * of a settings byte ([15][5]); clear: one core, as 1.2. It clears itself when core 1 misreads or stops answering
  * ((2.7, #126) or the boot before ended in a crash or a hang; main.c). (2.5) CPU2_DEFAULT: the FM-1 starts on 2
@@ -967,7 +972,7 @@ static void step_clear(step_t *st)
     st->time = ST_REST;
     st->flags = 0;
     st->vel = 0;
-    st->hit = st->acc = 0;
+    st->hit = st->acc = st->gst = 0;
     st->probability = 0;
     st->cond = 0;                                /* (Skiff: its trig condition too, its NUDGE) */
     st->nudge = 0;
@@ -1026,10 +1031,13 @@ static void grid_hit(track_t *t, uint32_t i, uint32_t l, uint32_t on)
     }
     grid_own(s, l % NLANE);
     if (on) {
+        if (!(s->hit & b))
+            s->gst &= (uint8_t)~b;               /* ((1.5.1) a new hit: as written, not a ghost */
         s->hit |= (uint8_t)b;
     } else {
         s->hit &= (uint8_t)~b;
         s->acc &= (uint8_t)~b;
+        s->gst &= (uint8_t)~b;
         if (!s->n && !s->hit)
             step_clear(s);
     }
@@ -1061,6 +1069,23 @@ static void grid_acc(track_t *t, uint32_t i, uint32_t l, uint32_t on)
         s->flags &= (uint8_t)~SF_ACCENT;
     }
     s->acc = (uint8_t)(on ? s->acc | b : s->acc & ~b);
+    s->gst &= (uint8_t)~b;                       /* ((1.5.1) accented or as written: not a ghost */
+}
+
+/* ((Coracle 1.5.1) a hit's level, lane l at step i: 0 GHOST, 1 as written, 2 ACCENT; 3: none (no hit); grid_lvl
+ * sets one (a hit added if there is none) */
+static uint32_t lane_level(const step_t *s, uint32_t l)
+{
+    uint32_t b = 1u << (l % NLANE);
+    return !(step_lanes(s) & b) ? 3u : step_accents(s) & b ? 2u : step_ghosts(s) & b ? 0u : 1u;
+}
+static void grid_lvl(track_t *t, uint32_t i, uint32_t l, uint32_t lvl)
+{
+    step_t *s = &t->step[i % NSTEP];
+    uint32_t b = 1u << (l % NLANE);
+    grid_acc(t, i, l, lvl == 2u);
+    if (lvl == 0u && (s->hit & b))
+        s->gst |= (uint8_t)b;                    /* (a hit of the grid's own: a note shown on the lane has none) */
 }
 
 /* (Skiff 1.3, from Felucca 1.6 #242) SEQ's step pages ((2.0) NOTES, FEEL) follow the play position: a melodic
@@ -1168,7 +1193,7 @@ static void ed_unfold(step_t *d, const step_t *o, const step_t *p)
     if (o->time != ST_TIE || !p)
         return;
     d->time = ST_NOTE;
-    d->n = d->hit = d->acc = 0;
+    d->n = d->hit = d->acc = d->gst = 0;
     for (m = ed_cont(p), k = 0; k < p->n; k++)
         if ((m >> k) & 1u) {
             d->note[d->n] = p->note[k];
@@ -1364,19 +1389,24 @@ static void page_none(const char *title)
     str_cpy(b + str_len(b), " ON ", sizeof b - str_len(b));
     ui_say(b, ENGINES[TSEL->eng_req % NENGINES]->name);
 }
+static uint32_t page_of_row(uint32_t i);
 static void open_family(uint32_t fam)
 {
     if (page_vis_first(fam) == NPAGES) {
         page_none(PAGES[page_first(fam)].title);
         return;
     }
-    if (!ui.home && cur_page()->fam == fam) {          /* same button again: next page */
-        uint32_t n, i = ui.page;
+    if (!ui.home && cur_page()->fam == fam) {          /* same button again: next page ((Coracle 1.5.1) its first row:
+                                                        * the page's other rows are SELECT's, page_rows) */
+        uint32_t n, i = ui.page, h = page_of_row(ui.page);
         for (n = 0; n < NPAGES; n++) {
             i = (i + 1u) % NPAGES;
-            if (PAGES[i].fam == fam && page_visible(i)) break;
+            if (PAGES[i].fam == fam && page_visible(i) && page_of_row(i) != h) break;
         }
-        ui.page = (uint8_t)i;
+        if (n == NPAGES)                               /* (the family's one page: back to its first row) */
+            for (i = h; i < NPAGES && !page_visible(i); i++)
+                ;
+        ui.page = (uint8_t)(i < NPAGES ? i : ui.page);
     } else {                                           /* ((Skiff U3, N3) the page it was left on, SAVE's too: USER the
                                                         * first time, the sound save screen) */
         uint32_t last = ui.fam_last[fam], i;
@@ -1599,7 +1629,7 @@ typedef struct {
  * are undone (each then holds the track as it was after it: its redo). A copy is one swap, so undo and redo are the
  * same act (undo_step). A new copy drops the undone ones (a new edit ends the redo); the oldest goes when all UNDO_N
  * are used. `undo` is the newest: loads in a row share it as before */
-#define UNDO_N 5u                        /* (2.5: 8 before; their 3.3 KiB of .ramx went to the stopped take's log; (Coracle 1.1)
+#define UNDO_N 3u                        /* ((Coracle 1.5.1) 3: 5 before, 2 x 1.97 KiB of .ramx freed; (2.5: 8 before; their 3.3 KiB of .ramx went to the stopped take's log; (Coracle 1.1)
                                           * 6 before: one undo's 1.9 KiB to the knob log and the clipboard, off the RAM) */
 #define UNDO_WIN 180u                    /* the undo window, frames (~2.7 s): OCT- back, OCT+ redo (undo_step) */
 static undo_t undo_ring[UNDO_N] __attribute__((section(".ramx")));

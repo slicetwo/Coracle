@@ -411,6 +411,12 @@ static void seq_off(track_t *t, uint32_t note)
 static void rec_note(track_t *t, uint32_t note, uint32_t vel);
 static void rec_release(track_t *t, uint32_t note);
 static uint32_t step_samples(const track_t *t, uint32_t period, uint32_t idx);
+/* ((Coracle 1.5.1) a ghost hit's share of the step's velocity: MENU > CONTROL > GHOST (ui.c ghost_io: bits 1..2 of
+ * PLAYHEAD LINE's settings byte, stored ^ 1: 0, every older setting, is 40 %); a build without the UI: 40 % */
+static const uint8_t *const ghost_io;
+static const uint8_t GHOST_PCT[4] = {25, 40, 55, 70};
+static uint32_t ghost_pct(void) { return GHOST_PCT[ghost_io ? ((*ghost_io >> 1) & 3u) ^ 1u : 1u]; }
+static uint32_t ghost_vel(uint32_t vel) { return vel * ghost_pct() / 100u + 1u; }
 static int rec_on(const track_t *t) { return ((song.rec >> trk_index(t)) & 1u) && song.playing; }
 /* the ARP's notes recorded into the track's steps: from the keys only (a step's would play into itself) */
 static int arp_recs(const track_t *t) { return rec_on(t) && t->p[P_ASRC] == ASRC_KEYS; }
@@ -895,7 +901,7 @@ static __attribute__((noinline)) void rec_untie(const track_t *t, step_t *s, uin
     while (i && (b = &t->step[--i])->time == ST_TIE)
         b = 0;
     s->time = ST_NOTE;
-    s->n = s->hit = s->acc = s->flags = 0;
+    s->n = s->hit = s->acc = s->gst = s->flags = 0;
     if (!b)
         return;
     m = b->time == ST_NOTE && step_ratchet(b) == 1u && !(b->flags & SF_FLAM) ? (1u << b->n) - 1u : step_ties(b);
@@ -913,13 +919,14 @@ static void rec_put(track_t *t, step_t *s, uint32_t note, uint32_t vel)
     if (drum_track(t)) {                            /* DRUM: into the grid (hits) */
         uint32_t l = drum_lane(note);
         if (s->time != ST_NOTE || (!s->n && !s->hit)) {
-            s->n = s->hit = s->acc = 0;
+            s->n = s->hit = s->acc = s->gst = 0;
             s->flags = 0;
             s->vel = 0;
         }
         s->time = ST_NOTE;
         if (note == DRUM_LANE_NOTE[l]) {            /* a lane's note: its hit */
             s->hit |= (uint8_t)(1u << l);
+            s->gst &= (uint8_t)~(1u << l);          /* ((1.5.1) recorded: as played, not a ghost */
             if (vel > 110)
                 s->acc |= (uint8_t)(1u << l);
         } else {                                    /* another GM drum (a low tom, a crash): a note */
@@ -1063,7 +1070,7 @@ static __attribute__((noinline)) void rec_hold(track_t *t, uint32_t idx, uint32_
     s->time = ST_TIE;
     s->flags = 0;
     s->vel = 0;
-    s->hit = s->acc = 0;
+    s->hit = s->acc = s->gst = 0;
 }
 
 /* a key of a recorded note is up: the hold ends with the last one. (2.0, #25) Held notes started on different steps: each
@@ -1809,7 +1816,7 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     for (i = 0; i < NLANE; i++)
         if ((s->hit >> i) & 1u) {
             nn[m] = DRUM_LANE_NOTE[i];
-            vv[m] = (uint8_t)((s->acc >> i) & 1u ? 127u : vel);
+            vv[m] = (uint8_t)((s->acc >> i) & 1u ? 127u : (step_ghosts(s) >> i) & 1u ? ghost_vel(vel) : vel);
             sk |= ((skip >> (8u + i)) & 1u) << m;
             m++;
         }

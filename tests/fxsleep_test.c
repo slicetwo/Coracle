@@ -8,6 +8,7 @@
 #include <sys/wait.h>
 
 static uint32_t slept;
+static uint8_t play_on;                                 /* (render1: the sequencer's flag set, ui_power_on aside) */
 static uint64_t render1(uint32_t rt, uint32_t dm, uint32_t cm, uint32_t never)
 {
     static int32_t out[2 * CTL];
@@ -15,6 +16,7 @@ static uint64_t render1(uint32_t rt, uint32_t dm, uint32_t cm, uint32_t never)
     uint32_t b, i, k;
     track_t *t;
     ui_power_on();
+    song.playing = play_on;
     fxs_never = (uint8_t)never;
     song.master_q12 = 4096;                             /* (the harness starts at 0: nothing would be heard) */
     t = &trk[0];
@@ -93,6 +95,30 @@ int main(void)
     if (bad || sl != 7u || !a_any) {
         printf("fxsleep: FAILED (bad %u, slept %u, any %u)\n", bad, sl, a_any);
         return 1;
+    }
+    {   /* ((Coracle 1.5.1) the sequencer playing: no bus sleeps (render1 runs the same tails, song.playing set) */
+        uint32_t sp = 0;
+        int fd[2];
+        pid_t c;
+        if (pipe(fd))
+            return 1;
+        c = fork();
+        if (!c) {
+            slept = 0;
+            play_on = 1;
+            (void)render1(0, 0, 1, 0);
+            if (write(fd[1], &slept, sizeof slept) != (ssize_t)sizeof slept)
+                _exit(1);
+            _exit(0);
+        }
+        if (read(fd[0], &sp, sizeof sp) != (ssize_t)sizeof sp)
+            sp = 99;
+        waitpid(c, 0, 0);
+        close(fd[0]);
+        close(fd[1]);
+        printf("fxsleep: sequencer playing: %s\n", sp ? "a bus slept  FAIL" : "no bus slept  ok");
+        if (sp)
+            return 1;
     }
     printf("fxsleep: all passed\n");
     return 0;

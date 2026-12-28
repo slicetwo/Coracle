@@ -388,7 +388,7 @@ static void proj_trk_from(proj_trk_t *d, const int16_t *p, uint32_t np, uint8_t 
         s->time = step[k].time;
         s->flags = step[k].flags & 3u;          /* accent, slide: x1 (no RATCH then) */
         s->vel = step[k].vel;
-        s->hit = s->acc = 0;
+        s->hit = s->acc = s->gst = 0;
     }
 }
 
@@ -831,10 +831,14 @@ static uint32_t proj_name_get(char *d, const uint8_t *s)   /* its length */
 /* a step as FUN7..FUN9 / SKF1 store it, 9 bytes: its four notes (bit 7 of each: (Skiff) a bit of the trig condition),
  * the meta byte (n, time, accent, slide; bit 7 (Skiff) FLAM), velocity, the lane hits and their accents, the chance;
  * RATCH in bit 7 of the velocity and chance bytes (see the top). What step_get9 checks, so what is stored always
- * loads: 0 for a step no format can hold. (Skiff: the pattern bank, bank.c, stores steps the same way) */
+ * loads: 0 for a step no format can hold. (Skiff: the pattern bank, bank.c, stores steps the same way)
+ * ((Coracle 1.5.1) A step with ghost hits (step_t.gst) has time 3, a value no firmware before wrote (it refuses it:
+ * bank.c BK_VER4): its hits byte the hits as written and accented, its accents byte the accents and the ghosts, a
+ * lane in the second alone a ghost. A step without stays byte for byte as before) */
+static uint32_t step_gst9(const step_t *s) { return s->time == ST_NOTE && !(s->flags & SF_ACCENT) ? s->gst & s->hit & ~s->acc : 0u; }
 static int step_put9(uint8_t *b, const step_t *s)
 {
-    uint32_t r = step_ratchet(s) - 1u, j;
+    uint32_t r = step_ratchet(s) - 1u, j, g = step_gst9(s);
     if (s->n > 4u || s->time > ST_REST || (s->flags & ~(3u | SF_RATCH | SF_FLAM)) || s->probability > 101u ||
         s->cond >= TC_COUNT || s->nudge < NUDGE_MIN || s->nudge > NUDGE_MAX)
         return 0;
@@ -844,6 +848,11 @@ static int step_put9(uint8_t *b, const step_t *s)
     b[5] = (uint8_t)((s->vel > 127u ? 127u : s->vel) | (r & 1u) << 7);
     b[6] = s->hit;
     b[7] = (uint8_t)(s->hit ? s->acc & s->hit : step_ties(s));   /* ((2.0, #25) no hits: the per-note ties) */
+    if (g) {                                            /* ((1.5.1) ghosts: time 3 */
+        b[4] |= 3u << 3;
+        b[6] = (uint8_t)(s->hit & ~g);
+        b[7] = (uint8_t)((s->acc & s->hit) | g);
+    }
     b[8] = (uint8_t)(s->probability | (r >> 1) << 7);
     return 1;
 }
@@ -855,7 +864,15 @@ static int step_get9(step_t *s, const uint8_t *b)
     s->n = meta & 7u; s->time = (meta >> 3) & 3u; s->flags = (meta >> 5) & 3u;
     s->rshape = s->rramp = 0;                           /* ((Coracle 1.1) the RATCHET page: not in these bytes, bank.c) */
     s->vel = b[5] & 127u; meta |= (b[5] & 128u) << 1u;   /* (RATCH bit 0 at bit 8 of meta) */
-    s->hit = b[6]; s->acc = b[7];
+    s->hit = b[6]; s->acc = b[7]; s->gst = 0;
+    if (s->time == 3u) {                                /* ((Coracle 1.5.1) ghosts in it (step_put9) */
+        s->time = ST_NOTE;
+        s->gst = (uint8_t)(b[7] & ~b[6]);
+        s->hit = (uint8_t)(b[6] | s->gst);
+        s->acc = (uint8_t)(b[7] & b[6]);
+        if (!s->gst || (s->flags & SF_ACCENT))
+            return 0;                                   /* (bytes no firmware wrote) */
+    }
     s->probability = b[8] & 127u; meta |= (b[8] & 128u) << 2u;   /* (bit 1 at bit 9) */
     if (((meta & 128u) && (meta >> 8)) || s->n > 4u || s->time > ST_REST || s->probability > 101u)
         return 0;                                       /* ((Skiff) FLAM: bit 7 of meta, with RATCH x1 only) */
@@ -960,9 +977,12 @@ static int proj_pack(project_store_t *out, const project_t *q)
         if (!proj_np_put(b + pos, q->t[t].p)) return 0;   /* ((phase 9) PROJ_NP, by count) */
         pos += PROJ_NP;
         b[pos++] = q->t[t].engine; b[pos++] = q->t[t].preset;
-        for (i = 0; i < NSTEP; i++, pos += 9u)
-            if (!step_put9(b + pos, &q->t[t].step[i]))
+        for (i = 0; i < NSTEP; i++, pos += 9u) {
+            step_t one = q->t[t].step[i];
+            one.gst = 0;                                /* ((1.5.1) these formats' firmware knows no ghosts: as written */
+            if (!step_put9(b + pos, &one))
                 return 0;
+        }
         nudge_pack(b + pos, q->t[t].step, NSTEP);       /* (Skiff) the NUDGE plane (core.h, see the top) */
         pos += PROJ_NUDGE_BYTES;
     }
@@ -1374,6 +1394,10 @@ static union {                               /* serialized main-loop work; no re
 } proj_wire_u __attribute__((section(".pool")));   /* ((Coracle 1.1) bank.c's chunk buffer too, bk_buf: one of them in
                                                 * use at a time, each telling the other (wire_touch, bank.c) */
 #define proj_wire (proj_wire_u.s)
+#ifdef ST_PAYLOAD_MAX
+_Static_assert(sizeof proj_wire_u.raw >= ST_PAYLOAD_MAX, "the staging holds a storage object (storage.c st_buf: it)");
+static uint8_t *st_wire(void) { return proj_wire_u.raw; }   /* ((Coracle 1.5.1) storage.c's st_buf */
+#endif
 static uint8_t proj_wire_gen;                /* +1 whenever proj_wire is rewritten (a backup's runtime copy lives there) */
 static uint8_t bk_bufc;                       /* (bank.c: the chunk its buffer holds, cached; the same RAM) */
 static uint8_t wire_touch(void)               /* ((Coracle 1.1) the staging about to be rewritten: bank.c's cached chunk
@@ -1392,6 +1416,7 @@ static void proj_steps(step_t *s)            /* a loaded sequence stays inside i
         if (s[i].time > ST_REST) s[i].time = ST_REST;
         for (j = 0; j < 4u; j++) s[i].note[j] &= 127u;
         s[i].acc &= s[i].hit ? s[i].hit : (uint8_t)((1u << s[i].n) - 1u);   /* ((2.0) no hits: its notes' ties) */
+        s[i].gst &= (uint8_t)(s[i].hit & ~s[i].acc);    /* ((1.5.1) ghosts: of hits as written only */
     }
 }
 #endif

@@ -184,7 +184,7 @@ static void upf_boot(void)                       /* up_boot, after the user pres
 #if FELUCCA_LEGACY
     {
         st_hdr_t h;
-        if (flash_ok && st_current(OBJ_FM6BANK, &h) >= 0 && h.len == sizeof(fm6_bank_t) &&
+        if (flash_ok && (wire_touch(), st_current(OBJ_FM6BANK, &h) >= 0) && h.len == sizeof(fm6_bank_t) &&
             fm6_bank_valid((const fm6_bank_t *)st_buf)) {
             upf_migrate((const fm6_bank_t *)st_buf);   /* (st_buf holds the bank until upf_save) */
             upf_save();

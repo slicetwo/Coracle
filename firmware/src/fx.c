@@ -1048,7 +1048,8 @@ static void fx_mod(void)
  * reads zeros wherever its index stands, and what moves on regardless (the drifts' and wobbles' phases, TAPE's own
  * generator) is moved on as running would. A bus is looked at once its send has been silent 0.5 s, then every 0.19 s
  * (a look reads its lines once: under 0.1 ms); a tail that never comes to exact zero simply keeps it awake. REVERSE
- * never sleeps (where in its TIME follows the line's index) */
+ * never sleeps (where in its TIME follows the line's index). ((Coracle 1.5.1) Nor does any bus while the sequencer
+ * plays: a hit after a quiet stretch (DRUM-X) clicked as its bus woke; stopped, they sleep as before */
 #define FXS_WAIT 22050u
 #define FXS_EVERY 8192u
 static int fxs_z32(const int32_t *a, uint32_t n)
@@ -1069,7 +1070,7 @@ static int fxs_z16(const int16_t *a, uint32_t n)
 static uint8_t fxs_never;                               /* (tests/fxsleep_test.c: the same render awake, to compare) */
 static int fxs_sleep(fxs_t *s, int in_zero, uint32_t n, int (*zero)(uint32_t), uint32_t arg)
 {
-    if (!in_zero || fxs_never) {
+    if (!in_zero || fxs_never || song.playing) {
         s->quiet = 0;
         s->on = 0;
         return 0;
@@ -1958,6 +1959,7 @@ static void mix_block(int32_t *out, uint32_t n)
     events_block(n);
     duck_block(n);                                      /* (Skiff) the ducking's gains (duck.c) */
     perf = AUDIO_FAR(perf_begin)(n);                    /* the FX hold layer at work (perform.c; its code in RAM) */
+    slicer_assign();                                    /* ((Coracle 1.5.1) STUT's recordings, before the tracks */
     AUDIO_FAR(mod_macros)();                            /* ((mutable-seq) the MACROs for the tracks' blocks: mod.c) */
 #if FELUCCA_CPU2
     {

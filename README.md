@@ -138,7 +138,7 @@ bootloader back with M-Flasher first.
 | **Performance** | PERFORM: launch any track's entries and stage mutes on LOOP, BAR, BEAT or NOW; 16 scenes; throws (CUTOFF, REVERB, DELAY, DIST) that glide back, or stay; one mute a track on the black keys of GLO, FX and PERFORM (a tap latches it, held it cuts); the FX layer: repeat, reverse, filter sweeps, tape stop, freeze, harmonizer, gate, dub echo, flanger, vinyl |
 | **Sound** | per track: an envelope (in milliseconds or note values) and a second one for modulation (ENV 2), an LFO (free or synced to the tempo), one MOD page for where they go (the LFO's four depths, the envelope's three, a 4-slot modulation matrix), DIST in five types (INSERT's SOFT, HARD, FOLD, CRUSH, FUZZ) with a TONE, an INSERT (drives, a bitcrusher, phaser, flanger, chorus, (2.5) a filter from low-pass to high-pass) with MIX, the SLICER (16 patterns), DUCK (sidechain), SPREAD (the voices across the stereo field); a drum kit's lanes tuned, their decay set and (2.0) panned one by one; arpeggiator (14 modes), chord keys (9 chords, 5 voicings, (2.5) strummed), 16 scales; MONO, LEGATO, UNISON, glide |
 | **Effects** | chorus (CHORUS, FLANGER or PHASER, with FEEDBACK), delay (MONO, STEREO, PING, TAPE, REVERSE or MULTI) and reverb (ROOM, SPRING, HALL or PLATE) as sends, each track's PAN reaching them |
-| **Memory** | 4 projects, 32 user sounds; the music comes back at power-on (RESTORE LAST); 6 levels of undo |
+| **Memory** | 4 projects, 32 user sounds; the music comes back at power-on (RESTORE LAST); 3 levels of undo |
 | **Screen** | 240 × 240 colour; a graph on every page; HOME held shows every control's job; 6 themes; LARGE mode with tall cards |
 | **MIDI and USB** | USB MIDI in and out, TRS MIDI in; (2.2) everything the tracks play goes out on their channels (steps, arp, chords, ratchets), MIDI clock and Start / Stop out, a track as an external synth's (EXT), knob CCs out, remote buttons ((2.5) and knobs), a channel for the selected track, TRS-to-USB thru, Song Position in; clock from inside, USB or TRS; MIDI LEARN for any knob; Program Change; a stereo USB audio input to record the master on a computer ([MIDI implementation](#midi-implementation)) |
 | **Audio** | 44.1 kHz |
@@ -378,7 +378,7 @@ MENU › DISPLAY › PLAYHEAD LINE leaves HOME's playhead a line, without the to
   or KEEP (KEEP when other tracks have notes, or the clock is external). PLAY listens, OCT+ keeps it, OCT− puts the
   track back as it was. The first phrase you play stopped says how, once: SHIFT + SAVE: FREE TAKE. A beat built
   this way: the first part as a free take, the rest layered while it plays (TAKE)
-- **Undo:** SAVE held, 6 levels across the tracks (sound loads, takes, clears, tools, recording passes,
+- **Undo:** SAVE held, 3 levels across the tracks (sound loads, takes, clears, tools, recording passes,
   automation edits); OCT− and OCT+ step through them while the undo box shows
 - **Parameter locks and automation:** hold a step and turn a knob to lock it; knob moves recorded live; SEQ ›
   AUTOMATION lists them all to edit, move or delete
@@ -590,7 +590,7 @@ SELECT brings next:
 
 | Page | Rows | Knobs |
 | --- | --- | --- |
-| NOTES | 1 | PITCH, START, LENGTH (whole steps), VELOCITY (a drum track: LANE, HIT, ACC, VELOCITY) |
+| NOTES | 1 | PITCH, START, LENGTH (whole steps), VELOCITY (a drum track: LANE, HIT, ACC (1.5.1: ON, GHOST or --), VELOCITY) |
 | PATTERN | 1 | LENGTH, DIV, SWING, GATE; PRESETS the direction |
 | FEEL | 2 | CHANCE, NUDGE, TYPE, GATE (the step's own; TRACK: PATTERN's); then RATCHET, RHYTHM, VEL, SPEED. Both grids shown, the ratchet's hits as bars (their timing and velocity) |
 | GENERATE | 1–4 | GENERATE, RESET, PRINT; then the generator's own rows (EUCLID; GRILL, DENSITY; BOXIES 1–3: (1.4) all four rows on one page) |
@@ -689,7 +689,7 @@ records of before load with every CURVE at 0 and ENV 3 at its defaults), user so
 ### Pages as rows (Coracle 1.4)
 
 Knobs that belong together share one page as rows of four, one under another. SELECT steps row by row, then on to the
-next page. The row the knobs turn is outlined in the track's colour, and the other rows stay on screen dimmed. The
+next page; the page's own button (EDIT, FX, SEQ, SCL...) goes straight to the next page, at its first row (1.5.1). The row the knobs turn is outlined in the track's colour, and the other rows stay on screen dimmed. The
 panel under the rows follows the row you're on, drawn smaller. The footer names the next row, and the page count at
 the right counts whole pages.
 
@@ -909,7 +909,9 @@ On tracks 5 and 6 those three are skipped by the ENGINE knob, the EDIT layer's k
 that has one of them on track 5 or 6 (saved from another firmware) loads with that track silent until you choose
 another engine. Some engines also cap their voices whatever VOICE says: GRAIN and PHYS 3, VOICE, LOGIC and HARMONIC 4, FM6 6.
 
-**SLICER** (FX › SLICER, every track): a tempo-synced 16-step gate or stutter, with 16 patterns.
+**SLICER** (FX › SLICER, every track): a tempo-synced 16-step gate or stutter, with 16 patterns. STUT records on up to
+four tracks at once (1.5.1); a fifth track on STUT plays through live, its SLICER page saying **4 TRACKS ON STUT:
+LIVE**, until one of the four leaves STUT.
 
 <details>
 <summary><b>Notes for Felucca users</b></summary>
@@ -923,7 +925,7 @@ steps a pattern on its entry A.
 ## Menu
 
 Hold **HOME** and let it go for the menu. It is in five tabs: **DISPLAY** (THEME, PLAYHEAD, LARGE, ANIM, LEDS,
-SCREEN OFF, HINTS), **CONTROL** (HOLD, KNOB ACCEL, BPM LOCK, SCALE LEDS, STEP PREVIEW, RETURN, KEEP SENDS), **AUDIO** (SPEAKER EQ,
+SCREEN OFF, HINTS), **CONTROL** (HOLD, KNOB ACCEL, BPM LOCK, SCALE LEDS, STEP PREVIEW, RETURN, KEEP SENDS, KEEP MOD, GHOST), **AUDIO** (SPEAKER EQ,
 USB LEVEL, CLICK, CLICK LEVEL, COUNT-IN, TUNE, SYNC OUT, SYNC PPQN, SYNC INVERT), **SYSTEM** (RESTORE LAST, CPU, CPU CLOCK, HARDWARE CALIBRATION, RESET
 SETTINGS, ABOUT) and **MIDI** (CLOCK, CLOCK OUT, MIDI IN, AUTO CHANNEL, T1–T6 CHANNEL, NOTES OUT, CC OUT, THRU, REMOTE,
 MIDI LEARN, LEARN CLEAR); a tab of more than six rows scrolls.
@@ -1005,6 +1007,9 @@ every setting back as a new unit has it.
   sounds the step it lands on, when stopped
 - **RETURN** (CONTROL, 2.0): SNAP, 1 BEAT or 1 BAR (default): how MOMENTARY's values (LFO held + a knob), the FX
   layer's macros and PERFORM's throws come back, at once or in a line over that time; OCT+ keeps them instead
+- **GHOST** (CONTROL, 1.5.1): 25, 40 (default), 55 or 70 %: how loud a ghost hit on the DRUM grid plays, as a share
+  of the step's velocity. A hit is a ghost, as written or accented: KNOB 3 (ACC) on the selection moves it a level up
+  or down; with ACC held, a hit's key goes accent, ghost, as written in turn. Ghosts are drawn small and faint
 - **KEEP SENDS** (CONTROL, 2.5): OFF (default) or ON: a new sound (PRESETS, a user preset)
   keeps the track's CHORUS, DELAY and REVERB sends, as it keeps LEVEL and PAN; OFF, the sound brings its own
 - **CPU** (SYSTEM): **1 CORE** or **2 CORES** (the FM-1's default since 2.5, which moves every FM-1 to it once; the

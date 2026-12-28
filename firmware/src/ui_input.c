@@ -1143,7 +1143,8 @@ static int sel_keys(uint32_t pressed)
 }
 
 /* the grid's knobs ((2.0) PRESETS the cursor): 1 LANE, then the selected steps' 2 HIT and 3 ACC of the lane (right
- * on, left off; every step of the range, empty ones too) and 4 VELOCITY */
+ * on, left off; every step of the range, empty ones too) and 4 VELOCITY. ((Coracle 1.5.1) ACC a hit's level: right
+ * one up (GHOST, as written, ACCENT; an empty step an accented hit, as before), left one down */
 static void grid_edit(uint32_t slot, int32_t steps)
 {
     track_t *t = TSEL;
@@ -1158,10 +1159,13 @@ static void grid_edit(uint32_t slot, int32_t steps)
     }
     run_undo(t, SN_HIT);
     for (i = sel_lo(); i <= sel_hi(); i++) {
+        uint32_t lv = lane_level(&t->step[i % NSTEP], ui.lane);
         if (slot == 1u)
             grid_hit(t, i, ui.lane, steps > 0);
-        else
+        else if (lv == 3u)
             grid_acc(t, i, ui.lane, steps > 0);
+        else
+            grid_lvl(t, i, ui.lane, steps > 0 ? (lv < 2u ? lv + 1u : 2u) : (lv ? lv - 1u : 0u));
     }
     run_done(t);
 }
@@ -1215,6 +1219,7 @@ static void sel_copy(const track_t *t)
         if (!nsel.picked && w[i].hit) {
             c->hit = lane == CLIP_ALL ? w[i].hit : (uint8_t)(1u << lane);
             c->acc = w[i].acc & c->hit;
+            c->gst = w[i].gst & c->hit;                 /* ((1.5.1) its ghosts too) */
         }
         for (k = 0; lane == CLIP_ALL && k < w[i].n; k++) {
             if (!sel_voice(i, k) || step_tied(&w[i], k))
@@ -1269,6 +1274,7 @@ static void sel_paste(track_t *t)
             uint32_t h = on ? 1u << ui.lane : c->hit;
             s->hit |= (uint8_t)h;
             s->acc |= (uint8_t)(on ? (c->acc ? h : 0u) : c->acc);
+            s->gst = (uint8_t)((s->gst & ~h) | (on ? (c->gst ? h : 0u) : c->gst));   /* ((1.5.1) its level */
             s->time = ST_NOTE;
         }
         if (step_starts(c) && !had)
@@ -1392,7 +1398,9 @@ static void grid_keys(uint32_t pressed)
                 const step_t *st = &TSEL->step[i];
                 uint64_t b = (uint64_t)1 << i;
                 uint32_t acc = (uint32_t)black_held(GK_ACC);
-                if (((acc ? step_accents(st) : step_lanes(st)) >> ui.lane) & 1u) {
+                if (acc && lane_level(st, ui.lane) == 0u) {   /* ((1.5.1) ACC + a hit: ACCENT, GHOST, as written in turn */
+                    grid_lvl(TSEL, i, ui.lane, 1u);
+                } else if (((acc ? step_accents(st) : step_lanes(st)) >> ui.lane) & 1u) {
                     ui.plk_rm |= b;
                     ui.plk_acc = acc ? ui.plk_acc | b : ui.plk_acc & ~b;
                     ui.plk_lane = ui.lane;
@@ -1443,8 +1451,8 @@ static void lock_keys(void)
     uint32_t i;
     for (i = 0; gone && i < NSTEP; i++)
         if ((gone >> i) & 1u) {
-            if ((ui.plk_acc >> i) & 1u)
-                grid_acc(&trk[ui.plk_trk % NTRK], i, ui.plk_lane, 0);
+            if ((ui.plk_acc >> i) & 1u)                 /* ((1.5.1) an accent let go: a ghost */
+                grid_lvl(&trk[ui.plk_trk % NTRK], i, ui.plk_lane, 0u);
             else
                 grid_hit(&trk[ui.plk_trk % NTRK], i, ui.plk_lane, 0);
         }

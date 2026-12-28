@@ -704,6 +704,8 @@ static void drum(uint32_t kit)
         s->time = ST_NOTE; s->vel = 100;
         if (i % 4u == 0u) s->hit |= 1u;
         if (i == 4u || i == 12u) s->hit |= 2u, s->acc |= 2u;
+        if (i == 7u || i == 15u) s->hit |= 2u, s->gst |= 2u;   /* ((Coracle 1.5.1) ghost snares, hats */
+        if (i == 3u || i == 11u) s->hit |= 8u, s->gst |= 8u;
         if (i == 10u) s->hit |= 4u;
         if (i % 2u == 0u) s->hit |= 8u;
         if (i == 14u) s->hit |= 16u;
@@ -2628,14 +2630,14 @@ int main(int argc, char **argv)
                 snprintf(name, sizeof name, "%s/%s", tag, S_NAME[HOMES[k]]);
                 cur_name = name;
                 setup(HOMES[k]);
-                ui_ph_line = 1;
+                PH_BYTE = 1;
                 pal(p);
                 draw(HOMES[k]);
                 lint();
                 write_ppm(out, tag, S_NAME[HOMES[k]]);
             }
         }
-        ui_ph_line = 0;
+        PH_BYTE = 0;
         fprintf(rep, "(#27) THEME CUSTOM (every screen, four looks) and PLAYHEAD LINE (HOME): %u lint findings\n", nfind - n0);
     }
     {   /* MENU > LARGE (ui.c large_kind): every screen in every palette, linted (GREY: gray, MONO: neutral); GREY MONO

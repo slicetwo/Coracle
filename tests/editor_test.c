@@ -1636,7 +1636,7 @@ static int custom_colors(void)
     bad += check("(#27) COLORS op 2: removed, the look's own colours; CUSTOM gone from THEME (UI_SET 6: rc 1)", ok);
 
     colors_req(1, UI_CRYPT_INDEX, CC, 99);
-    ui_ph_line = 1;
+    PH_BYTE = 1;                                       /* ((1.5.1) PLAYHEAD LINE: its bit 0 */
     settings_reset();
     ok = settings.palette == UI_SKIFF_INDEX && tokens_builtin(0) && cpal_stored() && !cpal_on() && !ui_ph_line;
     bad += check("(#27) RESET SETTINGS: THEME SKIFF, the set kept (CUSTOM still listed), PLAYHEAD THEME", ok);

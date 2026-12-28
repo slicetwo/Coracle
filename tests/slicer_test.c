@@ -33,6 +33,7 @@ static void set_slicer(track_t *t, int mode, int pat, int rate, int depth)
     t->p[P_SLPAT] = (int16_t)pat;
     t->p[P_SLRATE] = (int16_t)rate;
     t->p[P_SLDEPTH] = (int16_t)depth;
+    slicer_assign();                              /* (as mix_block does before the tracks) */
 }
 
 /* ---------------------------------------------------------- 1. clicks --- */
@@ -275,6 +276,40 @@ static int test_off_stut(void)
         char what[160];
         snprintf(what, sizeof what, "STUT: the repeat steps play the live step (%u of %u checked)", rep_ok, rep_n);
         bad += check(what, rep_ok == rep_n && rep_n > 8u);
+    }
+    {   /* ((Coracle 1.5.1) four recordings: six tracks on STUT, the first four get one, the other two play live
+         * until one is given back; PERFORM still borrows all four */
+        uint32_t k, got = 0, dif = 1;
+        host_tracks_init();
+        memset(sl, 0, sizeof sl);
+        memset(sl_rec, 0, sizeof sl_rec);
+        for (k = 0; k < NTRK; k++)
+            set_slicer(&trk[k], SL_STUT, 7, 1, 127);
+        for (k = 0; k < NTRK; k++)
+            got += sl_rec[k] != 0;
+        for (k = 0; k < 4u; k++)
+            for (i = k + 1u; i < 4u; i++)
+                dif &= sl_rec[k] != sl_rec[i];
+        bad += check("STUT: 4 recordings for 6 tracks, the first 4 tracks, each its own",
+                     got == 4u && dif && !sl_rec[4] && !sl_rec[5] && sl_wait == 0x30u);
+        set_slicer(&trk[1], SL_OFF, 7, 1, 127);   /* (nothing recording, repeating or fading: given back) */
+        bad += check("STUT: one off STUT gives its recording to the next track waiting",
+                     !sl_rec[1] && sl_rec[4] && !sl_rec[5] && sl_wait == 0x20u);
+        {   /* a track waiting plays live: untouched while recording would be on */
+            int32_t b[CTL], c[CTL];
+            slicer_start();
+            for (f = 0, same = 1; f < FS / 2u; f += CTL) {
+                for (i = 0; i < CTL; i++)
+                    b[i] = c[i] = (int32_t)(12000.0 * sin(2 * M_PI * 150.0 * (f + i) / FS));
+                slicer_track(&trk[5], b, CTL);
+                same &= !sl[5].rec_on && !sl[5].loop;
+            }
+            bad += check("STUT: a track with no recording plays live, records nothing", same);
+        }
+        host_tracks_init();
+        memset(sl, 0, sizeof sl);
+        memset(sl_rec, 0, sizeof sl_rec);
+        slicer_assign();
     }
     return bad;
 }

@@ -1212,11 +1212,12 @@ static void draw_columns(void)
     if (cur_page()->scope == SC_STEP && drum_track(TSEL)) {   /* the grid ((2.0) PRESETS the cursor): LANE, the cursor's
                                                          * HIT ACC, the selection's VELOCITY */
         const step_t *st = &TSEL->step[ui.cursor];
-        uint32_t b = 1u << ui.lane, on = (step_lanes(st) & b) != 0u, ac = (step_accents(st) & b) != 0u;
+        uint32_t b = 1u << ui.lane, on = (step_lanes(st) & b) != 0u, ac = (step_accents(st) & b) != 0u,
+                 gh = (step_ghosts(st) & b) != 0u;      /* ((1.5.1) KNOB 3 the hit's level: GHOST, --, ON) */
         uint32_t f = sel_first(TSEL);
         draw_column(0, "LANE", drum_lane_name(TSEL, ui.lane), "", VR_LIVE, -1, ICON_AUTO);
         draw_column(1, "HIT", on ? "ON" : "--", "", on ? VR_LIVE : VR_DIM, -1, ICON_AUTO);
-        draw_column(2, "ACC", ac ? "ON" : "--", "", ac ? VR_LIVE : VR_DIM, -1, ICON_AUTO);
+        draw_column(2, "ACC", ac ? "ON" : gh ? "GHOST" : "--", "", ac || gh ? VR_LIVE : VR_DIM, -1, ICON_AUTO);
         fmt_int(val, f < NSTEP ? (int32_t)step_vel(&TSEL->step[f]) : 0);
         draw_column(3, "VELOCITY", f < NSTEP ? val : "--", "", f < NSTEP ? VR_LIVE : VR_DIM,
                     f < NSTEP ? (int32_t)step_vel(&TSEL->step[f]) * 1000 / 127 : -1, ICON_AUTO);

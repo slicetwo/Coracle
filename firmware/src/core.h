@@ -596,6 +596,8 @@ typedef struct {                 /* acid-style step: up to 4 notes (POLY), time,
     uint8_t rramp;               /* (Coracle 1.1) .. bits 0..3 VEL's low half, bits 4..7 SPEED -7..+7: two's complement (0:
                                   * flat, even: every older pattern). VEL (1.1.3): -127..+127, the last hit's velocity
                                   * from the first's (the step's own) */
+    uint8_t gst;                 /* ((Coracle 1.5.1) bit l: that hit is a ghost (GHOST's share of the velocity: MENU >
+                                  * CONTROL > GHOST); only of hits, never an accented one (eng_drum.c step_ghosts) */
 } step_t;
 /* (Coracle 1.1) a ratchet's parts placed by RHYTHM (seq.c rat_at), then bent by SPEED; VEL ramps their velocities */
 enum { RR_EVEN, RR_SWING, RR_GALLOP, RR_FIRST, RR_LAST, RR_COUNT };

@@ -809,17 +809,21 @@ static void graph_grid(const track_t *t, uint16_t c)
             const step_t *st = &t->step[base + i];
             uint32_t b = 1u << l;
             int32_t x = 40 + (int32_t)i * 12, hx = clamp(x + st->nudge * 12 / 64, 40, 220);   /* ((Skiff) its NUDGE) */
+            uint16_t hc = (step_accents(st) & b) ? T_ACCENT : (step_ghosts(st) & b) ? ux_mix(c, row, 55) : c;   /* ((1.5.1)
+                                                         * a ghost: faint, and smaller) */
             if ((step_lanes(st) & b) && step_ratchet(st) > 1u)
-                pr_split(hx, y + 2, 10, 10, (step_accents(st) & b) ? T_ACCENT : c, step_ratchet(st));
+                pr_split(hx, y + 2, 10, 10, hc, step_ratchet(st));
             else if ((step_lanes(st) & b) && UX_CRYPT)   /* (Skiff) CRYPT: a hit a # */
-                cr_ch(hx + 2, y + 11, &AF_S, '#', (step_accents(st) & b) ? T_ACCENT : c);
+                cr_ch(hx + 2, y + 11, &AF_S, '#', hc);
             else if ((step_lanes(st) & b) && UX_QUARK) {   /* (Skiff Q4) QUARK: a hit a bunch of particles */
-                qk_disc(hx + 5, y + 7, 4, (step_accents(st) & b) ? T_ACCENT : c);
-                cv_rect(hx + 3, y + 5, 1, 1, ux_mix((step_accents(st) & b) ? T_ACCENT : c, T_TEXT, 60));
+                qk_disc(hx + 5, y + 7, 4, hc);
+                cv_rect(hx + 3, y + 5, 1, 1, ux_mix(hc, T_TEXT, 60));
             } else if ((step_lanes(st) & b) && UX_NEON)  /* (Skiff N5) NEON: a hit a lit tube */
-                ne_tube(hx, y + 2, 10, 10, (step_accents(st) & b) ? T_ACCENT : c, row);
+                ne_tube(hx, y + 2, 10, 10, hc, row);
+            else if (step_ghosts(st) & b)
+                cv_rrect(hx + 2, y + 4, 6, 6, 2, hc, row);
             else if (step_lanes(st) & b)
-                cv_rrect(hx, y + 2, 10, 10, 2, (step_accents(st) & b) ? T_ACCENT : c, row);
+                cv_rrect(hx, y + 2, 10, 10, 2, hc, row);
             else
                 cv_rect(x + 4, y + 6, 2, 2, i % 4u == 0u || sel ? T_MID : T_DIM);
         }
@@ -1298,6 +1302,10 @@ static void graph_slicer(const track_t *t, uint16_t c)
         if (mode != SL_OFF && i == cur)
             cv_rect(x, 84, 9, 2, T_ACCENT);
     }
+    if (mode == SL_STUT && (sl_wait >> (t - trk) & 1u)) {   /* ((Coracle 1.5.1) four tracks on STUT already: live */
+        cv_rect(30, 34, 180, 22, T_SURF);
+        cv_text_in(30, 34 + (22 - AF_S_CAP_H) / 2 - AF_S_CAP_Y, 180, &AF_S, "4 TRACKS ON STUT: LIVE", T_INK, T_SURF);
+    }
 }
 /* (Skiff) DUCK page (duck.c): the track's level over one bar of its source's steps (four beats; the source's DIV,
  * its pattern looped, no swing): full up to the box's top, down by DEPTH at each hit (the source's colour under it,
@@ -1496,7 +1504,8 @@ static uint32_t steps_hash(const track_t *t)
         h = (h ^ (st->note[0] + st->n * 128u + st->time * 1024u + st->flags * 4096u + st->note[1] * 65536u)) *
             16777619u;
         h = (h ^ (st->hit | (uint32_t)st->acc << 8 | (uint32_t)st->note[2] << 16 | (uint32_t)st->note[3] << 24)) * 16777619u;
-        h = (h ^ (uint8_t)st->nudge) * 16777619u;   /* ((Skiff) the roll and the grid draw it) */
+        h = (h ^ ((uint8_t)st->nudge | (uint32_t)st->gst << 8)) * 16777619u;   /* ((Skiff) the roll and the grid draw
+                                                         * it; (1.5.1) the ghosts) */
         h = (h ^ (st->probability | (uint32_t)st->cond << 8 | (uint32_t)st->vel << 16 | (uint32_t)st->rshape << 24)) *
             16777619u;                              /* ((Coracle 1.3) FEEL's grids: CHANCE, the ratchet's bars as */
         h = (h ^ st->rramp) * 16777619u;            /* they're turned, not when the cursor leaves the step */

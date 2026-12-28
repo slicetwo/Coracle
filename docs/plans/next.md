@@ -6,6 +6,9 @@ Done in 1.4.9: 1 and 2 (SAMPLE merged too, SET and TONE; REVERSE on TONE's row a
 once, LOOP no say). SAMPLE's CUTOFF stays (the user: FILTER does more, but it costs next to nothing).
 1.5.0: every synth, not only the five examples (the user: "ALL synth pages"); FILTER page 2 for all.
 
+Done in 1.5.1 (2026-12-28): 3, 4, 5, and of 6 the undo levels, the save/load buffer and STUT's recordings. 7
+(four-operator FM in FM6's place): set aside by the user for now.
+
 ## 1. An engine's first EDIT pages on one page, where it reads well
 
 The settings before FILTER go on one page as rows (page_t.row, as GENERATE does with four), instead of EDIT 1 (with
@@ -32,7 +35,10 @@ A REVERSE switch (OFF, ON) on a new EDIT 3 row for SAMPLE: each note played from
 knob like any other, so it can be locked per step. To decide when building: a looped instrument (the pads) plays its
 loop backwards and stops at the start, or keeps looping in reverse.
 
-## 3. The family button steps pages, SELECT steps rows (asked 2026-12-26, after 1.5.0)
+## 3. The family button steps pages, SELECT steps rows (asked 2026-12-26, after 1.5.0) — done
+
+Done: ui.c open_family skips the page's other rows (page_of_row); SELECT as before. EDIT on ANALOG now walks EDIT 1,
+FILTER, VOICE; LARGE the same. tests/ui_test.c test_fam_pages, the cycles updated.
 
 On a page with rows, pressing its button (EDIT, LFO, FX, SEQ...) goes to the next page, its first row, whichever row
 is active; SELECT keeps stepping row by row (and on to the next page after the last row). Today both step row by row
@@ -40,7 +46,10 @@ is active; SELECT keeps stepping row by row (and on to the next page after the l
 the wrap from the family's last page back to its first, the footer's SELECT hint, MENU › LARGE (a row a page there:
 the button by pages still), the EDIT layer's and the locks' page memory (ui.fam_last), the tests' cycles.
 
-## 4. Effects awake while the sequencer plays (the user's clicks, 2026-12-26)
+## 4. Effects awake while the sequencer plays (the user's clicks, 2026-12-26) — done
+
+Done: fx.c fxs_sleep keeps every bus awake while song.playing; stopped, they sleep as before. tests/fxsleep_test.c
+checks it.
 
 Clicks on the first DRUM-X hit after a quiet gap, with the delay asleep (fx.c fxs_sleep: a bus whose send has been
 silent 0.5 s and whose state is exactly zero is skipped). The user confirmed the delay going to sleep; asleep is bit
@@ -48,7 +57,16 @@ for bit what running gives (tests/fxsleep_test.c), so the likely cause is the wa
 the reverb all starting in one block, past its time (MENU › CPU 35 % is an average). Fix: while the sequencer plays,
 the buses don't sleep (or only after several seconds' silence); stopped, as now. Costs CPU only in quiet passages.
 
-## 5. DRUM grid: velocity per hit (the user's bug report, 2026-12-26)
+## 5. DRUM grid: velocity per hit (the user's bug report, 2026-12-26) — done
+
+Done: step_t.gst, a ghost bit per lane. A hit is GHOST, as written or ACCENT: KNOB 3 (ACC) on the selection steps it a
+level each way; ACC + a hit's key goes ACCENT, GHOST, as written in turn. The grid draws a ghost small and faint; the
+footer's ACC says ON, GHOST or --. Its level: MENU › CONTROL › GHOST, 25 40 55 70 % of the step's velocity (40 % by
+default), a setting of the unit: a track parameter is not possible (P_COUNT is at 247, the editor's limit) and the
+project record has no room for a global. Kept in the PLAYHEAD LINE byte's spare bits (firmware before 1.5.1 reads a
+GHOST other than 40 % as PLAYHEAD LINE ON). The pattern bank keeps ghosts: a step with any has time 3 (never written
+before), its record version 4, which 1.5.0 and before show as an empty pattern; a pattern without ghosts is saved byte
+for byte as before. The web editor knows no ghosts (they stay on the unit unless it rewrites the step).
 
 A step holds one velocity (step_t.vel) shared by every lane's hit, and an accent bit per lane (127), so the grid's
 VELOCITY changes all the step's hits. Chosen direction: a ghost bit per lane (1 byte a step: about 400 B of RAM, plus
@@ -56,15 +74,21 @@ the undo ring's and the launch queue's step copies), so a hit is ghost, normal (
 ghost level: undecided (MENU, the project, or a GHOST knob on the drum track's LANE MIX page, recommended). Old
 projects load unchanged, no ghosts. RAM is tight (1.1 KB left): see 6.
 
-## 6. More memory (asked 2026-12-26; options given, none chosen)
+## 6. More memory (asked 2026-12-26; chosen 2026-12-27) — partly done
+
+Done: undo 5 → 3 levels; MIDI's selection table (2 KB) moved from RAM into the room that freed in .ramx; storage.c's
+own 3.8 KB buffer (st_buf) gone, it uses project.c's staging buffer (the only save/load buffer that could be shared:
+the others hold data that must stay); STUT four recordings shared by the six tracks (slicer.c SL_NREC; PERFORM's 32 KB
+loop still fits), 16 KB of the pool freed. Not done: moving the RAM/pool line (firmware/app.ld) — the split is the
+user's to choose once the target sizes are measured (a CI build).
 
 Now: RAM (.data + .bss) 93,104 of 94,208; pool 351,864 of 360,448 (8 KB kept spare); flash about 17 KB left.
 
 Chosen (the user, 2026-12-26):
 - Undo: 5 levels to 3 (undo_ring, .ramx: about 4 KB of the RAM code's area).
 - (5 tracks, not 6: chosen, then withdrawn the same evening: keep 6 for now.)
-- SLICER (stutter): one shared recording for 2 tracks at a time, not one each (sl_buf: about 32 KB of the pool with 6
-  tracks). To settle: what a third track's STUTTER does (nothing, or takes the oldest one's).
+- SLICER (stutter): (2026-12-27, chosen instead) four recordings shared by the six tracks: a fifth track on STUT plays
+  live (the SLICER page says "4 TRACKS ON STUT: LIVE") until one is free.
 - Save/load buffers shared (proj_slot, proj_scratch, proj_wire_u, upf, up_bank, st_buf: about 34 KB, never in use
   together, to confirm first): about 10 to 15 KB across RAM and the pool.
 - Then the line between RAM and the pool moved (firmware/app.ld MEMORY: POOL's ORIGIN up, RAM's LENGTH by the same,
@@ -72,3 +96,15 @@ Chosen (the user, 2026-12-26):
   the pool frees goes to RAM (the tight one: 1.1 KB left), the rest stays, the pool's 8 KB spare kept. How much each
   way: to settle with the user when building (suggested: about half to RAM). The per-hit ghost velocity (5) needs
   about 0.4 KB of RAM of it. To check: the update loader's region (loader.ld LDR) over RAM, the stacks, the PC guard.
+
+## 7. Four-operator FM in FM6's place (asked 2026-12-27: "let's try fm4 and see how it goes")
+
+DIGITAL (eng_digital.c, kept in the tree, FELUCCA_FM4=1) instead of FM6, for memory. FM6 reaches about 30 of the
+firmware's files (its OPERATOR and ALL OPS pages, the user patch bank, 6 x 128 bytes of FM6 patches in every project,
+the web editor's FM6 support) and 26 test and web files. A host build's sizes: FM6 about 33 KB of code (host x86, the
+unit's is smaller, about 15.5 KB) and 7.5 KB of tables, 3 KB of RAM, 3.7 KB of pool (the user patches); DIGITAL about
+9 KB of host code and 1.9 KB of RAM. On the unit: about 15 to 18 KB of flash and 5 to 6 KB of RAM and pool back.
+Waiting on the user: what an FM6 track of a saved project becomes (a converted DIGITAL sound, lossy, or the init
+sound); whether the user's FM6 patches are kept in the project record untouched; one firmware with FM6 gone, or a
+second trial build beside the main one.
+
