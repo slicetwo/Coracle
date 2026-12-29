@@ -19,10 +19,25 @@
 static void sound_name(const track_t *t, char *b);   /* (ui_draw.c) */
 static int32_t hl_cell_x(uint32_t i) { return HL_STEP_X + (int32_t)i * (HL_CELL_W + 2) + (int32_t)(i / 4u) * 2; }
 
+/* (1.6) what a track's lane shows: its pattern, or CARTESIUS's sixteen steps (ON or OFF) and the place on them */
+static uint32_t hl_idx(const track_t *t) { return grd_mode(t) ? grd_at(trk_index(t)) : t->seq_idx; }
+static const step_t *hl_steps(const track_t *t)
+{
+    static step_t s[16] __attribute__((section(".pool")));
+    uint32_t i;
+    if (!grd_mode(t))
+        return t->step;
+    for (i = 0; i < 16u; i++) {
+        s[i] = GEN_STEP0;
+        s[i].n = (uint8_t)grd_on(grd[trk_index(t)], i);
+        s[i].time = s[i].n ? ST_NOTE : ST_REST;
+    }
+    return s;
+}
 /* the bar track k shows: the one its sequencer is in (from its first step), and how many of its cells exist */
 static uint32_t hl_bar(const track_t *t, uint32_t *n)
 {
-    uint32_t len = t->p[P_SLEN] > 0 ? (uint32_t)t->p[P_SLEN] : 16u, first = (t->seq_idx % len) / 16u * 16u;
+    uint32_t len = grd_mode(t) ? 16u : t->p[P_SLEN] > 0 ? (uint32_t)t->p[P_SLEN] : 16u, first = (hl_idx(t) % len) / 16u * 16u;
     *n = len - first > 16u ? 16u : len - first;
     return first;
 }
@@ -33,12 +48,12 @@ static uint32_t home_sig(void)
     uint32_t h = 2166136261u ^ song.sel * 7919u ^ (uint32_t)song.playing * 104729u ^ ux.gen * 131u, k, i, n;
     for (k = 0; k < NTRK; k++) {
         const track_t *t = &trk[k];
-        const step_t *s = t->step;
+        const step_t *s = hl_steps(t);
         uint32_t first = hl_bar(t, &n);
         h = (h ^ (first + 977u * n + 7u * (uint32_t)t->p[P_MUTE] + 31u * t->eng_req + 257u * t->preset + 65537u * t->user +
                   (uint32_t)midi_mark(k) * 0x40000000u)) * 16777619u;
         if (song.playing)
-            h = (h ^ (t->seq_idx + 1u)) * 16777619u;
+            h = (h ^ (hl_idx(t) + 1u)) * 16777619u;
         for (i = 0; i < n; i++)
             h = (h ^ (s[first + i].n | (uint32_t)s[first + i].hit << 8 | (uint32_t)s[first + i].time << 16)) * 16777619u;
     }
@@ -60,8 +75,8 @@ static void graph_tracks(void)
     cv_rect(0, 0, 240, (int32_t)graph_h(), T_BG);      /* (over the panel: the lanes are its tiles) */
     for (k = 0; k < NTRK; k++) {
         const track_t *t = &trk[k];
-        const step_t *s = t->step;
-        uint32_t first = hl_bar(t, &n), play = t->seq_idx % 16u;
+        const step_t *s = hl_steps(t);
+        uint32_t first = hl_bar(t, &n), play = hl_idx(t) % 16u;
         int sel = k == song.sel, muted = t->p[P_MUTE] != 0, big = sel || !six;
         int32_t h = big ? HL_H : HL_C_H, ch = big ? HL_CELL_H : HL_C_CELL_H, b[4];
         int ib = sel && !UX_QUARK;                    /* (the selected lane a band, INK on it; (Skiff Q3) QUARK: a beam,
@@ -110,7 +125,7 @@ static void graph_tracks(void)
             if (UX_QUARK) {                           /* (Skiff Q3) QUARK: a note a bunch of particles in the pipe (played
                                                        * this bar: spent, a ring), a tie its trail, nothing a dot */
                 int32_t bx = x + HL_CELL_W / 2, by = y + h / 2;
-                int past = song.playing && t->seq_idx / 16u * 16u == first && i < play;
+                int past = song.playing && hl_idx(t) / 16u * 16u == first && i < play;
                 if (step_on(st) || st->hit) {
                     if (past)
                         qk_ellipse(bx, by, 2, 2, 0, ux_mix(col, T_BG, 45), 8);
@@ -143,7 +158,7 @@ static void graph_tracks(void)
                 if (step_tie(st))               /* a tie: the note held on, half the cell */
                     cv_rect(x, cy + ch / 4, HL_CELL_W, ch / 2, on);
             }
-            if (song.playing && i == play && t->seq_idx / 16u * 16u == first) {   /* the step playing: a line before it */
+            if (song.playing && i == play && hl_idx(t) / 16u * 16u == first) {   /* the step playing: a line before it */
                 if (UX_NEON)                          /* ((Skiff N3) NEON: a laser, its glow) */
                     cv_rect(x - 3, y + 2, 3, h - 4, ux_mix(T_ACCENT, lane, 60));
                 if (UX_QUARK) {                       /* ((Skiff Q3) QUARK: the beam line, dotted gold; on the selected
@@ -168,7 +183,7 @@ static void graph_tracks(void)
     if (UX_CRYPT && tx >= 0)                          /* (Skiff C3) CRYPT: a torch on it, flickering a step to the next */
         cr_torch(tx, ty, ui.frame / 6u, 2);
     if (UX_QUARK && qx >= 0)                          /* (Skiff Q3) QUARK: its tracks a new way each step */
-        qk_burst(qx, qy, 8, TSEL->seq_idx * 2654435761u + 7u, 24, T_BG);
+        qk_burst(qx, qy, 8, hl_idx(TSEL) * 2654435761u + 7u, 24, T_BG);
     if (UX_NEON && tx >= 0) {                         /* (Skiff N3) NEON: the car, its nose at the playhead (on the steps
                                                        * just played), its light trails back to the lane's first step */
         int32_t cx = tx + 7 - 24;

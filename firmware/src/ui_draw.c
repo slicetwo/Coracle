@@ -662,7 +662,8 @@ static void draw_foot(void)
                  pg->graph == GR_DELAY);                                                    /* GLO > DELAY's MODE */
     char rh[16];                                       /* ((Coracle 1.3) a page with rows: SELECT's, row_hint */
     int rows = !ui_hints_off && !act_cols() && !grid_on() && !ui.home && row_hint(rh, sizeof rh);
-    int hints = act_cols() || ((grid_on() || tiles || rows) && !ui_hints_off);   /* (the line says them, not the
+    int gdm = !ui.home && !grid_on() && !fr.on && pg->graph == GR_GRID && pg->id[0] >= GV_ON;   /* (1.6) CARTESIUS's STEPS */
+    int hints = gdm || act_cols() || ((grid_on() || tiles || rows) && !ui_hints_off);   /* (the line says them, not the
                                                        * sound; (Skiff U4) MENU > HINTS OFF: the sound) */
     uint32_t ret = mom_down() && mom_held(0) ? 1u + ret_mode() : 0u;   /* ((2.0, D 2A) MOMENTARY: how its values */
                                                        /* come back, OCT+ KEEP, for the whole line */
@@ -711,6 +712,8 @@ static void draw_foot(void)
     }
     if (grid_on())
         sig += 0x51EDu + (uint32_t)black_held(GK_ACC) * 977u;
+    if (gdm)
+        sig += 0x6D0Du + (uint32_t)grd[song.sel % NTRK][GV_MODE] * 7793u;
     if (tiles)                                         /* (Skiff U1) the REC hint comes and goes with the arming; */
         sig += ((song.rec >> song.sel) & 1u) * 4421u + (uint32_t)(pg->graph == GR_ROLL && sel_note(t)) * 7351u +   /* (2.5) */
                nsel.a1 * 131u;                                             /* the delete hint with a note there */
@@ -800,6 +803,10 @@ static void draw_foot(void)
             cv_text(x, ly, &AF_S, "ACCENT", T_ACCENT);
         else
             cv_key_hint(x, ly - KC_TY, KC_KEYS, "STEPS", 1, T_BG);
+    } else if (gdm) {                                  /* PRESETS' three, the one chosen in the track's colour */
+        uint32_t i;
+        for (x = 8, i = 0; i < 3u; i++)
+            x = cv_text(x, ly, &AF_S, N_GSEEK[i], i == (uint32_t)grd[song.sel % NTRK][GV_MODE] ? T_TRK(song.sel) : T_DIM) + 14;
     } else if (rows && !tiles) {                       /* ((Coracle 1.3) a page with rows: SELECT's next one */
         (void)cv_key_hint(8, ly - KC_TY, KC_SELECT, rh, 1, T_BG);
     } else if (tiles && !ui_hints_off) {               /* (Skiff 2.0) NOTES, FEEL: PRESETS the cursor (SHIFT + PRESETS, the
@@ -893,6 +900,23 @@ static const char *card_label(const page_t *pg, const char *l)
     return pg->fam == FAM_LFO && l[0] >= '2' && l[0] <= '4' && l[1] == ' ' ? l + 2 : l;
 }
 static uint32_t stk_sig[4][4];
+/* (1.6) CARTESIUS: a value as it is shown (a note: in the track's scale); the step the track is on, playing */
+static int32_t grd_shown(const page_t *pg, uint32_t c, int32_t v)
+{
+    uint32_t i = pg->id[c];
+    return pg->graph == GR_GRID && i >= GV_NOTE && i < GV_ON ? (int32_t)grd_note(TSEL, i - GV_NOTE) : v;
+}
+static void grd_name(const page_t *pg, uint32_t c, char *val)   /* .. a note's with its octave */
+{
+    if (pg->graph == GR_GRID && pg->id[c] >= GV_NOTE && pg->id[c] < GV_ON)
+        note_name(val, grd_note(TSEL, pg->id[c] - GV_NOTE));
+}
+static int grd_lit(const page_t *pg, uint32_t c)
+{
+    uint32_t i = pg->id[c];
+    return pg->graph == GR_GRID && i >= GV_NOTE && i < GV_MODE && song.playing && grr[song.sel % NTRK].moved &&
+           grd_at(song.sel % NTRK) == (i & 15u);
+}
 static void stk_cards(void)
 {
     uint32_t r, n = stk_rows(&r), h, j, k = 0, c;
@@ -912,12 +936,16 @@ static void stk_cards(void)
                 int32_t ratio = -1;
                 uint32_t sig, icon = ICON_NONE;
                 val[0] = 0;
-                if (PAGES[j].graph == GR_GEN && c == 3u) {   /* (GENERATE's PRINT) */
+                if (PAGES[j].graph == GR_GEN && c == 3u && grd_mode(TSEL)) {   /* (CARTESIUS: no PRINT) */
+                } else if (PAGES[j].graph == GR_GEN && c == 3u) {   /* (GENERATE's PRINT) */
                     label = "PRINT";
                     str_cpy(val, "--", sizeof val);
                 } else if (d && d->label && d->label[0] != '-') {
                     label = card_label(&PAGES[j], d->label);
-                    param_format(d, *vp, val, &unit);
+                    param_format(d, grd_shown(&PAGES[j], c, *vp), val, &unit);
+                    grd_name(&PAGES[j], c, val);
+                    if (vp == &TSEL->p[P_GEN] && *vp == GEN_CART)
+                        str_cpy(val, N_GEN[GEN_CART], 12);
                     fmt_named = 0;
                     if (str_eq(unit, label))
                         unit = "";
@@ -927,13 +955,13 @@ static void stk_cards(void)
                         icon = icon_for_label(label);
                 }
                 sig = str_hash(str_hash(str_hash((uint32_t)ratio * 31u + song.sel + ux.gen * 977u + j * 7919u, label), val),
-                               unit) | 1u;
+                               unit) + (uint32_t)grd_lit(&PAGES[j], c) * 0x51E0u | 1u;
                 if (!ui.force && sig == stk_sig[k][c])
                     continue;
                 stk_sig[k][c] = sig;
                 col_dy = k * STK_P;
                 col_dim = 1;
-                draw_column_blocks(c, label, val, unit, T_DIM, ratio, icon, 0, 0, -1, large_kind());
+                draw_column_blocks(c, label, val, unit, grd_lit(&PAGES[j], c) ? T_TRK(song.sel) : T_DIM, ratio, icon, 0, 0, -1, large_kind());
                 col_dim = 0;
             }
         k++;
@@ -1326,13 +1354,16 @@ static void draw_columns(void)
             draw_act_column(c, d->label, VR_THEME, ICON_AUTO);
             continue;
         }
-        param_format(d, *vp, val, &unit);
+        param_format(d, grd_shown(cur_page(), c, *vp), val, &unit);
+        grd_name(cur_page(), c, val);
+        if (vp == &TSEL->p[P_GEN] && *vp == GEN_CART)
+            str_cpy(val, N_GEN[GEN_CART], 12);           /* (longer than param_format's seven) */
         card_mot_of(vp);                                /* (a global: never) */
         card_span_of(d);
         draw_column(c, (cur_page()->graph == GR_LANES || cur_page()->graph == GR_LMIX) && c == 1u ? "LEVEL" :
                     card_label(cur_page(), d->label),
                     val, unit,                          /* ((phase 9) TUNE DECAY; (2.0) LANE MIX's PAN) */
-                    card_dead(cur_page(), c) ? VR_DIM : VR_LIVE,
+                    grd_lit(cur_page(), c) ? VR_ACCENT : card_dead(cur_page(), c) ? VR_DIM : VR_LIVE,
                     d->fmt == F_ENUM && d->max < 2 ? -1 : RATIO(d, enum_rank(d, *vp)), param_icon(d, *vp));
     }
     col_dy = 0;

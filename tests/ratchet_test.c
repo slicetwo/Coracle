@@ -202,7 +202,7 @@ static int projects(void)
     trk[3].step[5].hit = 0x81; trk[3].step[5].acc = 0x80; trk[3].step[5].time = ST_NOTE;
     step_set_ratchet(&trk[3].step[5], 4);
     project_capture(&before);
-    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); before.sum = proj_sum(&before);   /* ((Skiff phase 6) SKF1 holds four tracks: the rest
+    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); memset(before.gr, 0, sizeof before.gr); before.sum = proj_sum(&before);   /* ((Skiff phase 6) SKF1 holds four tracks: the rest
                                                                         * come back as at power-on) */
     before.g[G_DMODE] = DM_MONO; before.sum = proj_sum(&before);        /* ((2.5) and 27 globals: the delay MONO */
     ok = proj_pack(&packed, &before) && proj_import(&after, &packed, sizeof packed) && !memcmp(&before, &after, sizeof before);
@@ -457,7 +457,7 @@ static int flam(void)
     trk[0].step[3] = (step_t){{62}, 1, ST_NOTE, SF_ACCENT, 90};
     step_set_rflam(&trk[0].step[3], RF_FLAM);
     project_capture(&before);
-    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); before.sum = proj_sum(&before);   /* ((Skiff phase 6) four tracks in SKF1) */
+    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); memset(before.gr, 0, sizeof before.gr); before.sum = proj_sum(&before);   /* ((Skiff phase 6) four tracks in SKF1) */
     before.g[G_DMODE] = DM_MONO; before.sum = proj_sum(&before);        /* ((2.5) and 27 globals: the delay MONO */
     ok = proj_pack(&packed, &before) && proj_import(&after, &packed, sizeof packed) && !memcmp(&before, &after, sizeof before);
     pos = 68u + PROJ_NP + 2u + 3u * 9u;              /* step 3 of track 1 */

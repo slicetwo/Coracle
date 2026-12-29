@@ -294,7 +294,13 @@ static int sound_kept(uint32_t i)
  * their SIDs are the next free, 135..142, and the engine values keep 127..134. (2.1) Every parameter since, before P_E0
  * too, likewise: its SID is its P_* + 8 (the chord follow's 143..145). The globals likewise (GSID: today's G_*) */
 /* (mutable-seq) the block's values as each generator reads them (gen.c) */
-enum { GEN_OFF, GEN_EUCLID, GEN_GRIDS, GEN_MARBLES, GEN_N };   /* P_GEN (params.c N_GEN; append-only) */
+enum { GEN_OFF, GEN_EUCLID, GEN_GRIDS, GEN_MARBLES, GEN_CART, GEN_N };   /* P_GEN (params.c N_GEN; append-only) */
+/* (Coracle 1.6) CARTESIUS's values (grid.c), a set a track, beside its parameters: every stored id is taken. X at 0, Y at 8:
+ * LENGTH FILL DIV PROB (4..7, 12..15 free); then the settings, the sixteen notes, which of them are ON */
+enum { GV_TRIG = 16, GV_XSW, GV_YSW, GV_GATE = 20, GV_RAT = 24, GV_VEL = 28, GV_NOTE = 32, GV_ON = 48, GV_MODE = 64, GV_N = 65 };
+enum { GRD_SEEK, GRD_STUTTER, GRD_SLEEP };
+static int16_t grd[NTRK][GV_N] __attribute__((section(".pool")));
+static const param_desc_t *grd_desc(uint32_t i);     /* (params.c; 0: none) */
 enum { GRST_FREE, GRST_LOOP };                                 /* P_GRST */
 enum { MBT_PATTERN, MBT_COIN, MBT_ALL, MBT_VARY };             /* MARBLES' T MODE ((ms13) VARY: the steps' own notes, varied in the scale) */
 #define P_EUHIT0 P_G0                          /* EUCLID: each lane's HITS, STEPS, ROTATE */

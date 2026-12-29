@@ -1217,12 +1217,40 @@ static void graph_transp(const track_t *t, uint16_t c)
         }
     }
 }
+/* (1.6) CARTESIUS's: the grid, the step on; X's and Y's patterns, where each is */
+static uint32_t cart_sig(const track_t *t)
+{
+    uint32_t i, k = trk_index(t), h = grd_at(k) + 1u + grr[k].moved * 16u;
+    for (i = 0; i < GV_MODE; i++)
+        h = (h ^ (uint32_t)grd[k][i]) * 16777619u;
+    return (h ^ grr[k].last[0] * 31u ^ grr[k].last[2] * 7919u) * 16777619u;
+}
+static void graph_cart(const track_t *t, uint16_t c)
+{
+    uint32_t i, k = trk_index(t), a, run = song.playing && grr[k].playing;
+    int32_t H = (int32_t)graph_h(), ch = (H - 6) / 4, bh = (H - 12) / 2;
+    cv_oy = 0;
+    for (i = 0; i < 16u; i++)
+        cv_rect(8 + 14 * (int32_t)(i & 3u), 4 + ch * (int32_t)(i >> 2), 12, ch - 2,
+                run && grr[k].moved && grd_at(k) == i ? T_TEXT : grd_on(grd[k], i) ? c : T_RAISE);
+    for (a = 0; a < 2u; a++) {
+        const int16_t *v = grd[k];
+        uint32_t n = (uint32_t)clamp(v[a * 8u], 1, 64), at = grr[k].last[a * 2u] % n;
+        int32_t y = 4 + (int32_t)a * (bh + 4), gap = n > 32u ? 0 : n > 16u ? 1 : 2;
+        cv_text_on(72, y + bh / 2 - AF_S_CAP_H / 2 - AF_S_CAP_Y, &AF_S, a ? "Y" : "X", c, T_SURF);
+        for (i = 0; i < n; i++) {
+            int32_t x = 84 + (int32_t)(i * 148u / n), x1 = 84 + (int32_t)((i + 1u) * 148u / n);
+            cv_rect(x, y, x1 - x - gap, bh, run && grr[k].last[a * 2u] != 0xFFFFFFFFu && at == i ? T_TEXT : grd_hit(v, a * 2u, i) ? c : T_RAISE);
+        }
+    }
+}
 static void graph_gen(const track_t *t, uint16_t c)  /* GENERATE: the generator's own graph; OFF: the scope */
 {
     uint32_t m = gen_mode(t);
     if (m == GEN_EUCLID) graph_euclid(t, c);
     else if (m == GEN_GRIDS) graph_grids(t, c);
     else if (m == GEN_MARBLES) graph_marbles(t, c);
+    else if (m == GEN_CART) graph_cart(t, c);
     else { cv_oy = 0; graph_scope(c); }
 }
 /* PAN as the MIXER writes it: C, L31, R100 (params.c F_BIPCT's); v holds 6 */
@@ -3135,6 +3163,9 @@ static void draw_graph(void)
     int32_t pad = graph_pad();                       /* (Skiff) BLOCKS: the panel 16 px taller (ui.c foot_less): ADSR and
                                                       * LFO grow into it, the fixed layouts sit centred, pad lower */
     uint32_t sr, sn = stk_rows(&sr), sh = graph_h(); /* ((Coracle 1.4) stacked rows: drawn full size, squashed to sh */
+    int cart = sn && sh && grd_mode(t) && !fr.on && PAGES[page_of_row(ui.page)].graph == GR_GEN;   /* (1.6) drawn for its room */
+    if (cart)                                        /* (whichever of its rows SELECT is on) */
+        pg = &PAGES[page_of_row(ui.page)];
     if (sn && !sh)                                   /* (four rows: none) */
         return;
     if (!ui.home && pg->graph == GR_TRK && !fr.on) {
@@ -3144,11 +3175,11 @@ static void draw_graph(void)
     if (!ui.home && (pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE)
         sample_wave_tick(t);
     sig = fr.on ? steps_hash(t) + (uint32_t)t->p[P_SLEN] * 7u + (song.playing ? t->seq_idx + 1u : 0u) * 977u + 0xF7EEu
-                : graph_signature() + (ui.take_t ? take_box.gen * 2654435761u + 0x7A6Bu : 0u);   /* (Skiff: the TAKE box) */
+                : graph_signature() + (cart ? cart_sig(t) : 0u) + (ui.take_t ? take_box.gen * 2654435761u + 0x7A6Bu : 0u);   /* (Skiff: the TAKE box) */
     if (!ui.force && sig == ui.graph_sig)
         return;
     ui.graph_sig = sig;
-    if (sn) {
+    if (sn && !cart) {
         stk_full = 1;
         stk_sh = sh;
         cv_squash_begin();
@@ -3382,7 +3413,7 @@ static void draw_graph(void)
         }
     }
     cv_oy = 0;
-    if (sn) {
+    if (sn && !cart) {
         stk_full = 0;
         cv_squash(sh);
     }

@@ -62,7 +62,7 @@ static uint32_t gen_mode(const track_t *t)
     uint32_t m = (uint32_t)t->p[P_GEN];
     if (m == GEN_EUCLID || m == GEN_GRIDS)
         return drum_track(t) ? m : GEN_OFF;
-    return m == GEN_MARBLES && !drum_track(t) ? m : GEN_OFF;
+    return (m == GEN_MARBLES || m == GEN_CART) && !drum_track(t) ? m : GEN_OFF;
 }
 
 /* ---------------------------------------------------------------- EUCLID --- */

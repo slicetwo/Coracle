@@ -136,6 +136,7 @@ typedef struct {
     uint8_t song;                              /* (SKF2) SONG on */
     uint8_t scene[PROJ_SCENES];                /* (SKF2) the scenes (bank.c) */
     uint8_t dx_on;                             /* (Skiff phase 7) 1: dx is the project's DRUM-X kit; 0 none (the factory's) */
+    uint8_t gr[NTRK][GV_N];                    /* ((Coracle 1.6) CARTESIUS's, + 100; the first 0: none, the defaults */
     dx_lane_t dx[DV_NLANE];                    /* (SKF3) the DRUM-X kit (drumx_voice.c dx_kit), one for every DRUM-X track */
     uint32_t sum;
 } project_t;
@@ -210,7 +211,12 @@ static const proj_fmt_t PROJ_SKF3 = {PROJ_MAGIC3, PROJ_STORE3, 6u, PROJ_SCENES, 
 #define PROJ_F_DM6 4u                           /* ((ms21) bit 2: numbered without DIFFUSE; one without: 5 DIFFUSE (STEREO
                                                 * now), 6 MULTI (5) */
 #define PROJ_MAGIC4 0x534B4634u
-#define PROJ_STORE4 2944u                     /* ((mutable-seq) 2560 before ENV 3 and the CURVES: PROJ_SKF4A, read; (ms17)
+#define PROJ_STORE4 3456u                     /* ((Coracle 1.6) with CARTESIUS's (PROJ_GR_AT: a mark, then each track's
+                                               * + 100); 2944 before: PROJ_SKF4D, read) */
+#define PROJ_STORE4D 2944u
+#define PROJ_GR_SIZE (1u + NTRK * GV_N)
+#define PROJ_GR_AT (PROJ_STORE4 - 4u - PROJ_NAME_LEN - PROJ_GR_SIZE)
+                                              /* ((mutable-seq) 2560 before ENV 3 and the CURVES: PROJ_SKF4A, read; (ms17)
                                                * 2688 before LANES: PROJ_SKF4B, read; (Coracle 1.2) 2816 before the
                                                * FILTER and EDIT 3, 4: PROJ_SKF4C, read) */
 #define PROJ_STORE4A 2560u
@@ -223,9 +229,10 @@ static const proj_fmt_t PROJ_SKF4A = {PROJ_MAGIC4, PROJ_STORE4A, 6u, PROJ_SCENES
                                                * one of before, read as SKF4 (the counts in it), never written */
 static const proj_fmt_t PROJ_SKF4B = {PROJ_MAGIC4, PROJ_STORE4B, 6u, PROJ_SCENES, 1u};   /* ((ms17) likewise) */
 static const proj_fmt_t PROJ_SKF4C = {PROJ_MAGIC4, PROJ_STORE4C, 6u, PROJ_SCENES, 1u};   /* ((Coracle 1.2) likewise) */
-#define PROJ_IS4(f) ((f) == &PROJ_SKF4 || (f) == &PROJ_SKF4A || (f) == &PROJ_SKF4B || (f) == &PROJ_SKF4C)
+static const proj_fmt_t PROJ_SKF4D = {PROJ_MAGIC4, PROJ_STORE4D, 6u, PROJ_SCENES, 1u};   /* ((Coracle 1.6) likewise) */
+#define PROJ_IS4(f) ((f) == &PROJ_SKF4D || (f) == &PROJ_SKF4 || (f) == &PROJ_SKF4A || (f) == &PROJ_SKF4B || (f) == &PROJ_SKF4C)
 _Static_assert(PROJ_ENT4 + NTRK * (NENT * 4u + 1u) + PROJ_SCENES + 2u + 1u + DV_NLANE * 11u + NTRK * FM6_PACKED +
-               1u + 2u * GSID_COUNT + NTRK * (4u + SID_COUNT + SID_WIDE) + PROJ_NAME_LEN + 4u <= PROJ_STORE4, "SKF4 holds it all ((Coracle 1.2.2) a\n"
+               1u + 2u * GSID_COUNT + NTRK * (4u + SID_COUNT + SID_WIDE) + PROJ_GR_SIZE + PROJ_NAME_LEN + 4u <= PROJ_STORE4, "SKF4 holds it all ((Coracle 1.2.2) a\n"
                " track's wide values too)");
 #define PROJ_SKF (&PROJ_SKF4)                  /* the format a save writes */
 #define PROJ_NAME_AT(f) ((f)->size - 4u - PROJ_NAME_LEN)
@@ -726,7 +733,8 @@ static const proj_fmt_t *proj_fmt_of(const void *b, int n)
     const uint32_t *w = (const uint32_t *)b;
     const proj_fmt_t *f = n < 8 ? 0 : w[0] == PROJ_MAGIC4 ? (w[1] == PROJ_STORE4A ? &PROJ_SKF4A :
                                                                      w[1] == PROJ_STORE4B ? &PROJ_SKF4B :
-                                                                     w[1] == PROJ_STORE4C ? &PROJ_SKF4C : &PROJ_SKF4) : w[0] == PROJ_MAGIC3 ? &PROJ_SKF3 :
+                                                                     w[1] == PROJ_STORE4C ? &PROJ_SKF4C :
+                                                                     w[1] == PROJ_STORE4D ? &PROJ_SKF4D : &PROJ_SKF4) : w[0] == PROJ_MAGIC3 ? &PROJ_SKF3 :
                           FELUCCA_LEGACY && w[0] == PROJ_MAGIC2 ? &PROJ_SKF2 : 0;
     return f && n >= (int)f->size && w[1] == f->size ? f : 0;
 }
@@ -1137,6 +1145,10 @@ static int proj_pack4(project_store_t *out, const project_t *q)
         char nm[PROJ_NAME_LEN + 1u];
         memcpy(b + PROJ_NAME_AT(&PROJ_SKF4), nm, proj_name_get(nm, (const uint8_t *)q->name));
     }
+    if (q->gr[0][0]) {
+        b[PROJ_GR_AT] = 0xA5;
+        memcpy(b + PROJ_GR_AT + 1u, q->gr, sizeof q->gr);
+    }
     sum = proj_hash(b, PROJ_STORE4 - 4u); memcpy(b + PROJ_STORE4 - 4u, &sum, 4);
     return 1;
 }
@@ -1170,6 +1182,8 @@ static int proj_unpack4(project_t *q, const uint8_t *b, const proj_fmt_t *f)
         memcpy(q->dx, b + pos + 1u, sizeof q->dx);
         q->dx_on = 1;
     }
+    if (f == &PROJ_SKF4 && b[PROJ_GR_AT] == 0xA5u)
+        memcpy(q->gr, b + PROJ_GR_AT + 1u, sizeof q->gr);
     pos += 1u + sizeof q->dx;
     for (t = 0; t < NTRK; t++)
         for (e = 0; e < FM6_PACKED; e++)
@@ -1226,7 +1240,7 @@ static int proj_pack2(project_store_t *out, const project_t *q, const proj_fmt_t
 {
     uint8_t *b = out->raw;
     uint32_t pos = 68u, t, i, sum;
-    if (f == &PROJ_SKF4) return proj_pack4(out, q);
+    if (PROJ_IS4(f)) return proj_pack4(out, q);       /* ((1.6) an older one of its kind is written as this one) */
     if (f->nt > NTRK || f->sc > PROJ_SCENES) return 0;
     for (t = 0; t < f->nt; t++)
         for (i = 0; i < FM6_PACKED; i++)
@@ -1494,6 +1508,11 @@ static void project_capture(project_t *p)
         for (uint32_t j = 0; j < P_COUNT; j++) p->t[i].p[j] = motion_base_value(&trk[i], j);
         p->t[i].engine = trk[i].eng_req;
         p->t[i].preset = trk[i].preset;
+        {
+            uint32_t j;
+            for (j = 0; j < GV_N; j++)
+                p->gr[i][j] = (uint8_t)(grd[i][j] + 100);
+        }
         p->t[i].user = (uint8_t)(user_of(&trk[i]) < UP_SLOTS ? user_of(&trk[i]) + 1u : 0u);   /* ((2.0, #20)) */
 #if FELUCCA_LEGACY
         memcpy(p->t[i].step, trk[i].step, sizeof trk[i].step);   /* (SKF3, SKF4 write neither: the patterns hold them) */
@@ -1687,6 +1706,13 @@ static int project_restore_runtime(const project_t *input)
             fm6_set_patch(k, v);
             fm6_adopt(k);
         }
+    }
+    for (k = 0; k < NTRK; k++) {                        /* (1.6) CARTESIUS's */
+        uint32_t j;
+        grd_default(grd[k], k);
+        for (j = 0; p->gr[0][0] && j < GV_N; j++)
+            grd[k][j] = (int16_t)(p->gr[k][j] - 100);
+        grd_fix(grd[k]);
     }
     sel_set((uint8_t)(p->sel < NTRK ? p->sel : 0u));
     memcpy(dx_kit, p->dx_on && dx_kit_ok(p->dx) ? p->dx : DX_KIT_DEF, sizeof dx_kit);   /* (phase 7) its DRUM-X kit */
@@ -1918,6 +1944,7 @@ static uint32_t autosave_sig(void)
         h = as_mix(h, t->step, sizeof t->step);
         h = as_mix(h, fm6_patch[i], sizeof fm6_patch[i]);
     }
+    h = as_mix(h, grd, sizeof grd);                   /* (1.6) CARTESIUS's */
     h = as_mix(h, dx_kit, sizeof dx_kit);             /* (phase 7) the DRUM-X kit */
     for (i = 0; i < G_COUNT; i++)                       /* ((Skiff U3) not the unit's CLOCK MIDI IN TUNE, ui.c) */
         if (i != G_SLOT && i != G_NAME && i != G_LOAD && i != G_SAVE && !unit_g_id(i))
@@ -2059,6 +2086,7 @@ static void project_new(void)
         t->user = 0;
         set_engine_of(t, TRK_DEF[k][0]);
         apply_preset_to(t, TRK_DEF[k][1]);
+        grd_default(grd[k], k);                         /* (1.6) */
         track_defaults_steps(t);
     }
     undo_depth--;

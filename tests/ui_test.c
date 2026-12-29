@@ -153,6 +153,8 @@ static void ui_power_on(void)
     uint32_t i;
     memset(trk, 0, sizeof trk);
     memset(&song, 0, sizeof song); sel_set(0);
+    for (i = 0; i < NTRK; i++)                    /* (1.6) as main.c: CARTESIUS's values */
+        grd_default(grd[i], i);
     memset(fol_src, 0, sizeof fol_src);           /* ((2.1) .pool at power-on: no chords, nothing followed) */
     memset(fol_map, 0, sizeof fol_map);
     memset(&mn, 0, sizeof mn);                    /* ((2.2) .bss at power-on: no note out, nothing owed) */

@@ -806,6 +806,10 @@ static void gen_print_ui(void)
         ui_message(t->p[P_GEN] ? "NOT ON THIS ENGINE" : "GENERATE IS OFF");
         return;
     }
+    if (m == GEN_CART) {                                /* (1.6: its notes are not a pattern's steps) */
+        ui_message("CARTESIUS CANNOT PRINT");
+        return;
+    }
     tl_undo_take(t, "PRINT");
     r = gen_rt[trk_index(t)];
     for (i = 0; i < len; i++) {

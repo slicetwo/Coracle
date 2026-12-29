@@ -1447,6 +1447,7 @@ static int clock_out(void) { return !song.g[G_CLOCK] && !(MSET(15, 17) & MO_CLOC
 static void mo_rt(uint32_t b, uint32_t due) { (void)mo_put(0x0Fu | b << 8, due); }
 
 #include "gen.c"                                    /* (mutable-seq) EUCLID, GRIDS, MARBLES: the step that plays */
+static void grd_start(uint32_t pos16);
 static void seq_start(void)
 {
     uint32_t i;
@@ -1457,6 +1458,7 @@ static void seq_start(void)
     }
     motion_begin();
     take_clear();                                  /* (Skiff) TAKES: a new log from PLAY */
+    grd_start(0);                                  /* (1.6) CARTESIUS's count */
     gen_start();                                   /* ((mutable-seq) the generators' counts from the top) */
     for (i = 0; i < NTRK; i++) {                   /* every track from its step 0, together */
         track_t *t = &trk[i];
@@ -1619,6 +1621,7 @@ static __attribute__((noinline)) void seq_locate_at(const uint32_t *at, uint32_t
     }
     if (!pos)
         return;
+    grd_start(pos);
     clk_step = (pos - 1u) & 15u;                    /* (the click's next 1/16: pos's) */
     clk_pos = div_samples(2);
     launch_steps = pos;
@@ -1952,10 +1955,19 @@ static __attribute__((noinline)) void seq_ratchet(track_t *t, uint32_t period)
 /* (Skiff) step idx plays now: its trig condition and chance (ahead: it is played early, its pass not begun), its
  * automation and locks, then its notes (seq_step) */
 static void mo_motion(track_t *t, uint32_t idx, uint32_t play);   /* ((2.2) motion_step, an EXT track's CCs out) */
+static int grd_mode(const track_t *t);
 static __attribute__((noinline)) void seq_fire(track_t *t, uint32_t idx, uint32_t period, uint32_t ahead)
 {
     step_t g;
-    const step_t *s = gen_fire(t, idx, &g);         /* ((mutable-seq) the pattern's step, or one a generator made) */
+    const step_t *s;
+    if (grd_mode(t)) {                              /* (1.6) CARTESIUS plays (grid.c); the pattern's steps go on counting: */
+        mo_motion(t, idx, 0);                       /* the automation, TRNSPS */
+        t->fire_idx = (uint8_t)idx;
+        t->rat_left = 0;
+        t->rskip_n = 0;
+        return;
+    }
+    s = gen_fire(t, idx, &g);         /* ((mutable-seq) the pattern's step, or one a generator made) */
     uint32_t skip = SEQ_ROLLED, i, k;
     t->fire_idx = (uint8_t)idx;
     /* the chance first (the one roll, as seq_step made it): a step that does not play applies no lock; the
@@ -1985,6 +1997,7 @@ static __attribute__((noinline)) void seq_fire(track_t *t, uint32_t idx, uint32_
  * not known) nor where a staged pattern may come in (launch.c launch_ahead: the next would be the outgoing one's). A
  * NOTE step's nudge only: a TIE or a REST keeps to the grid */
 static int launch_ahead(const track_t *t, uint32_t len);
+#include "grid.c"                                    /* (1.6) CARTESIUS: a grid of notes, two ways to move on it */
 static int32_t nudge_samples(int32_t nudge, uint32_t len) { return nudge * (int32_t)(len / 64u); }
 static int32_t step_nudge(const step_t *s) { return s->time == ST_NOTE ? s->nudge : 0; }
 /* (1.3, from Felucca 1.5.6's #213) the matrix's TIME on step idx: how late it plays (samples, 0: on time). A NOTE step
@@ -2057,6 +2070,10 @@ static void seq_tick(track_t *t, uint32_t n)
         return;
     period = div_samples((uint32_t)t->p[P_SDIV]);
     len = (uint32_t)t->p[P_SLEN];
+    if (grd_mode(t))
+        grd_tick(t, n);
+    else if (grr[trk_index(t)].playing)
+        grr[trk_index(t)].playing = 0;
     t->seq_pos += n;
     t->rat_pos += n;
     for (;;) {
@@ -2433,6 +2450,8 @@ static __attribute__((noinline)) void events_block(uint32_t n)
         launch_clock(seq_n);                          /* (Skiff) the steps a BAR / BEAT launch waits for */
     if (aud_req)
         seq_audition();                               /* ((1.3) STEP PREVIEW: a step sounds, stopped) */
+    if (song.playing)
+        grd_clock(seq_n);                             /* (1.6) CARTESIUS */
     for (i = 0, ord = fol_order(); i < NTRK; i++, ord >>= 4)   /* ((2.1) the tracks followed first: follow.c) */
         seq_tick(&trk[ord & 15u], seq_n);
     if (cin_flush)

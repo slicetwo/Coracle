@@ -1685,6 +1685,20 @@ static void edit_param(uint32_t slot, int32_t steps)
     d = page_desc(pg, slot, &vp);
     if (!d || !vp || d->max == d->min)
         return;
+    if (pg->graph == GR_GRID) {   /* (1.6) CARTESIUS's values (grid.c): a note by the scale's */
+        uint32_t i = pg->id[slot];
+        int16_t *g = grd[song.sel % NTRK];
+        if (i >= GV_NOTE && i < GV_ON)
+            v = clamp(lane_scale(TSEL, (int32_t)grd_note(TSEL, i - GV_NOTE), steps), d->min, d->max);
+        else
+            v = param_turn(d, *vp, accel(EN_K1 + slot, steps, d->fmt == F_ENUM ? 0 : d->max - d->min));
+        if (i < 16u && (i & 3u) == 1u && v > g[i - 1u])   /* (FILL: up to the LENGTH, and with it) */
+            v = g[i - 1u];
+        *vp = (int16_t)v;
+        if (i < 16u && !(i & 3u) && g[i + 1u] > v)
+            g[i + 1u] = (int16_t)v;
+        return;
+    }
     if (pg->graph == GR_MOD && mod_ui_route >= MOD_SLOT0 && (slot == 1u || slot == 2u))   /* ((ms15) SOURCE, DEST: in */
         v = slot == 1u ? mod_order_step(MSRC_ORDER, MS_N, *vp, steps) : mod_order_step(MDST_ORDER, MD_N, *vp, steps);   /* their order */
     else
@@ -2053,6 +2067,9 @@ static void presets_turn(int32_t s)
     uint32_t g = pg->graph;
     if (ui.home || g == GR_BROWSE) {
         preset_step(s);
+    } else if (g == GR_GRID && pg->id[0] >= GV_ON) {      /* (1.6) CARTESIUS's STEPS: what one that is OFF does */
+        int16_t *m = &grd[song.sel % NTRK][GV_MODE];
+        *m = (int16_t)clamp(*m + s, GRD_SEEK, GRD_SLEEP);
     } else if (step_page(g) || g == GR_FEEL) {
         if (roll_on() && ui.entry_open) {
             entry_len(s);

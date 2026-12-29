@@ -80,7 +80,7 @@ static int compact_project(void)
         trk[tk].p[P_M8SRC] = trk[tk].p[P_M8DST] = trk[tk].p[P_M8AMT] = 0;   /* tracking there, not in it */
     project_t before, after; project_store_t packed, corrupt;
     project_capture(&before);
-    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); before.sum = proj_sum(&before);   /* ((Skiff phase 6) SKF1 holds four tracks: the rest
+    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); memset(before.gr, 0, sizeof before.gr); before.sum = proj_sum(&before);   /* ((Skiff phase 6) SKF1 holds four tracks: the rest
                                                                         * come back as at power-on) */
     before.g[G_DMODE] = DM_MONO; before.sum = proj_sum(&before);        /* ((2.5) and 27 globals: the delay MONO */
     bad += check("SKF1 fits the retained and flash extent", sizeof(proj_slot) == 4u * 3840u && proj_pack(&packed, &before));
@@ -568,7 +568,7 @@ static int lock_project(void)
     for (i = 0; i < NTRK; i++)                          /* ((1.2.2) SKF1: from before MOD slot 8 (the key tracking) */
         trk[i].p[P_M8SRC] = trk[i].p[P_M8DST] = trk[i].p[P_M8AMT] = 0;
     project_capture(&before);
-    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); before.sum = proj_sum(&before);   /* ((Skiff phase 6) four tracks in SKF1) */
+    proj_power_on(&before, PROJ_NT); skf1_no_m8(&before); memset(before.gr, 0, sizeof before.gr); before.sum = proj_sum(&before);   /* ((Skiff phase 6) four tracks in SKF1) */
     before.g[G_DMODE] = DM_MONO; before.sum = proj_sum(&before);        /* ((2.5) and 27 globals: the delay MONO */
     ok = proj_pack(&a, &before) && proj_import(&after, &a, sizeof a) && !memcmp(&before, &after, sizeof before);
     bad += check("FUN9 round trip keeps the locks (bit 7 of the id byte), their values and steps", ok &&

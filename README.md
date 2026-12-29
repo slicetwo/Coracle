@@ -567,6 +567,22 @@ TIME .. CHO FDBK), the sequencer's (VEL, TIME, GATE, the generator's G1–G8), t
 .. 4 SLOPE), the envelopes' (new: **ENV1 ATK** .. **ENV3 REL**, ATTACK DECAY SUSTAIN RELEASE of each, AMT 64 the
 whole range), the MACROs. RAND is a new value each note.
 
+**CARTESIUS** (1.6; a melodic track) is a sequencer of its own: sixteen notes in a 4 × 4 grid and one place on it. Two
+Euclidean patterns move that place, **X** along the row and **Y** down the column, each round to the start of its row or
+column.
+
+- **GENERATE:** KNOB 3 is the track's **DIV**. X and Y each have **LENGTH** (1–64), **FILL**, **DIV** (/32 to x8 of the
+  track's) and **PROB**. A hit that PROB drops moves nothing. X and Y in the same moment are one diagonal move and one
+  note, its gate, velocity and ratchet the average of the two (the ratchet rounded up). The picture shows the grid and
+  both patterns.
+- **SETTINGS:** **TRIG OUT** (which moves play: X, Y or XY), X and Y **SWING**; **GATE** and its **RANDOM** (up from
+  GATE); **RATCH** (OFF, x2 to x8: the same note again, evenly in the step; it never moves X or Y) and **RAMP** (the
+  repeats fade up or down); **VEL** and its RANDOM.
+- **NOTES:** a knob a note, along the SCALE. **STEPS:** each step ON or OFF; PRESETS picks what an OFF step does:
+  **SEEK** goes on to the next that is ON, **STUTTER** plays the last note again until one is ON, **SLEEP** rests.
+- TRNSPS and LANES work on it. PRINT and RESET do not. Its values are saved with the project; they cannot be automated
+  or MIDI-learned.
+
 (ms17) **LANES** (SEQ, after GENERATE; (1.3) one page, its LENGTH row and its DIV row), after monome's Kria: the pattern's steps still give the
 rhythm (which steps play: LENGTH, DIR), but four lanes loop on their own through the pattern's first steps, so they
 drift against the rhythm and against each other. **NOTE** (the notes; a chord keeps its shape), **VEL** (velocity and
@@ -593,7 +609,7 @@ SELECT brings next:
 | NOTES | 1 | PITCH, START, LENGTH (whole steps), VELOCITY (a drum track: LANE, HIT, ACC (1.5.1: ON, GHOST or --), VELOCITY) |
 | PATTERN | 1 | LENGTH, DIV, SWING, GATE; PRESETS the direction |
 | FEEL | 2 | CHANCE, NUDGE, TYPE, GATE (the step's own; TRACK: PATTERN's); then RATCHET, RHYTHM, VEL, SPEED. Both grids shown, the ratchet's hits as bars (their timing and velocity) |
-| GENERATE | 1–4 | GENERATE, RESET, PRINT; then the generator's own rows (EUCLID; GRILL, DENSITY; BOXIES 1–3: (1.4) all four rows on one page) |
+| GENERATE | 1–4 | (1.6: on CARTESIUS GENERATE, DIV; X; Y, with SETTINGS, NOTES and STEPS as pages after it) GENERATE, RESET, PRINT; then the generator's own rows (EUCLID; GRILL, DENSITY; BOXIES 1–3: (1.4) all four rows on one page) |
 | LANES | 2 | NOTE, VEL, CHNC, RTCH: their LENGTH, then their DIV |
 | TRNSPS | 3 | LENGTH, DIV, RND, RANGE; steps 1–4; steps 5–8 |
 | AUTOMATION | 1 | the locks and moves |

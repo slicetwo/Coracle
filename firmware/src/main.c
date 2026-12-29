@@ -127,6 +127,7 @@ static void felucca_init(void)
         set_engine_of(t, TRK_DEF[i][0]);
         apply_preset_to(t, TRK_DEF[i][1]);    /* with its sends */
         t->engine = t->eng_req;
+        grd_default(grd[i], i);               /* (1.6) CARTESIUS's */
         track_defaults_steps(t);              /* (a sound load never touches them) */
     }
     lists_clear();                            /* (Skiff phase 5) no lists, no patterns on the tracks */
