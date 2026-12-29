@@ -113,6 +113,7 @@ second trial build beside the main one.
 Every EDIT page (and its rows) shows the track's engine and its preset's name at the bottom, abbreviated where they
 don't fit (the user: "Even if things need slight abbreviations"). Today that line has the SELECT hint on the left
 ("SELECT: OSC 2") and the page count on the right ("1/3"). To settle when it is built: whether the name replaces the
-SELECT hint on these pages or shares the line with it, and whether the page count stays; how a long name is cut
+SELECT hint on these pages or shares the line with it, and whether the page count stays (2026-12-29: the user: the page count moves to the top of the screen, beside the
+title); how a long name is cut
 (engine short names such as ANLG, FM6, DRMX?).
 
