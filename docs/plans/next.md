@@ -113,7 +113,8 @@ second trial build beside the main one.
 Every EDIT page (and its rows) shows the track's engine and its preset's name at the bottom, abbreviated where they
 don't fit (the user: "Even if things need slight abbreviations"). Today that line has the SELECT hint on the left
 ("SELECT: OSC 2") and the page count on the right ("1/3"). Settled 2026-12-29: the SELECT hint stays on the left, as the fixed text
-**SLCT: NEXT ROW** on every page with rows (the row's name no longer; it says what SELECT does); the
+**SELECT: NEXT ROW** (or **SLCT: NEXT ROW** where the name needs the room; either is fine with the user) on every
+page with rows (the row's name no longer; it says what SELECT does); the
 engine and preset name go right-justified on the same line, where the page count was; the page count moves to the top
 of the screen. With the short hint, the engine and preset name have
 most of the line. Still to settle when it is built: on a page's last row SELECT goes on to the next page (NEXT PAGE
