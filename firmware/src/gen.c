@@ -62,7 +62,32 @@ static uint32_t gen_mode(const track_t *t)
     uint32_t m = (uint32_t)t->p[P_GEN];
     if (m == GEN_EUCLID || m == GEN_GRIDS)
         return drum_track(t) ? m : GEN_OFF;
-    return (m == GEN_MARBLES || m == GEN_CART) && !drum_track(t) ? m : GEN_OFF;
+    return m == GEN_MARBLES || m == GEN_CART ? m : GEN_OFF;   /* ((1.6) on a kit too: its drums, kit_place) */
+}
+
+/* ------------------------------------------------------------ a kit's notes --- */
+/* (1.6; first in Korakle 0.5.9) MARBLES, CARTESIUS and TRNSPS on a kit: a note is one of its eight drums, in this order, low to high */
+static const uint8_t KIT_ORD[NLANE] = {0, 5, 1, 2, 6, 3, 4, 7};    /* KICK TOM SNARE CLAP RIM CL HAT OP HAT BELL */
+static const uint8_t KIT_RANK[NLANE] = {0, 2, 5, 3, 6, 1, 4, 7};   /* (their places there: the ones STEPS leaves longest first) */
+static uint32_t kit_place(uint32_t n)           /* note n's place there: a drum's own note; another (a melody's), by eights */
+{
+    uint32_t i;
+    for (i = 0; i < NLANE && DRUM_LANE_NOTE[KIT_ORD[i]] != n; i++)
+        ;
+    return i < NLANE ? i : n % NLANE;
+}
+static uint32_t kit_note(uint32_t place) { return DRUM_LANE_NOTE[KIT_ORD[place % NLANE]]; }
+static uint32_t kit_move(uint32_t n, int32_t by) { return kit_note((uint32_t)(((int32_t)kit_place(n) + by) % (int32_t)NLANE + (int32_t)NLANE)); }
+static uint32_t kit_lanes(const step_t *s)      /* the drums a step holds, a bit a place */
+{
+    uint32_t i, m = 0;
+    if (s->time != ST_NOTE)
+        return 0;
+    for (i = 0; i < NLANE; i++)
+        m |= (uint32_t)((s->hit >> KIT_ORD[i]) & 1u) << i;
+    for (i = 0; i < s->n && i < 4u; i++)
+        m |= 1u << kit_place(s->note[i]);
+    return m;
 }
 
 /* ---------------------------------------------------------------- EUCLID --- */
@@ -187,6 +212,19 @@ static uint32_t mb_note(const track_t *t, uint32_t u)
     int32_t tri = (int32_t)(((u & 0xFFFFu) + (u >> 16)) >> 1) - 32768, x, n, d, root = mod_gen(t, P_ROOT, 0, 11);
     uint32_t r = (uint32_t)mod_gen(t, P_MBRANGE, 1, 4), st = (uint32_t)mod_gen(t, P_MBSTEPS, 0, 127), set, k;
     x = clamp(c + tri * sp / 48, 0, 65535);     /* SPREAD 48: the whole range; past it the ends catch what overflows */
+    if (drum_track(t)) {             /* (a kit: one of its drums, by STEPS' top third fewer) */
+        uint32_t keep = st >= 85u ? NLANE - (st - 85u) * NLANE / 43u : NLANE;
+        set = 0;
+        for (k = 0; k < NLANE && k < (keep ? keep : 1u); k++)
+            set |= 1u << KIT_RANK[k];
+        n = (int32_t)((uint32_t)x * NLANE >> 16);
+        for (d = 0; d < (int32_t)NLANE; d++)
+            for (k = 0; k < 2u; k++) {
+                int32_t m = k ? n + d : n - d;
+                if (m >= 0 && m < (int32_t)NLANE && (set >> m) & 1u)
+                    return kit_note((uint32_t)m);
+            }
+    }
     n = 60 + root - 12 * (int32_t)(r / 2u) + (int32_t)(((uint32_t)x * (r * 12u + 1u)) >> 16);
     if (st < 43u)
         return (uint32_t)clamp(n, 0, 127);
@@ -212,6 +250,15 @@ static uint32_t mb_vary(const track_t *t, uint32_t n, uint32_t u)
     uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP), nn = 0, i, j, tot = 0, w[NSTEP], pick;
     int32_t spr = mod_gen(t, P_MBSPRD, 0, 127), bias = mod_gen(t, P_MBBIAS, 0, 127) - 64;
     uint32_t oct = (((u >> 8) & 0xFFu) * (uint32_t)mod_gen(t, P_MBRANGE, 1, 4)) >> 8;
+    if (drum_track(t)) {                                  /* (1.6) a kit: the drums written, low to high; no octaves */
+        for (oct = 0, j = 0; j < NLANE; j++) {
+            for (ct[nn] = 0, i = 0; i < len; i++)
+                ct[nn] = (uint16_t)(ct[nn] + ((kit_lanes(&t->step[i]) >> j) & 1u));
+            if (ct[nn])
+                nt[nn++] = (uint8_t)kit_note(j);
+        }
+        len = 0;
+    }
     for (i = 0; i < len; i++) {                 /* the pattern's notes, low to high, how often each */
         const step_t *s = &t->step[i];
         uint32_t x;
@@ -302,13 +349,13 @@ static __attribute__((noinline)) const step_t *gen_make(const track_t *t, gen_rt
         return s;
     gen_adopt((track_t *)t);                    /* (GENERATE set from the editor or MIDI: its values) */
     if (m == GEN_MARBLES) {
-        uint32_t mode = (uint32_t)mod_gen(t, P_MBT, 0, MBT_VARY), fire, note, k;
+        uint32_t mode = (uint32_t)mod_gen(t, P_MBT, 0, MBT_VARY), fire, note, k, kit = drum_track(t);
         if (!r->seeded)
             mb_seed(r);
         len = (uint32_t)mod_gen(t, P_MBLEN, 1, 16);
         d = (uint32_t)mod_gen(t, P_MBDEJA, 0, 127);
         if (mode == MBT_PATTERN || mode == MBT_VARY)
-            fire = s->time == ST_NOTE && s->n && !step_ties(s);
+            fire = kit ? kit_lanes(s) != 0u : s->time == ST_NOTE && s->n && !step_ties(s);
         else if (mode == MBT_COIN)
             fire = mb_t(r, len, t->p[P_MBTLOCK] ? 64u : d) * 127u <
                    (uint32_t)mod_gen(t, P_MBTBIAS, 0, 127) * 65536u;
@@ -324,6 +371,12 @@ static __attribute__((noinline)) const step_t *gen_make(const track_t *t, gen_rt
             int32_t sh = (int32_t)note - s->note[0];
             uint32_t u = k;
             *g = *s;
+            if (kit) {                              /* ((1.6) a kit: one of its drums for the step's hits) */
+                g->hit = g->acc = g->gst = 0;
+                g->n = 1;
+                g->note[0] = (uint8_t)note;
+                sh = 0;
+            }
             for (k = 0; k < g->n && k < 4u; k++)
                 g->note[k] = (uint8_t)clamp((int32_t)g->note[k] + sh, 0, 127);
             mb_chord(t, g, u, mode == MBT_VARY);   /* ((Coracle 1.1) NOTES: more, up to that many */
@@ -430,6 +483,8 @@ static uint32_t lane_at(gen_rt_t *r, uint32_t j, uint32_t L, uint32_t len, uint3
 static int32_t lane_scale(const track_t *t, int32_t n, int32_t d)
 {
     uint32_t mask = scale_mask(t);
+    if (drum_track(t))                          /* ((1.6) a kit: along its drums, round) */
+        return (int32_t)kit_move((uint32_t)n, d);
     int32_t u = d > 0 ? 1 : -1, m = n;
     for (; d; d -= u)
         do

@@ -89,6 +89,8 @@ static uint32_t grd_step(uint32_t u, int32_t sw)
 }
 static uint32_t grd_note(const track_t *t, uint32_t c)
 {
+    if (drum_track(t))                               /* (a kit: a drum) */
+        return kit_note(kit_place((uint32_t)grd[trk_index(t)][GV_NOTE + (c & 15u)]));
     return (uint32_t)clamp(scale_snap(t, clamp(grd[trk_index(t)][GV_NOTE + (c & 15u)], 24, 103)), 0, 127);
 }
 #ifndef GRD_HOOK

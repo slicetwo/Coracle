@@ -597,6 +597,8 @@ static int card_dead(const page_t *pg, uint32_t c)
         ((uint32_t)t->p[P_FOLLOW] - 1u >= NTRK || (uint32_t)t->p[P_FOLLOW] - 1u == song.sel % NTRK ||
          (id == P_FNOTE && t->p[P_FMODE] == FM_FIT)))   /* FIT takes the whole chord: NOTE nothing) */
         return 1;
+    if (id == P_MBRANGE && pg->graph == GR_MARBLES && drum_track(t))   /* ((1.6) octaves: a kit has none) */
+        return 1;
     if (id == P_SDIR && !t->p[P_STRUM])                 /* ((2.5) STRUM OFF: its DIR does nothing) */
         return 1;
     return pg->scope == SC_ENGINE && IS_DRUM(t->eng_req % NENGINES) && id == P_E6 &&
@@ -911,7 +913,8 @@ static int32_t grd_shown(const page_t *pg, uint32_t c, int32_t v)
 static void grd_name(const page_t *pg, uint32_t c, char *val)   /* .. a note's with its octave */
 {
     if (pg->graph == GR_GRID && pg->id[c] >= GV_NOTE && pg->id[c] < GV_ON)
-        note_name(val, grd_note(TSEL, pg->id[c] - GV_NOTE));
+        drum_track(TSEL) ? str_cpy(val, drum_lane_name(TSEL, KIT_ORD[kit_place(grd_note(TSEL, pg->id[c] - GV_NOTE))]), 8) :
+                           note_name(val, grd_note(TSEL, pg->id[c] - GV_NOTE));
 }
 static int grd_lit(const page_t *pg, uint32_t c)
 {

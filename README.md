@@ -567,11 +567,11 @@ TIME .. CHO FDBK), the sequencer's (VEL, TIME, GATE, the generator's G1–G8), t
 .. 4 SLOPE), the envelopes' (new: **ENV1 ATK** .. **ENV3 REL**, ATTACK DECAY SUSTAIN RELEASE of each, AMT 64 the
 whole range), the MACROs. RAND is a new value each note.
 
-**CARTESIUS** (1.6; a melodic track) is a sequencer of its own, picked on **SEQ › SEQUENCE**, SEQ's first page: its
-**MODE** knob is **STEP** (the pattern's steps, as always) or **CART**. LENGTH, DIV and SWING beside it are the
-pattern's. In CART, SEQ shows SEQUENCE and then CARTESIUS's pages; NOTES, FEEL and PATTERN are put by (the steps are
-kept, and come back with STEP), and the GENERATE knob keeps the generator STEP had (EUCLID, GRILL or BOXIES). A drum
-track has no SEQUENCE page: SEQ opens its grid as before. CARTESIUS has sixteen notes in a 4 × 4 grid and one place on it. Two
+**CARTESIUS** (1.6) is a sequencer of its own, picked on **SEQ › SEQUENCE**, SEQ's first page: its **MODE** knob is
+**STEP** (the pattern's steps, as always) or **CART**. LENGTH, DIV and SWING beside it are the pattern's. In CART, SEQ
+shows SEQUENCE and then CARTESIUS's pages; NOTES, FEEL and PATTERN are put by (the steps are kept, and come back with
+STEP), and the GENERATE knob keeps the generator STEP had (EUCLID, GRILL or BOXIES). On a drum track too: there its
+notes are the kit's drums. CARTESIUS has sixteen notes in a 4 × 4 grid and one place on it. Two
 Euclidean patterns move that place, **X** along the row and **Y** down the column, each round to the start of its row or
 column.
 
@@ -588,6 +588,12 @@ column.
   or MIDI-learned, but the MOD matrix can move four of them: its DESTs **X LENGTH**, **X FILL**, **Y LENGTH** and
   **Y FILL** (after the generator's G1–G8; AMT at its most: the whole range), read at each step, so an LFO or a MACRO
   on FILL thins or fills the pattern as it plays. The picture shows them as they play.
+
+**BOXIES and CARTESIUS on a kit** (1.6; DRUM-X): each note is one of the kit's eight drums, in the order KICK TOM SNARE
+CLAP RIM CL HAT OP HAT BELL. BOXIES' **SPREAD** is how much of the kit it uses, **BIAS** which end it leans to, **STEPS**
+past 2/3 leaves drums out, **NOTES** plays several at once, DEJA VU loops them; RANGE does nothing. T MODE **PATTERN**
+plays the written beat's steps with drums drawn from the kit, **VARY** with drums drawn from the beat itself. PRINT writes
+the result into the drum grid. On CARTESIUS each of the sixteen notes is a drum. TRNSPS moves along the same order.
 
 (ms17) **LANES** (SEQ, after GENERATE; (1.3) one page, its LENGTH row and its DIV row), after monome's Kria: the pattern's steps still give the
 rhythm (which steps play: LENGTH, DIR), but four lanes loop on their own through the pattern's first steps, so they

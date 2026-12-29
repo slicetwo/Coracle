@@ -823,7 +823,7 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_MENU_SYNC, S_MENU_SYNC_R, S_MENU_PPQN, S_MENU_SYNCINV,                               /* MENU > AUDIO > SYNC OUT */
        S_SHIFT_SONG, S_HINT_FREE,                                                             /* (2.5) */
        S_GEN_OFF, S_GEN_EUCLID, S_GEN_EUCLID_PLAY, S_GEN_GRIDS, S_GEN_DENSITY, S_GEN_MARBLES,   /* (mutable-seq) */
-       S_GEN_MARBLES_COIN, S_GEN_PRINT, S_GEN_TOOLS_LOCK, S_CART_GEN, S_CART_PAT, S_CART_SET, S_CART_NOTES, S_CART_STEPS, S_CART_HOME,
+       S_GEN_MARBLES_COIN, S_GEN_PRINT, S_GEN_TOOLS_LOCK, S_CART_GEN, S_CART_PAT, S_CART_SET, S_CART_NOTES, S_CART_STEPS, S_CART_HOME, S_KIT_BOX, S_KIT_NOTES,
        S_LFOX_B, S_LFOX_SHOT, S_LFOX_RANDOM, S_LFOX_MODES, S_LFOX_SYNCS, S_MOD_SLOT6, S_SCL_PAGE2, S_SCL_PAGE3, S_DLY2_TAPE, S_DLY2_MULTI, S_DLY_SENDS, S_PLATE, S_MOD_FX, S_MACRO_A, S_MOD_MAC, S_CURVES, S_ENV_CRV, S_ENV3, S_INS_COMB, S_KLANES, S_SHPAGE, S_TRANSP, S_MARBLES3,   /* (mutable-seq) */
        S_RATCHET, S_RATCHET_RHY,   /* (Coracle 1.1) */
        S_EDIT3, S_EDIT4, S_EDIT3_WEST, S_EDIT_LOGIC, S_EDIT_HARM, S_EDIT_DXKIT, S_EDIT_SMPREV, S_EDIT_PHASE, S_EDIT_LOFI, S_EDIT_VOICE, S_EDIT_TRIO, S_EDIT_TABLE, S_FILTER, S_FILTER2, S_VOICE_CAP, S_MOD_E11,   /* (Coracle 1.2) */
@@ -863,7 +863,7 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "follow", "follow_scale", "follow_fit", "follow_off", "follow_wait", "free_take", "free_take_turned", "dly_mono", "dly_ping", "fx_delay", "fx_reverb", "fx_sends", "pattern_64", "song_strip", "project_new",
     "project_clear", "confirm_clear_song", "confirm_clear_trks", "insert_filter", "insert_filter_hp", "chord_strum",
     "chord_strum_alt", "menu_sync", "menu_sync_r", "menu_ppqn", "menu_syncinv", "shift_song", "hint_free_take", "gen_off", "gen_euclid", "gen_euclid_play", "gen_grids", "gen_density", "gen_marbles",
-    "gen_marbles_coin", "gen_print", "gen_tools_lock", "cart_gen", "cart_pat", "cart_set", "cart_notes", "cart_steps", "cart_home", "lfox_b", "lfox_shot", "lfox_random", "lfox_modes", "lfox_syncs",
+    "gen_marbles_coin", "gen_print", "gen_tools_lock", "cart_gen", "cart_pat", "cart_set", "cart_notes", "cart_steps", "cart_home", "kit_box", "kit_notes", "lfox_b", "lfox_shot", "lfox_random", "lfox_modes", "lfox_syncs",
     "mod_slot6", "scl_page2", "scl_page3", "dly2_tape", "dly2_multi", "dly_sends", "plate", "mod_fx", "macro_a", "mod_mac", "curves", "env_curve", "env3", "insert_comb", "lanes_kria", "sh_page", "lanes_transp", "gen_marbles3", "ratchet", "ratchet_rhythm",
     "edit3_analog", "edit4_analog", "edit3_west", "edit_logic", "edit_harm", "edit_dxkit", "edit_sample_rev", "edit_phase", "edit_lofi", "edit_voice", "edit_trio", "edit_table", "filter", "filter_2", "voice_cap", "mod_e11", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu", "seq_mode", "seq_mode_cart"};
 
@@ -1904,6 +1904,10 @@ static void setup(int s)
     /* 1.2 SEQ TOOLS (SEQ held on STEP): a melodic track (the sequence's tools), the DRUM grid (+ BEAT, the lane's tools,
      * the lanes; CLAP selected), a song playing (every tool dimmed: STOP TO EDIT) */
     case S_SEQ_TOOLS: go_page(GR_ROLL); ui.layer = LAYER_SEQ; break;
+    case S_KIT_BOX: case S_KIT_NOTES: {                 /* (1.6) a kit on BOXIES, CARTESIUS */
+        uint32_t i; sel_set(3); eng(ENGI_DRUMX); TSEL->p[P_GEN] = s == S_KIT_BOX ? GEN_MARBLES : GEN_CART; gen_adopt(TSEL); mb_seed(&gen_rt[3]); TSEL->p[P_MBSPRD] = 90; ui.home = 0;
+        for (i = 0; i < NPAGES; i++) if (s == S_KIT_BOX ? PAGES[i].graph == GR_GEN : PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_NOTE) ui.page = (uint8_t)i;
+        break; }
     case S_CART_GEN: case S_CART_PAT: case S_CART_SET: case S_CART_NOTES: case S_CART_STEPS: case S_CART_HOME: {   /* (1.6) CARTESIUS */
         uint32_t i, j, k = song.sel, id = s == S_CART_PAT ? 0 : s == S_CART_SET ? GV_TRIG : s == S_CART_NOTES ? GV_NOTE : GV_ON;
         for (i = 0; i < NTRK; i++) grd_default(grd[i], i);

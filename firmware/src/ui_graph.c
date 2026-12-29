@@ -1136,6 +1136,11 @@ static void graph_marbles(const track_t *t, uint16_t c)
     int32_t lo = 60 + clamp(t->p[P_ROOT], 0, 11) - 12 * (clamp(t->p[P_MBRANGE], 1, 4) / 2), w = 224 / (int32_t)len;
     for (j = 0; j < len; j++) {
         uint32_t u = r->x[(r->xh + MB_LOOP - len + j) % MB_LOOP];
+        if (drum_track(t)) {                         /* ((1.6) a kit: the drum, KICK low, BELL high) */
+            int32_t q = r->seeded ? 8 + 10 * (int32_t)kit_place(t->p[P_MBT] == MBT_VARY ? mb_vary(t, 36, u) : mb_note(t, u)) : 4;
+            cv_rect(5 + w * (int32_t)j, 78 - q, w - 2, q, r->seeded && j == rd ? T_THEME : r->seeded ? c : T_RAISE);
+            continue;
+        }
         int32_t n = r->seeded ? (int32_t)mb_note(t, u) - lo : 0, h = 4 + clamp(n, 0, (int32_t)span) * 70 / (int32_t)span;
         cv_rect(5 + w * (int32_t)j, 78 - h, w - 2, h, r->seeded && j == rd ? T_THEME : r->seeded ? c : T_RAISE);
     }

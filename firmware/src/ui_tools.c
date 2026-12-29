@@ -817,6 +817,13 @@ static void gen_print_ui(void)
         const step_t *s = gen_make(t, &r, &t->step[i], i, &g);
         if (s != &t->step[i])
             t->step[i] = *s;
+        if (m == GEN_MARBLES && drum_track(t)) {         /* ((1.6) a kit: hits, as its grid holds them) */
+            uint32_t l, h = kit_lanes(&t->step[i]);
+            t->step[i].n = 0;
+            t->step[i].hit = t->step[i].acc = t->step[i].gst = 0;
+            for (l = 0; l < NLANE; l++)
+                t->step[i].hit |= (uint8_t)(((h >> l) & 1u) << KIT_ORD[l]);
+        }
     }
     t->p[P_GEN] = GEN_OFF;
     str_cpy(b, "PRINTED ", sizeof b);
