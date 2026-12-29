@@ -117,6 +117,6 @@ don't fit (the user: "Even if things need slight abbreviations"). Today that lin
 page with rows (the row's name no longer; it says what SELECT does); the
 engine and preset name go right-justified on the same line, where the page count was; the page count moves to the top
 of the screen. With the short hint, the engine and preset name have
-most of the line. Still to settle when it is built: on a page's last row SELECT goes on to the next page (NEXT PAGE
-there, or NEXT ROW throughout?); how a long preset name is cut (engine short names such as ANLG, FM6, DRMX?).
+most of the line. On a page's last row (and a page without rows) SELECT goes on to the next page: there the hint reads
+**SELECT: NEXT PAGE** (settled 2026-12-29). Still to settle when it is built: how a long preset name is cut (engine short names such as ANLG, FM6, DRMX?).
 
