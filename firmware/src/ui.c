@@ -701,8 +701,8 @@ static int page_visible(uint32_t i)
         return IS_DRUM(TSEL->eng_req % NENGINES);
     if (PAGES[i].graph == GR_GRID)                     /* (1.6) CARTESIUS's four */
         return grd_mode(TSEL);
-    if (PAGES[i].id[0] == PID_SEQM)                    /* (1.6) SEQUENCE: not on a drum track (STEP only: SEQ opens on */
-        return !drum_track(TSEL);                      /* the grid, as before) */
+    if (PAGES[i].id[0] == PID_SEQM)                    /* (1.6) SEQUENCE: every track (a kit plays CARTESIUS too: its */
+        return 1;                                      /* drums, gen.c kit_place) */
     if (PAGES[i].fam == FAM_SEQ && grd_mode(TSEL) &&   /* (1.6) CARTESIUS: SEQUENCE, then its pages; the steps' NOTES, */
         (PAGES[i].graph == GR_ROLL || PAGES[i].graph == GR_FEEL ||   /* FEEL, PATTERN put by (they stay, unplayed) */
          (PAGES[i].graph == GR_STEPS && PAGES[i].id[0] != PID_SEQM)))
@@ -1422,7 +1422,10 @@ static void open_family(uint32_t fam)
             for (last = 0; last < NPAGES && PAGES[last].graph != GR_USER; last++)
                 ;
         i = last < NPAGES && PAGES[last].fam == fam && page_visible(last) ? last : page_vis_first(fam);
-        ui.page = (uint8_t)i;
+        if (i != last && PAGES[i].id[0] == PID_SEQM && drum_track(TSEL) && !grd_mode(TSEL))
+            for (i++; i < NPAGES && !(PAGES[i].fam == fam && page_visible(i)); i++)
+                ;                                      /* ((1.6) a kit on STEP: its grid first; SEQUENCE after LISTS */
+        ui.page = (uint8_t)(i < NPAGES ? i : page_vis_first(fam));
     }
     ui.fam_last[fam] = ui.page;
     ui.home = 0;

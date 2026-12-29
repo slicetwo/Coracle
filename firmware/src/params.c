@@ -1009,12 +1009,12 @@ static const char *const N_SEQM[] = {"STEP", "CART"};   /* ("CARTESIUS" fits no 
 static int seq_cart_page(const page_t *pg) { return pg->id[0] == PID_SEQM && grd_mode(TSEL); }
 static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **valp)
 {
-    if (pg->id[slot & 3u] == PID_SEQM) {             /* (1.6) SEQUENCE's MODE: a drum track STEP only */
-        static const param_desc_t M = PE("MODE", N_SEQM, 0), MD = {"MODE", N_SEQM, 0, 0, 0, F_ENUM, 0};
+    if (pg->id[slot & 3u] == PID_SEQM) {             /* (1.6) SEQUENCE's MODE (a kit too: its drums) */
+        static const param_desc_t M = PE("MODE", N_SEQM, 0);
         static int16_t mv;
         mv = (int16_t)(grd_mode(TSEL) ? 1 : 0);
         *valp = &mv;
-        return drum_engine(eng_idx(TSEL->eng_req)) ? &MD : &M;   /* (seq.c drum_track) */
+        return &M;
     }
     if (pg->graph == GR_GEN && grd_mode(TSEL) && slot) {   /* (CARTESIUS: no RESET, no PRINT; the track's DIV, */
         *valp = slot == 2u ? &TSEL->p[P_SDIV] : 0;        /* which X's and Y's go by, at KNOB 3) */

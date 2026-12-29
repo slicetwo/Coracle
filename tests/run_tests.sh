@@ -318,6 +318,11 @@ if [ -f build/gen/felucca_tables.h ]; then
     ${CC%% *} -O1 -g -w -fsanitize=address,undefined -fno-sanitize=shift -fno-sanitize-recover=all -Ibuild/gen -Ifirmware/src \
         -o "$OUT/grid_test_asan" tests/grid_test.c -lm
     run "(Coracle 1.6) CARTESIUS under ASan and UBSan" "$OUT/grid_test_asan"
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/kit_test" tests/kit_test.c -lm
+    run "(Coracle 1.6) BOXIES and CARTESIUS on a kit: its drums, VARY, PATTERN, TRNSPS, PRINT into the grid" "$OUT/kit_test"
+    ${CC%% *} -O1 -g -w -fsanitize=address,undefined -fno-sanitize=shift -fno-sanitize-recover=all -Ibuild/gen -Ifirmware/src \
+        -Itests -o "$OUT/kit_test_asan" tests/kit_test.c -lm
+    run "(Coracle 1.6) the kit under ASan and UBSan" "$OUT/kit_test_asan"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/insert_test" tests/insert_test.c -lm
     run "1.3: the INSERT (bit for bit off, every type bounded with no DC, MIX's glide, automation, stored)" "$OUT/insert_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/ratchet_test" tests/ratchet_test.c -lm

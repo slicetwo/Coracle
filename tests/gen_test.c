@@ -478,11 +478,11 @@ static int pages(void)
     ok &= page_visible(eu) && !page_visible(gr) && !page_visible(mb);
     t->p[P_GEN] = GEN_GRIDS;
     ok &= !page_visible(eu) && page_visible(gr) && !page_visible(mb);
-    t->p[P_GEN] = GEN_MARBLES;                          /* (a kit can't play it) */
-    ok &= !page_visible(eu) && !page_visible(gr) && !page_visible(mb);
+    t->p[P_GEN] = GEN_MARBLES;                          /* ((1.6) a kit plays it: its drums) */
+    ok &= !page_visible(eu) && !page_visible(gr) && page_visible(mb);
     t = gen_track(ENGI_FM6, 16, GEN_MARBLES);
     ok &= page_visible(mb) && !page_visible(eu);
-    bad += check("gen: pages: GENERATE always; EUCLID / GRILL on a kit, BOXIES on the others, while GENERATE is on them", ok);
+    bad += check("gen: pages: GENERATE always; EUCLID / GRILL on a kit, BOXIES on any ((1.6) a kit too), while GENERATE is on them", ok);
     {                                                   /* the block's names follow its owner */
         int16_t *vp;
         const param_desc_t *d;

@@ -1582,7 +1582,7 @@ static void song_knob(uint32_t slot, int32_t steps)
 static void seq_mode_set(track_t *t, int on)
 {
     int16_t *g = grd[trk_index(t)];
-    if (drum_track(t) || on == grd_mode(t))
+    if (on == grd_mode(t))
         return;
     if (on) {
         g[GV_PREV] = (int16_t)(t->p[P_GEN] < GEN_CART ? t->p[P_GEN] : GEN_OFF);

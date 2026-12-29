@@ -839,12 +839,24 @@ static int test_seq_mode(void)
     bad += check("  MODE left: STEP, its generator back (BOXIES); GENERATE never picks CARTESIUS", ok);
     ui_power_on();
     track_select(3);                                  /* (T4: the DRUM kit) */
-    ok = 1;
+    t = TSEL;
+    ok = 0;
     for (i = 0; i < NPAGES; i++)
-        ok &= !(page_visible(i) && PAGES[i].id[0] == PID_SEQM);
+        ok |= page_visible(i) && PAGES[i].id[0] == PID_SEQM;
     open_family(FAM_SEQ);
-    ok &= cur_page()->graph == GR_ROLL;
-    bad += check("  a drum track: no SEQUENCE (STEP only), SEQ opens its grid", ok);
+    ok &= cur_page()->graph == GR_ROLL && grid_on();    /* (STEP: SEQ opens its grid first) */
+    for (i = 0; i < NPAGES && PAGES[i].id[0] != PID_SEQM; i++)
+        ;
+    ui.page = (uint8_t)i;
+    edit_param(0, 1);
+    ok &= grd_mode(t);                                /* (CART on a kit: its drums) */
+    ui.home = 1;
+    ui.fam_last[FAM_SEQ] = 0;
+    open_family(FAM_SEQ);
+    ok &= cur_page()->id[0] == PID_SEQM;               /* (in CART: SEQUENCE first, as on any track) */
+    edit_param(0, -1);
+    ok &= !grd_mode(t);
+    bad += check("  a drum track: SEQUENCE too ((1.6) a kit plays CART); on STEP SEQ opens its grid first", ok);
     t->p[P_GEN] = GEN_OFF;
     return bad;
 }
@@ -5301,6 +5313,8 @@ static int test_midi_leds(void)
     }
     ui.layer = 0;
     open_family(FAM_SEQ);                              /* STEP on a melodic track: the keys as elsewhere */
+    if (cur_page()->id[0] == PID_SEQM)                 /* ((1.6) SEQUENCE first: on to NOTES) */
+        open_family(FAM_SEQ);
     frame();
     ok &= !grid_on() && (key_leds(0) & (1u << 7));
     set_engine_of(&trk[0], ENGI_DRUM);
