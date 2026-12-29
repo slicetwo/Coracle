@@ -100,9 +100,20 @@ int main(void)
     edit_param(0, -10); ck("LENGTH turned down: FILL no longer than it", g[0] < 16 && g[1] == g[0]); edit_param(1, 20); ck("FILL stops at LENGTH", g[1] == g[0]);
     for (i = 0; i < NPAGES && !(PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_NOTE); i++) ; ui.page = i; for (k = 0; k < NTRK; k++) trk[k].p[P_SCALE] = 1; k = g[GV_NOTE]; edit_param(0, 1); ck("a note's knob: the next one of the scale", g[GV_NOTE] == scale_snap(&trk[0], g[GV_NOTE]) && g[GV_NOTE] > (int)k);
     for (i = 0; i < NPAGES && !(PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_ON); i++) ; ui.page = i; edit_param(2, -1); ck("a step's knob left: OFF", !g[GV_ON + 2]); presets_turn(1); ck("PRESETS there: STUTTER", g[GV_MODE] == GRD_STUTTER); presets_turn(-1); presets_turn(-1); ck(".. SEEK", g[GV_MODE] == GRD_SEEK);
-    for (i = 0; i < NPAGES && PAGES[i].graph != GR_GEN; i++) ; ui.page = i; trk[0].p[P_GEN] = GEN_MARBLES; trk[0].p[P_GOWN] = 0; gen_adopt(&trk[0]); trk[0].p[P_MBSPRD] = 99; edit_param(0, 1);
-    { uint32_t r; ck("GENERATE's KNOB 1, right of BOXIES: CARTESIUS, X and Y its rows, no PRINT", grd_mode(&trk[0]) && page_rows(ui.page, &r) == 3 && !act_cols()); }
-    k = trk[0].p[P_SDIV]; edit_param(2, 1); ck("KNOB 3 there: the track's DIV", trk[0].p[P_SDIV] != (int)k); edit_param(0, -1); ck("back: BOXIES as it was", gen_mode(&trk[0]) == GEN_MARBLES && trk[0].p[P_MBSPRD] == 99);
+    /* ((1.6) CARTESIUS is SEQ > SEQUENCE's MODE; GENERATE's KNOB 1 never picks it) */
+    for (i = 0; i < NPAGES && PAGES[i].graph != GR_GEN; i++) ; trk[0].p[P_GEN] = GEN_MARBLES; trk[0].p[P_GOWN] = 0; gen_adopt(&trk[0]); trk[0].p[P_MBSPRD] = 99;
+    ui.page = i; edit_param(0, 1); ck("GENERATE's KNOB 1, right of BOXIES: still BOXIES (CARTESIUS: SEQUENCE's MODE)", gen_mode(&trk[0]) == GEN_MARBLES);
+    for (k = 0; k < NPAGES && PAGES[k].id[0] != PID_SEQM; k++) ; ui.page = k; edit_param(0, 1);
+    ui.page = i; { uint32_t r; ck("SEQUENCE's MODE right: CARTESIUS; GENERATE's rows X and Y, no PRINT", grd_mode(&trk[0]) && page_rows(ui.page, &r) == 3 && !act_cols()); }
+    k = trk[0].p[P_SDIV]; edit_param(2, 1); ck("KNOB 3 there: the track's DIV", trk[0].p[P_SDIV] != (int)k);
+    for (k = 0; k < NPAGES && PAGES[k].id[0] != PID_SEQM; k++) ; ui.page = k; edit_param(0, -1); ck("MODE left: BOXIES as it was", gen_mode(&trk[0]) == GEN_MARBLES && trk[0].p[P_MBSPRD] == 99);
+    /* ((1.6) the matrix: X LENGTH, X FILL, Y LENGTH, Y FILL (mod.c MD_CG) */
+    { uint32_t fl, n0, n1, f1; plain(); g[0] = 16; g[1] = 4; n0 = grd_lf(&trk[0], g, 0, &fl); ok = n0 == 16 && fl == 4;
+      trk[0].p[P_M1SRC] = MS_M1; trk[0].p[P_M1DST] = MD_CG + 1; trk[0].p[P_M1AMT] = 64; song.g[G_M1] = 63; mod_macros(); mod_live_ok = 0;
+      n1 = grd_lf(&trk[0], g, 0, &f1); ck("MACRO 1 on X FILL: more hits (LENGTH as it was)", ok && n1 == 16 && f1 > 4);
+      trk[0].p[P_M1DST] = MD_CG + 2; n1 = grd_lf(&trk[0], g, 2, &f1); ck(".. on Y LENGTH: Y longer", n1 > (uint32_t)g[8] || g[8] == 64);
+      trk[0].p[P_M1DST] = MD_CG; song.g[G_M1] = -63; mod_macros(); mod_live_ok = 0; n1 = grd_lf(&trk[0], g, 0, &f1); ck(".. on X LENGTH, MACRO down: shorter, FILL within it", n1 < 16 && f1 <= n1);
+      trk[0].p[P_M1SRC] = trk[0].p[P_M1DST] = trk[0].p[P_M1AMT] = 0; song.g[G_M1] = 0; mod_macros(); mod_live_ok = 0; }
     printf(bad ? "cartesius: FAILED\n" : "cartesius: ok\n");
     return bad != 0;
 }

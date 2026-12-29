@@ -567,7 +567,11 @@ TIME .. CHO FDBK), the sequencer's (VEL, TIME, GATE, the generator's G1–G8), t
 .. 4 SLOPE), the envelopes' (new: **ENV1 ATK** .. **ENV3 REL**, ATTACK DECAY SUSTAIN RELEASE of each, AMT 64 the
 whole range), the MACROs. RAND is a new value each note.
 
-**CARTESIUS** (1.6; a melodic track) is a sequencer of its own: sixteen notes in a 4 × 4 grid and one place on it. Two
+**CARTESIUS** (1.6; a melodic track) is a sequencer of its own, picked on **SEQ › SEQUENCE**, SEQ's first page: its
+**MODE** knob is **STEP** (the pattern's steps, as always) or **CART**. LENGTH, DIV and SWING beside it are the
+pattern's. In CART, SEQ shows SEQUENCE and then CARTESIUS's pages; NOTES, FEEL and PATTERN are put by (the steps are
+kept, and come back with STEP), and the GENERATE knob keeps the generator STEP had (EUCLID, GRILL or BOXIES). A drum
+track has no SEQUENCE page: SEQ opens its grid as before. CARTESIUS has sixteen notes in a 4 × 4 grid and one place on it. Two
 Euclidean patterns move that place, **X** along the row and **Y** down the column, each round to the start of its row or
 column.
 
@@ -581,7 +585,9 @@ column.
 - **NOTES:** a knob a note, along the SCALE. **STEPS:** each step ON or OFF; PRESETS picks what an OFF step does:
   **SEEK** goes on to the next that is ON, **STUTTER** plays the last note again until one is ON, **SLEEP** rests.
 - TRNSPS and LANES work on it. PRINT and RESET do not. Its values are saved with the project; they cannot be automated
-  or MIDI-learned.
+  or MIDI-learned, but the MOD matrix can move four of them: its DESTs **X LENGTH**, **X FILL**, **Y LENGTH** and
+  **Y FILL** (after the generator's G1–G8; AMT at its most: the whole range), read at each step, so an LFO or a MACRO
+  on FILL thins or fills the pattern as it plays. The picture shows them as they play.
 
 (ms17) **LANES** (SEQ, after GENERATE; (1.3) one page, its LENGTH row and its DIV row), after monome's Kria: the pattern's steps still give the
 rhythm (which steps play: LENGTH, DIR), but four lanes loop on their own through the pattern's first steps, so they
@@ -609,6 +615,7 @@ SELECT brings next:
 | NOTES | 1 | PITCH, START, LENGTH (whole steps), VELOCITY (a drum track: LANE, HIT, ACC (1.5.1: ON, GHOST or --), VELOCITY) |
 | PATTERN | 1 | LENGTH, DIV, SWING, GATE; PRESETS the direction |
 | FEEL | 2 | CHANCE, NUDGE, TYPE, GATE (the step's own; TRACK: PATTERN's); then RATCHET, RHYTHM, VEL, SPEED. Both grids shown, the ratchet's hits as bars (their timing and velocity) |
+| SEQUENCE | 1 | (1.6) SEQ's first page on a melodic track: MODE (STEP, CART), LENGTH, DIV, SWING; PRESETS the DIR (STEP) |
 | GENERATE | 1–4 | (1.6: on CARTESIUS GENERATE, DIV; X; Y, with SETTINGS, NOTES and STEPS as pages after it) GENERATE, RESET, PRINT; then the generator's own rows (EUCLID; GRILL, DENSITY; BOXIES 1–3: (1.4) all four rows on one page) |
 | LANES | 2 | NOTE, VEL, CHNC, RTCH: their LENGTH, then their DIV |
 | TRNSPS | 3 | LENGTH, DIV, RND, RANGE; steps 1–4; steps 5–8 |

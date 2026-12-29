@@ -313,6 +313,11 @@ if [ -f build/gen/felucca_tables.h ]; then
     done
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/gen_test" tests/gen_test.c -lm
     run "(mutable-seq) generators: EUCLID rings and polymeters, GRIDS' map, MARBLES' X / T / DEJA VU, pages, PRINT, stored ids" "$OUT/gen_test"
+    $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/grid_test" tests/grid_test.c -lm
+    run "(Coracle 1.6) CARTESIUS: the clock, X and Y, SEEK / STUTTER / SLEEP, sessions, pages, SEQUENCE's MODE, the matrix's X / Y LENGTH and FILL" "$OUT/grid_test"
+    ${CC%% *} -O1 -g -w -fsanitize=address,undefined -fno-sanitize=shift -fno-sanitize-recover=all -Ibuild/gen -Ifirmware/src \
+        -o "$OUT/grid_test_asan" tests/grid_test.c -lm
+    run "(Coracle 1.6) CARTESIUS under ASan and UBSan" "$OUT/grid_test_asan"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/insert_test" tests/insert_test.c -lm
     run "1.3: the INSERT (bit for bit off, every type bounded with no DC, MIX's glide, automation, stored)" "$OUT/insert_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/ratchet_test" tests/ratchet_test.c -lm

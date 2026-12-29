@@ -448,7 +448,7 @@ static void draw_column(uint32_t c, const char *label, const char *val, const ch
     char key[48];
     int hot = c == ui.hot_col && ui.hot_t, named = fmt_named, mot = card_mot_next && label[0], strip, snap;
     uint16_t vc = vr == VR_LIVE ? (hot ? T_ACCENT : T_THEME) : vr == VR_DIM ? T_DIM : vr == VR_ACCENT ? T_ACCENT
-                : vr == VR_MID ? T_MID : T_THEME;
+                : vr == VR_MID ? T_MID : vr == VR_TRK ? T_TRK(song.sel) : T_THEME;
     uint32_t kind = large_kind();                       /* MENU > LARGE: tall (draw_column_tall), or the label in M */
     int blocks = kind != LK_TALL;                       /* Skiff: BLOCKS' tile (ui_blocks.c), its values snap; LARGE's
                                                          * tall card: the older one */
@@ -812,7 +812,9 @@ static void draw_foot(void)
     } else if (tiles && !ui_hints_off) {               /* (Skiff 2.0) NOTES, FEEL: PRESETS the cursor (SHIFT + PRESETS, the
                                                         * selection: SHIFT's map); NOTES' keys (REC off: they pick, on:
                                                         * they write); PATTERN's PRESETS */
-        if (pg->graph == GR_STEPS || pg->graph == GR_DELAY) {
+        if (seq_cart_page(pg)) {
+            ;                                          /* ((1.6) SEQUENCE in CARTESIUS: no DIR) */
+        } else if (pg->graph == GR_STEPS || pg->graph == GR_DELAY) {
             cv_key_hint(8, ly - KC_TY, KC_PRESETS, pg->graph == GR_DELAY ? "MODE" : "DIR", 1, T_BG);
         } else {
             x = cv_key_hint(8, ly - KC_TY, KC_PRESETS, "STEP", 1, T_BG) + 10;   /* (the SMK-37's K4: gfx.c kc_name) */
@@ -1363,7 +1365,7 @@ static void draw_columns(void)
         draw_column(c, (cur_page()->graph == GR_LANES || cur_page()->graph == GR_LMIX) && c == 1u ? "LEVEL" :
                     card_label(cur_page(), d->label),
                     val, unit,                          /* ((phase 9) TUNE DECAY; (2.0) LANE MIX's PAN) */
-                    grd_lit(cur_page(), c) ? VR_ACCENT : card_dead(cur_page(), c) ? VR_DIM : VR_LIVE,
+                    grd_lit(cur_page(), c) ? VR_TRK : card_dead(cur_page(), c) ? VR_DIM : VR_LIVE,
                     d->fmt == F_ENUM && d->max < 2 ? -1 : RATIO(d, enum_rank(d, *vp)), param_icon(d, *vp));
     }
     col_dy = 0;

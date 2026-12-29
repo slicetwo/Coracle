@@ -41,7 +41,7 @@ static const char *const N_FNOTE[] = {"ROOT", "LOW", "HIGH", "LAST"};
 static const char *const N_SDIR[] = {"DOWN", "UP", "ALT"};   /* (2.5) STRUM's DIR (voice.c strum_flush; append-only) */
 /* (mutable-seq) SEQ > GENERATE (gen.c): GEN_* and GRST_*, MARBLES' T MODE (MBT_*); EUCLID's HITS, 0 the lane's grid
  * (append-only, as every list a project stores) */
-static const char *const N_GEN[] = {"OFF", "EUCLID", "GRILL", "BOXIES", "CARTESIUS"}   /* ((Coracle) after Grids, Marbles) */;
+static const char *const N_GEN[] = {"OFF", "EUCLID", "GRILL", "BOXIES", "CART"}   /* ((Coracle) after Grids, Marbles) */;
 static const char *const N_GRST[] = {"FREE", "LOOP"};
 static const char *const N_MBT[] = {"PATTERN", "COIN", "ALL", "VARY"};   /* (MBT_*) */
 static const char *const N_EUHIT[] = {"GRID", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14",
@@ -118,7 +118,8 @@ static const char *const N_MDST[] = {"OFF", "PITCH", "TONE CUT",   /* ((Coracle 
                                      "ENV1 ATK", "ENV1 DEC", "ENV1 SUS", "ENV1 REL", "ENV2 ATK", "ENV2 DEC", "ENV2 SUS",
                                      "ENV2 REL", "ENV3 ATK", "ENV3 DEC", "ENV3 SUS", "ENV3 REL",
                                      "E9", "E10", "E11", "E12", "E13", "E14", "E15", "E16",   /* ((Coracle 1.2) EDIT 3, 4) */
-                                     "FLT CUT", "FLT RES", "FLT ENV"};   /* ((Coracle 1.2) the FILTER's) */   /* ((ms15) MD_ENVP) */   /* ((mutable-seq) mod.c MD_MAC; MD_GATE) */   /* ((mutable-seq) the generator's
+                                     "FLT CUT", "FLT RES", "FLT ENV",
+                                     "X LENGTH", "X FILL", "Y LENGTH", "Y FILL"   /* ((Coracle 1.6) CARTESIUS's */};   /* ((Coracle 1.2) the FILTER's) */   /* ((ms15) MD_ENVP) */   /* ((mutable-seq) mod.c MD_MAC; MD_GATE) */   /* ((mutable-seq) the generator's
                                                          * block P_G0..P_G7 at each step (mod.c mod_gen): its names */
 static const char *const N_ENGNAME[] = {"ANALOG", FELUCCA_FM4 ? "DIGITAL" : "-", "PHASE", "LOFI", "SAMPLE", "VOICE",
                                              "TRIO", "WHEEL", "GRAIN", "PHYS",
@@ -903,6 +904,9 @@ static const page_t PAGES[] = {
     {"ARP", FAM_ARP, SC_TRACK, GR_ARP, {P_AMODE, P_ARATE, P_AOCT, P_AGATE}},
     {"ARP 2", FAM_ARP, SC_TRACK, GR_ARP2, {P_ASWING, P_APROB, P_AHOLD, P_AORDER}},
     {"ARP 3", FAM_ARP, SC_TRACK, GR_ARP2, {P_ASRC, 0xFF, 0xFF, 0xFF}, 2},   /* ((Coracle 1.4) ARP 2's second row: SOURCE */
+    {"SEQUENCE", FAM_SEQ, SC_TRACK, GR_STEPS, {PID_SEQM, P_SLEN, P_SDIV, P_SSWING}},   /* ((Coracle 1.6) SEQ's first:
+                                                         * MODE (STEP, CARTESIUS), the pattern's LENGTH DIV SWING;
+                                                         * PRESETS DIR, as PATTERN's */
     {"NOTES", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3}},   /* (Skiff 2.0, D: STEP ROLL CHANCE PLAY as two pages) the roll:
                                                          * PITCH START LENGTH VELOCITY of the selection (a DRUM track:
                                                          * the grid, LANE HIT ACC VELOCITY); PRESETS the step */
@@ -1000,8 +1004,18 @@ static void grd_fix(int16_t *v)                      /* (stored ones: each into 
         v[i] = (int16_t)clamp(v[i], grd_desc(i)->min, grd_desc(i)->max);
 }
 static int grd_mode(const track_t *t);
+static const char *const N_SEQM[] = {"STEP", "CART"};   /* ("CARTESIUS" fits no value box) */
+/* (1.6) SEQUENCE on a track in CARTESIUS: its picture, no DIR (the pattern's steps are not played) */
+static int seq_cart_page(const page_t *pg) { return pg->id[0] == PID_SEQM && grd_mode(TSEL); }
 static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **valp)
 {
+    if (pg->id[slot & 3u] == PID_SEQM) {             /* (1.6) SEQUENCE's MODE: a drum track STEP only */
+        static const param_desc_t M = PE("MODE", N_SEQM, 0), MD = {"MODE", N_SEQM, 0, 0, 0, F_ENUM, 0};
+        static int16_t mv;
+        mv = (int16_t)(grd_mode(TSEL) ? 1 : 0);
+        *valp = &mv;
+        return drum_engine(eng_idx(TSEL->eng_req)) ? &MD : &M;   /* (seq.c drum_track) */
+    }
     if (pg->graph == GR_GEN && grd_mode(TSEL) && slot) {   /* (CARTESIUS: no RESET, no PRINT; the track's DIV, */
         *valp = slot == 2u ? &TSEL->p[P_SDIV] : 0;        /* which X's and Y's go by, at KNOB 3) */
         return slot == 2u ? &TP[P_SDIV] : 0;

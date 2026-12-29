@@ -1578,6 +1578,21 @@ static void song_knob(uint32_t slot, int32_t steps)
     }
 }
 
+/* (1.6) SEQUENCE's MODE: CARTESIUS is P_GEN's GEN_CART; the generator before it kept (grd[][GV_PREV]) and given back */
+static void seq_mode_set(track_t *t, int on)
+{
+    int16_t *g = grd[trk_index(t)];
+    if (drum_track(t) || on == grd_mode(t))
+        return;
+    if (on) {
+        g[GV_PREV] = (int16_t)(t->p[P_GEN] < GEN_CART ? t->p[P_GEN] : GEN_OFF);
+        t->p[P_GEN] = GEN_CART;
+    } else {
+        t->p[P_GEN] = (int16_t)(g[GV_PREV] >= GEN_OFF && g[GV_PREV] < GEN_CART ? g[GV_PREV] : GEN_OFF);
+        gen_adopt(t);                                     /* (its block, if another generator's) */
+    }
+    ui.force = 1;
+}
 static void edit_param(uint32_t slot, int32_t steps)
 {
     int16_t *vp;
@@ -1685,6 +1700,18 @@ static void edit_param(uint32_t slot, int32_t steps)
     d = page_desc(pg, slot, &vp);
     if (!d || !vp || d->max == d->min)
         return;
+    if (pg->id[slot & 3u] == PID_SEQM) {                  /* (1.6) SEQUENCE's MODE */
+        seq_mode_set(TSEL, steps > 0);
+        return;
+    }
+    if (pg->graph == GR_GEN && slot == 0u) {              /* (1.6) GENERATE: STEP's generators (CARTESIUS: SEQUENCE's MODE) */
+        static param_desc_t gd;
+        if (grd_mode(TSEL))
+            return;
+        gd = *d;
+        gd.max = GEN_CART - 1;
+        d = &gd;
+    }
     if (pg->graph == GR_GRID) {   /* (1.6) CARTESIUS's values (grid.c): a note by the scale's */
         uint32_t i = pg->id[slot];
         int16_t *g = grd[song.sel % NTRK];
@@ -2081,6 +2108,8 @@ static void presets_turn(int32_t s)
         edit_param(0, s);                                 /* KNOB 1's */
         ui.hot_col = 0;
         ui.hot_t = 40;
+    } else if (pg->fam == FAM_SEQ && g == GR_STEPS && seq_cart_page(pg)) {
+        ;                                                 /* ((1.6) SEQUENCE in CARTESIUS: no DIR to set) */
     } else if (pg->fam == FAM_SEQ && g == GR_STEPS) {     /* ((2.0) PATTERN: DIR, PLAY's KNOB 3 before) */
         track_t *t = TSEL;
         t->p[P_DIR] = (int16_t)param_turn(track_desc(t, P_DIR), t->p[P_DIR], s);

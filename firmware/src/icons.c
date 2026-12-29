@@ -290,6 +290,8 @@ static uint32_t mod_dst_icon(const track_t *t, int32_t d)
         return I[d];
     if (d == MD_GATE)                                   /* ((mutable-seq) GATE: the sequencer's */
         return ICON_GATE;
+    if (d >= MD_CG)                                     /* ((Coracle 1.6) CARTESIUS's LENGTHs and FILLs */
+        return (d - MD_CG) & 1 ? ICON_STEPS : ICON_LENGTH;
     if (d >= MD_VF)                                     /* ((Coracle 1.2) the FILTER's */
         return d == MD_VF ? ICON_CUTOFF : param_icon(&TP[d == MD_VF + 1 ? P_VFRES : P_VFENV], 0);
     if (d >= MD_X1) {                                   /* ((Coracle 1.2) E9..E16 */

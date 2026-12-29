@@ -299,6 +299,8 @@ enum { GEN_OFF, GEN_EUCLID, GEN_GRIDS, GEN_MARBLES, GEN_CART, GEN_N };   /* P_GE
  * LENGTH FILL DIV PROB (4..7, 12..15 free); then the settings, the sixteen notes, which of them are ON */
 enum { GV_TRIG = 16, GV_XSW, GV_YSW, GV_GATE = 20, GV_RAT = 24, GV_VEL = 28, GV_NOTE = 32, GV_ON = 48, GV_MODE = 64, GV_N = 65 };
 enum { GRD_SEEK, GRD_STUTTER, GRD_SLEEP };
+#define GV_PREV 7u   /* (1.6) SEQUENCE's MODE: the generator a track had before CARTESIUS (ui_input.c seq_mode_set) */
+#define PID_SEQM 0xFEu   /* (1.6) SEQUENCE's KNOB 1, MODE: STEP or CARTESIUS (P_GEN GEN_CART); no parameter (above P_COUNT) */
 static int16_t grd[NTRK][GV_N] __attribute__((section(".pool")));
 static const param_desc_t *grd_desc(uint32_t i);     /* (params.c; 0: none) */
 enum { GRST_FREE, GRST_LOOP };                                 /* P_GRST */

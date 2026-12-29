@@ -25,10 +25,24 @@ typedef struct {
 static grr_t grr[NTRK] __attribute__((section(".pool")));
 static int grd_mode(const track_t *t) { return gen_mode(t) == GEN_CART; }
 static int grd_on(const int16_t *v, uint32_t c) { return v[GV_ON + (c & 15u)] != 0; }
+static int grd_hit_nf(uint32_t n, uint32_t f, uint32_t pos) { return f && pos * f % n < f; }
 static int grd_hit(const int16_t *v, uint32_t c, uint32_t pos)   /* pattern c (0 X, 2 Y): a hit at pos of its LENGTH */
 {
     uint32_t n = (uint32_t)clamp(v[c * 4u], 1, 64), f = (uint32_t)clamp(v[c * 4u + 1u], 0, (int32_t)n);
-    return f && pos * f % n < f;
+    return grd_hit_nf(n, f, pos);
+}
+/* (1.6) pattern c's LENGTH and FILL as they play: the matrix's X LENGTH, X FILL, Y LENGTH, Y FILL (mod.c MD_CG) on
+ * them, AMT 64 their whole range (LENGTH 1..64, FILL 0..64, at most the LENGTH) */
+static uint32_t grd_lf(const track_t *t, const int16_t *v, uint32_t c, uint32_t *fill)
+{
+    int32_t n = v[c * 4u], f = v[c * 4u + 1u];
+    if (mod_has(t, MD_CG + c))
+        n += mod_dsum(t, MD_CG + c, 63);
+    n = clamp(n, 1, 64);
+    if (mod_has(t, MD_CG + c + 1u))
+        f += mod_dsum(t, MD_CG + c + 1u, 64);
+    *fill = (uint32_t)clamp(f, 0, n);
+    return (uint32_t)n;
 }
 static uint32_t grd_at(uint32_t k) { return grr[k].vy * 4u + grr[k].vx; }   /* the place track k is on */
 #define GRD_Q 1152u                                  /* (48 x 24: every DIV of every DIV whole) */
@@ -148,7 +162,8 @@ static __attribute__((noinline)) void grd_tick(track_t *t, uint32_t n)
         if (s == r->last[c])
             continue;
         r->last[c] = s;
-        if (grd_hit(v, c, s % (uint32_t)clamp(v[c * 4u], 1, 64)) && (v[c * 4u + 3u] >= 100 || (int32_t)(rng() % 100u) < v[c * 4u + 3u]))
+        uint32_t fl, ln = grd_lf(t, v, c, &fl);      /* ((1.6) the matrix's on them) */
+        if (grd_hit_nf(ln, fl, s % ln) && (v[c * 4u + 3u] >= 100 || (int32_t)(rng() % 100u) < v[c * 4u + 3u]))
             ev |= 1u << c;
     }
     if (!ev)

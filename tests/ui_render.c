@@ -827,7 +827,7 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_LFOX_B, S_LFOX_SHOT, S_LFOX_RANDOM, S_LFOX_MODES, S_LFOX_SYNCS, S_MOD_SLOT6, S_SCL_PAGE2, S_SCL_PAGE3, S_DLY2_TAPE, S_DLY2_MULTI, S_DLY_SENDS, S_PLATE, S_MOD_FX, S_MACRO_A, S_MOD_MAC, S_CURVES, S_ENV_CRV, S_ENV3, S_INS_COMB, S_KLANES, S_SHPAGE, S_TRANSP, S_MARBLES3,   /* (mutable-seq) */
        S_RATCHET, S_RATCHET_RHY,   /* (Coracle 1.1) */
        S_EDIT3, S_EDIT4, S_EDIT3_WEST, S_EDIT_LOGIC, S_EDIT_HARM, S_EDIT_DXKIT, S_EDIT_SMPREV, S_EDIT_PHASE, S_EDIT_LOFI, S_EDIT_VOICE, S_EDIT_TRIO, S_EDIT_TABLE, S_FILTER, S_FILTER2, S_VOICE_CAP, S_MOD_E11,   /* (Coracle 1.2) */
-       S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU, S_COUNT };
+       S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU, S_SEQM, S_SEQM_CART, S_COUNT };
 static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "message_key", "message_nofile", "presets", "presets_nofav", "user",
     "project", "lanes", "step", "pattern", "chance", "motion", "drum",
     "drum_hand", "drum_cym", "mixer", "mixer_pan", "env", "mod_env", "lfo", "mod", "fx", "slicer", "dly", "scl", "chord", "chord_wide", "chord_off", "chord_kit", "arp",
@@ -865,7 +865,7 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "chord_strum_alt", "menu_sync", "menu_sync_r", "menu_ppqn", "menu_syncinv", "shift_song", "hint_free_take", "gen_off", "gen_euclid", "gen_euclid_play", "gen_grids", "gen_density", "gen_marbles",
     "gen_marbles_coin", "gen_print", "gen_tools_lock", "cart_gen", "cart_pat", "cart_set", "cart_notes", "cart_steps", "cart_home", "lfox_b", "lfox_shot", "lfox_random", "lfox_modes", "lfox_syncs",
     "mod_slot6", "scl_page2", "scl_page3", "dly2_tape", "dly2_multi", "dly_sends", "plate", "mod_fx", "macro_a", "mod_mac", "curves", "env_curve", "env3", "insert_comb", "lanes_kria", "sh_page", "lanes_transp", "gen_marbles3", "ratchet", "ratchet_rhythm",
-    "edit3_analog", "edit4_analog", "edit3_west", "edit_logic", "edit_harm", "edit_dxkit", "edit_sample_rev", "edit_phase", "edit_lofi", "edit_voice", "edit_trio", "edit_table", "filter", "filter_2", "voice_cap", "mod_e11", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu"};
+    "edit3_analog", "edit4_analog", "edit3_west", "edit_logic", "edit_harm", "edit_dxkit", "edit_sample_rev", "edit_phase", "edit_lofi", "edit_voice", "edit_trio", "edit_table", "filter", "filter_2", "voice_cap", "mod_e11", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu", "seq_mode", "seq_mode_cart"};
 
 /* the scenes of the UI design screens: the state the UI-redesign
  * prototype drew them from (its setup(): two pattern tracks, the drum pattern on track 4, a synthetic scope),
@@ -919,6 +919,16 @@ static void mock_state(int s)
         break;
     case S_MOCK_DIALOG: ui.confirm = CF_OVR_PROJ; ui.confirm_trk = 0; go_page(GR_USER); break;
     case S_MOCK_MENU: ui.menu = 1; ui.menu_sel = 0; break;
+    case S_SEQM:                                      /* ((Coracle 1.6) SEQ's first page, SEQUENCE: MODE STEP, CARTESIUS) */
+    case S_SEQM_CART: {
+        uint32_t i;
+        sel_set(0);
+        if (s == S_SEQM_CART) seq_mode_set(&trk[0], 1);
+        for (i = 0; i < NPAGES && !(PAGES[i].id[0] == PID_SEQM); i++)
+            ;
+        ui.home = 0; ui.page = (uint8_t)i; ui.hot_col = 0; ui.hot_t = 30;
+        break;
+    }
     default: break;
     }
 }
@@ -1897,7 +1907,7 @@ static void setup(int s)
     case S_CART_GEN: case S_CART_PAT: case S_CART_SET: case S_CART_NOTES: case S_CART_STEPS: case S_CART_HOME: {   /* (1.6) CARTESIUS */
         uint32_t i, j, k = song.sel, id = s == S_CART_PAT ? 0 : s == S_CART_SET ? GV_TRIG : s == S_CART_NOTES ? GV_NOTE : GV_ON;
         for (i = 0; i < NTRK; i++) grd_default(grd[i], i);
-        TSEL->p[P_GEN] = GEN_CART; grr[k].moved = grr[k].playing = 1; grr[k].vx = 2; grr[k].vy = 1; song.playing = 1;
+        TSEL->p[P_GEN] = GEN_CART; grr[k].moved = grr[k].playing = 1; grr[k].vx = 2; grr[k].vy = s == S_CART_STEPS ? 0 : 1; song.playing = 1;
         for (j = 0; j < 16u; j++) grd[k][GV_ON + j] = (0xB7DBu >> j) & 1u;
         grd[k][0] = 16; grd[k][1] = 5; grd[k][8] = 7; grd[k][9] = 2; grd[k][10] = 10; grr[k].last[0] = 6; grr[k].last[2] = 4; grd[k][GV_RAT + 2] = 3; grd[k][GV_RAT + 3] = -60; grd[k][GV_MODE] = 0;
         for (i = 0; i < NPAGES; i++) if (s == S_CART_GEN ? PAGES[i].graph == GR_GEN : PAGES[i].graph == GR_GRID && PAGES[i].id[0] == id) ui.page = (uint8_t)i;

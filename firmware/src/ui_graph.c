@@ -1223,6 +1223,10 @@ static uint32_t cart_sig(const track_t *t)
     uint32_t i, k = trk_index(t), h = grd_at(k) + 1u + grr[k].moved * 16u;
     for (i = 0; i < GV_MODE; i++)
         h = (h ^ (uint32_t)grd[k][i]) * 16777619u;
+    for (i = 0; i < 4u; i += 2u) {                   /* ((1.6) the LENGTHs and FILLs as modulated) */
+        uint32_t fl, n = grd_lf(t, grd[k], i, &fl);
+        h = (h ^ (n << 8 | fl)) * 16777619u;
+    }
     return (h ^ grr[k].last[0] * 31u ^ grr[k].last[2] * 7919u) * 16777619u;
 }
 static void graph_cart(const track_t *t, uint16_t c)
@@ -1235,12 +1239,12 @@ static void graph_cart(const track_t *t, uint16_t c)
                 run && grr[k].moved && grd_at(k) == i ? T_TEXT : grd_on(grd[k], i) ? c : T_RAISE);
     for (a = 0; a < 2u; a++) {
         const int16_t *v = grd[k];
-        uint32_t n = (uint32_t)clamp(v[a * 8u], 1, 64), at = grr[k].last[a * 2u] % n;
+        uint32_t fl, n = grd_lf(t, v, a * 2u, &fl), at = grr[k].last[a * 2u] % n;   /* ((1.6) as it plays: the matrix's */
         int32_t y = 4 + (int32_t)a * (bh + 4), gap = n > 32u ? 0 : n > 16u ? 1 : 2;
         cv_text_on(72, y + bh / 2 - AF_S_CAP_H / 2 - AF_S_CAP_Y, &AF_S, a ? "Y" : "X", c, T_SURF);
         for (i = 0; i < n; i++) {
             int32_t x = 84 + (int32_t)(i * 148u / n), x1 = 84 + (int32_t)((i + 1u) * 148u / n);
-            cv_rect(x, y, x1 - x - gap, bh, run && grr[k].last[a * 2u] != 0xFFFFFFFFu && at == i ? T_TEXT : grd_hit(v, a * 2u, i) ? c : T_RAISE);
+            cv_rect(x, y, x1 - x - gap, bh, run && grr[k].last[a * 2u] != 0xFFFFFFFFu && at == i ? T_TEXT : grd_hit_nf(n, fl, i) ? c : T_RAISE);
         }
     }
 }
@@ -3175,7 +3179,7 @@ static void draw_graph(void)
     if (!ui.home && (pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE)
         sample_wave_tick(t);
     sig = fr.on ? steps_hash(t) + (uint32_t)t->p[P_SLEN] * 7u + (song.playing ? t->seq_idx + 1u : 0u) * 977u + 0xF7EEu
-                : graph_signature() + (cart ? cart_sig(t) : 0u) + (ui.take_t ? take_box.gen * 2654435761u + 0x7A6Bu : 0u);   /* (Skiff: the TAKE box) */
+                : graph_signature() + (cart || seq_cart_page(pg) ? cart_sig(t) : 0u) + (ui.take_t ? take_box.gen * 2654435761u + 0x7A6Bu : 0u);   /* (Skiff: the TAKE box) */
     if (!ui.force && sig == ui.graph_sig)
         return;
     ui.graph_sig = sig;
@@ -3228,7 +3232,10 @@ static void draw_graph(void)
             graph_ht = 100;
             break;
         case GR_STEPS:
-            graph_steps(t, c);
+            if (seq_cart_page(pg))                   /* (1.6) SEQUENCE in CARTESIUS: its grid, X and Y */
+                graph_cart(t, c);
+            else
+                graph_steps(t, c);
             break;
         case GR_FEEL:                                /* (Skiff 2.0) FEEL: the tiles, each step's value (a drum track: */
             cv_oy = drum_track(t) ? pad : 0;         /* the grid (#10); the tiles centre themselves) */

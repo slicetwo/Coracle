@@ -53,7 +53,9 @@ enum { MS_OFF, MS_LFO, MS_ENV, MS_VEL, MS_KEY, MS_RAND, MS_MODW, MS_AT, MS_EXPR,
        MS_N };   /* (append only) */
 enum { MD_OFF, MD_PITCH, MD_CUT, MD_SHP, MD_AMP, MD_PAN, MD_DIST, MD_CHO, MD_DLY, MD_REV, MD_RATE, MD_VIB, MD_E1,
        MD_DEPTH = MD_E1 + 8, MD_VEL, MD_TIME, MD_G1, MD_LX = MD_G1 + 8, MD_INS = MD_LX + 9, MD_FX = MD_INS + 4, MD_MAC = MD_FX + 17, MD_GATE = MD_MAC + 8,
-       MD_ENVP, MD_X1 = MD_ENVP + 12, MD_VF = MD_X1 + 8, MD_N = MD_VF + 3 };   /* ((Coracle 1.2) X1..X8: E9..E16, the
+       MD_ENVP, MD_X1 = MD_ENVP + 12, MD_VF = MD_X1 + 8, MD_CG = MD_VF + 3, MD_N = MD_CG + 4 };   /* ((Coracle 1.6) CG:
+                                                         * CARTESIUS's X LENGTH, X FILL, Y LENGTH, Y FILL (grid.c grd_lf),
+                                                         * read at its steps, not per block) */   /* ((Coracle 1.2) X1..X8: E9..E16, the
                                                          * EDIT 3, 4 knobs; VF: the FILTER's CUTOFF RES ENV AMT) */   /* ((ms15) ENVP: ENV 1..3's ATK DEC SUS REL, per block) */   /*
                                                          * ((mutable-seq) INS: the INSERT's A B C MIX, per block) */   /* ((mutable-seq) LX: LFO
                                                          * B, C, D's RATE SHAPE SLOPE, lfox.c lfox_tick) */   /* (append only: the stored values keep
@@ -84,7 +86,7 @@ static const uint8_t MDST_ORDER[] = {
     MD_OFF, MD_PITCH, MDO8(MD_E1), MDO8(MD_X1), MD_CUT, MD_SHP, MD_VF, MD_VF + 1, MD_VF + 2, MD_AMP, MD_PAN,
     MD_DIST, MD_CHO, MD_DLY, MD_REV, MD_INS, MD_INS + 1, MD_INS + 2, MD_INS + 3,
     MDO8(MD_FX), MDO8(MD_FX + 8), MD_FX + 16,
-    MD_VEL, MD_TIME, MD_GATE, MDO8(MD_G1),
+    MD_VEL, MD_TIME, MD_GATE, MDO8(MD_G1), MD_CG, MD_CG + 1, MD_CG + 2, MD_CG + 3,
     MD_RATE, MD_VIB, MD_DEPTH, MDO8(MD_LX), MD_LX + 8,
     MDO8(MD_ENVP), MD_ENVP + 8, MD_ENVP + 9, MD_ENVP + 10, MD_ENVP + 11,
     MDO8(MD_MAC)};
@@ -100,7 +102,7 @@ static int32_t mod_order_step(const uint8_t *o, uint32_t n, int32_t v, int32_t s
         r = 0;
     return o[clamp(r + steps, 0, (int32_t)n - 1)];
 }
-#define MD_BLOCK(d) ((d) < MD_DEPTH || ((d) >= MD_INS && (d) < MD_INS + 4u) || (d) >= MD_ENVP)   /* (set into t->p for
+#define MD_BLOCK(d) ((d) < MD_DEPTH || ((d) >= MD_INS && (d) < MD_INS + 4u) || ((d) >= MD_ENVP && (d) < MD_CG))   /* (set into t->p for
                                                          * the block; (ms15) the envelopes' too: voice.c reads them each tick) */
 /* (mutable-seq) FX: the delay's, the reverb's, the chorus's globals, every track's slots on them summed (mod_fx; fx.c
  * fx_mod): DLY TIME (the delay's length, -/+ half), then each one's G_ (0xFF: TIME's) */
@@ -119,7 +121,7 @@ static uint32_t mod_param(uint32_t d)
                                    P_EG3_ATK, P_EG3_DEC, P_EG3_SUS, P_EG3_REL};   /* ((ms15) MD_ENVP) */
     if (MD_ENGX(d))                                     /* ((Coracle 1.2) E9..E16, the FILTER's) */
         return P_X0 + d - MD_X1;
-    if (d >= MD_VF)
+    if (d >= MD_VF && d < MD_CG)
         return d == MD_VF ? P_VFCUT : d == MD_VF + 1u ? P_VFRES : P_VFENV;
     return MD_ENGINE(d) ? P_E0 + d - MD_E1 : d >= MD_ENVP ? EP[d - MD_ENVP] : d >= MD_INS ? P_IA + d - MD_INS : ID[d];
 }
@@ -394,7 +396,7 @@ static __attribute__((noinline)) AUDIO_RAM int mod_begin(track_t *t)
     for (k = 0; k < NMSLOT; k++)                        /* ((1.3) VEL and TIME: at the notes, not here) */
         if (p[MSL(k, 0)] && p[MSL(k, 1)] && p[MSL(k, 2)] && (p[MSL(k, 1)] < MD_VEL ||   /* ((mutable-seq) and the */
                                                               (p[MSL(k, 1)] >= MD_INS && p[MSL(k, 1)] < MD_FX) ||   /* INSERT's, */
-                                                              (p[MSL(k, 1)] >= MD_ENVP && p[MSL(k, 1)] < MD_N)))   /* (ms15) the
+                                                              (p[MSL(k, 1)] >= MD_ENVP && p[MSL(k, 1)] < MD_CG)))   /* (ms15) the
                                                                                                 * envelopes') */
             break;
     if (k == NMSLOT)

@@ -267,7 +267,7 @@ static uint8_t sync_reload;                  /* engine / preset / project / user
 #define ACC T_THEME                /* values, curves */
 /* (Skiff 2.0) a card value's colour, as draw_column resolves it: VR_LIVE the theme's, the accent while the card's knob
  * is the one just turned; VR_DIM inactive; VR_ACCENT; VR_MID read, not turned; VR_THEME the theme's even then */
-enum { VR_LIVE, VR_DIM, VR_ACCENT, VR_MID, VR_THEME };
+enum { VR_LIVE, VR_DIM, VR_ACCENT, VR_MID, VR_THEME, VR_TRK };   /* (1.6) TRK: the selected track's colour */
 /* a value's gauge, 0..1000 over d's range (-1: no range); (Skiff 2.0) a call, not a divide at every card */
 static int32_t ratio_of(const param_desc_t *d, int32_t v) { return d->max > d->min ? (v - d->min) * 1000 / (d->max - d->min) : -1; }
 #define RATIO(d, v) ratio_of(d, (int32_t)(v))
@@ -701,6 +701,12 @@ static int page_visible(uint32_t i)
         return IS_DRUM(TSEL->eng_req % NENGINES);
     if (PAGES[i].graph == GR_GRID)                     /* (1.6) CARTESIUS's four */
         return grd_mode(TSEL);
+    if (PAGES[i].id[0] == PID_SEQM)                    /* (1.6) SEQUENCE: not on a drum track (STEP only: SEQ opens on */
+        return !drum_track(TSEL);                      /* the grid, as before) */
+    if (PAGES[i].fam == FAM_SEQ && grd_mode(TSEL) &&   /* (1.6) CARTESIUS: SEQUENCE, then its pages; the steps' NOTES, */
+        (PAGES[i].graph == GR_ROLL || PAGES[i].graph == GR_FEEL ||   /* FEEL, PATTERN put by (they stay, unplayed) */
+         (PAGES[i].graph == GR_STEPS && PAGES[i].id[0] != PID_SEQM)))
+        return 0;
     if (PAGES[i].graph == GR_EUCLID || PAGES[i].graph == GR_GRIDS || PAGES[i].graph == GR_MARBLES)   /* ((mutable-seq)
                                                          * the generator GENERATE picked, if the track can play it) */
         return gen_mode(TSEL) == (PAGES[i].graph == GR_EUCLID ? GEN_EUCLID : PAGES[i].graph == GR_GRIDS ? GEN_GRIDS :

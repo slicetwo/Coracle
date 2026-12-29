@@ -616,6 +616,8 @@ static int lock_ui(void)
     t->p[P_SLEN] = 16;
     go_home();
     open_family(FAM_SEQ);
+    if (cur_page()->id[0] == PID_SEQM)                   /* ((1.6) a melodic track: SEQUENCE first, then NOTES) */
+        open_family(FAM_SEQ);
     frame();
     k0 = key_at(0, 0); k4 = key_at(0, 4);
     grid_hit(t, 0, 0, 1);                                /* a KICK on step 1 */
@@ -654,6 +656,8 @@ static int lock_ui(void)
     bad += check("the steps with a lock (the grid marks them): step 1", motion_lock_steps(3) == 1u);
     open_family(FAM_FX);                                 /* the lock's knobs: the sound page shown last */
     open_family(FAM_SEQ);
+    if (cur_page()->id[0] == PID_SEQM)                   /* ((1.6) a melodic track: SEQUENCE first, then NOTES) */
+        open_family(FAM_SEQ);
     frame();
     bad += check("from FX: the knobs lock DIST CHO DLY REV", lock_id(0) == P_DIST && lock_id(3) == P_REV);
     lk_down(k4); turn(EN_K4, 5); lk_up(k4);
@@ -667,6 +671,8 @@ static int lock_ui(void)
     track_defaults_steps(t);
     go_home();
     open_family(FAM_SEQ);
+    if (cur_page()->id[0] == PID_SEQM)                   /* ((1.6) a melodic track: SEQUENCE first, then NOTES) */
+        open_family(FAM_SEQ);
     frame();
     for (kn = 0; kn < 27u && kb_map(t, kn) > 127u; kn++)
         ;
@@ -777,6 +783,8 @@ static int lock_undo(void)
     t->p[P_SLEN] = 16;
     go_home();
     open_family(FAM_SEQ);
+    if (cur_page()->id[0] == PID_SEQM)                   /* ((1.6) a melodic track: SEQUENCE first, then NOTES) */
+        open_family(FAM_SEQ);
     frame();
     k4 = key_at(0, 4);
     lk_down(k4);

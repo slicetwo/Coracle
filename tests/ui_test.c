@@ -793,6 +793,62 @@ static int test_ghost(void)
     return bad;
 }
 
+/* ((Coracle 1.6) SEQ > SEQUENCE's MODE: STEP or CARTESIUS (P_GEN's GEN_CART); the generator before kept */
+static int test_seq_mode(void)
+{
+    track_t *t;
+    uint32_t i, notes = 0, cart = 0, pat = 0;
+    int bad = 0, ok;
+    ui_power_on();
+    track_select(0);
+    t = TSEL;
+    t->p[P_GEN] = GEN_MARBLES;
+    open_family(FAM_SEQ);
+    {
+        int16_t *vp;
+        const param_desc_t *d = page_desc(cur_page(), 0, &vp);
+        ok = cur_page()->id[0] == PID_SEQM && d && vp && *vp == 0 && str_eq(d->names[0], "STEP") &&
+             str_eq(d->names[1], "CART");
+    }
+    edit_param(0, 1);
+    ok &= t->p[P_GEN] == GEN_CART && grd_mode(t) && grd[0][GV_PREV] == GEN_MARBLES;
+    for (i = 0; i < NPAGES; i++) {
+        notes += page_visible(i) && PAGES[i].graph == GR_ROLL;
+        pat += page_visible(i) && PAGES[i].graph == GR_STEPS && PAGES[i].id[0] != PID_SEQM;
+        cart += page_visible(i) && PAGES[i].graph == GR_GRID;
+    }
+    ok &= !notes && !pat && cart > 4u;
+    bad += check("(1.6) SEQUENCE: MODE right, CARTESIUS: NOTES, PATTERN put by, its pages shown", ok);
+    edit_param(0, 1);
+    ok = grd_mode(t);                                 /* (right again: stays) */
+    for (i = 0; i < NPAGES && !(PAGES[i].graph == GR_GEN); i++)
+        ;
+    ui.page = (uint8_t)i;
+    edit_param(0, -1);
+    ok &= grd_mode(t);                                /* (GENERATE's knob: not in CARTESIUS) */
+    open_family(FAM_SEQ);
+    while (cur_page()->id[0] != PID_SEQM)
+        open_family(FAM_SEQ);
+    edit_param(0, -1);
+    ok &= !grd_mode(t) && t->p[P_GEN] == GEN_MARBLES;
+    for (i = 0; i < NPAGES && !(PAGES[i].graph == GR_GEN); i++)
+        ;
+    ui.page = (uint8_t)i;
+    edit_param(0, 4);
+    ok &= t->p[P_GEN] == GEN_MARBLES;                 /* (GENERATE: OFF EUCLID GRILL BOXIES, no CARTESIUS) */
+    bad += check("  MODE left: STEP, its generator back (BOXIES); GENERATE never picks CARTESIUS", ok);
+    ui_power_on();
+    track_select(3);                                  /* (T4: the DRUM kit) */
+    ok = 1;
+    for (i = 0; i < NPAGES; i++)
+        ok &= !(page_visible(i) && PAGES[i].id[0] == PID_SEQM);
+    open_family(FAM_SEQ);
+    ok &= cur_page()->graph == GR_ROLL;
+    bad += check("  a drum track: no SEQUENCE (STEP only), SEQ opens its grid", ok);
+    t->p[P_GEN] = GEN_OFF;
+    return bad;
+}
+
 static int test_rec(void)
 {
     static const uint8_t FAMS[3] = {FAM_TRK, FAM_SEQ, FAM_ARP};
@@ -802,6 +858,8 @@ static int test_rec(void)
         ui_power_on();
         track_select(2);
         open_family(FAMS[k]);
+        if (FAMS[k] == FAM_SEQ)                        /* ((1.6) SEQUENCE first, then NOTES) */
+            open_family(FAM_SEQ);
         press(B_REC);
         bad += check(k == 0 ? "REC on TRACKS: arms the selected track, PLAY starts" :
                      k == 1 ? "#133 REC on SEQ > STEP: arms the selected track for step recording, PLAY does not start" :
@@ -832,7 +890,10 @@ static int test_rec(void)
     /* STEP page: armed + playing -> the keys record live only */
     ui_power_on();
     open_family(FAM_SEQ);
-    bad += check("SEQ opens STEP", cur_page()->scope == SC_STEP);
+    bad += check("(1.6) SEQ opens SEQUENCE (MODE LENGTH DIV SWING) on a melodic track", cur_page()->id[0] == PID_SEQM &&
+                 cur_page()->id[1] == P_SLEN);
+    open_family(FAM_SEQ);
+    bad += check("SEQ again: STEP (NOTES)", cur_page()->scope == SC_STEP);
     press(B_REC);
     song.playing = 1;
     transport_req = 0;
@@ -1247,6 +1308,8 @@ static int test_home_footer(void)
         frame();
         memcpy(ref, host_screen, sizeof ref);
         open_family(FAM_SEQ);
+        if (!d)                                         /* ((1.6) a melodic track: SEQUENCE first, then NOTES) */
+            open_family(FAM_SEQ);
         frame();
         ok &= cur_page()->graph == GR_ROLL && grid_on() == (int)d;
         press(B_HOME);
@@ -6344,7 +6407,7 @@ static int test_seq_tools(void)
     ui_power_on();
     go_page(GR_ROLL); frame();
     press(B_SEQ); frames(320);
-    ok = cur_page()->graph == GR_STEPS && msg_is("HOLD [SEQ]: SHORTCUTS");   /* ((Coracle 1.3) NOTES PATTERN FEEL (its
+    ok = cur_page()->graph == GR_STEPS && str_eq(cur_page()->title, "PATTERN") && msg_is("HOLD [SEQ]: SHORTCUTS");   /* ((Coracle 1.3) NOTES PATTERN FEEL (its
                                                         * rows) GENERATE LANES TRNSPS AUTOMATION LISTS */
     press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_FEEL && str_eq(cur_page()->title, "FEEL");
@@ -6359,9 +6422,11 @@ static int test_seq_tools(void)
     press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_SONG;
     press(B_SEQ); frames(320);
+    ok &= cur_page()->id[0] == PID_SEQM;                 /* ((1.6) SEQUENCE, SEQ's first */
+    press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_ROLL;
-    bad += check("  a tap on NOTES: the next SEQ page (PATTERN, FEEL, GENERATE, LANES, TRNSPS, AUTOMATION, LISTS, NOTES; "
-                 "(1.5.1) their rows SELECT's; the hint first)", ok);
+    bad += check("  a tap on NOTES: the next SEQ page (PATTERN, FEEL, GENERATE, LANES, TRNSPS, AUTOMATION, LISTS, "
+                 "(1.6) SEQUENCE, NOTES; (1.5.1) their rows SELECT's; the hint first)", ok);
 
     /* the whole sequence: REVERSE (a note's ties stay after it), SHIFT, CLEAR, locks, LEN, silent keys, undo */
     ui_power_on();
@@ -9347,17 +9412,17 @@ static int test_select_pages(void)
         go_title("FEEL"); frame();
         ok &= row_hint(hb, sizeof hb) && str_eq(hb, "RATCHET") && page_rows(ui.page, &r) == 2u && r == 0u;
         page_pos(ti);
-        ok &= str_eq(ti, "3/8");
+        ok &= str_eq(ti, "4/9");                         /* ((1.6) SEQUENCE first) */
         go_title("RATCHET"); frame();
         ok &= row_hint(hb, sizeof hb) && str_eq(hb, "GENERATE") && page_rows(ui.page, &r) == 2u && r == 1u;
         page_pos(ti);
-        ok &= str_eq(ti, "3/8");
+        ok &= str_eq(ti, "4/9");
         go_page(GR_KLANES); frame();                    /* (EDIT > LANES, a kit's levels, is another "LANES") */
         ok &= str_eq(cur_page()->title, "LANES") && row_hint(hb, sizeof hb) && str_eq(hb, "DIV");
         go_title("TRNSPS"); frame();
         ok &= row_hint(hb, sizeof hb) && str_eq(hb, "STEPS 1-4");
         page_pos(ti);
-        ok &= str_eq(ti, "6/8");
+        ok &= str_eq(ti, "7/9");
         go_title("TRNSPS 5-8"); frame();
         ok &= row_hint(hb, sizeof hb) && str_eq(hb, "AUTOMATION");
         go_title("PATTERN"); frame();
@@ -10738,6 +10803,7 @@ int UI_TEST_MAIN(void)
     bad += test_rec();
     bad += test_fam_pages();
     bad += test_ghost();
+    bad += test_seq_mode();
     bad += test_step_rec();
     bad += test_step_rec();
     bad += test_presets_knob();

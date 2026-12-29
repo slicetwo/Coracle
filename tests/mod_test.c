@@ -814,7 +814,7 @@ static void test_ms15(void)
           mod_order_step(MDST_ORDER, MD_N, MD_X1 + 7, 1) == MD_CUT && mod_order_step(MDST_ORDER, MD_N, MD_SHP, 1) == MD_VF &&
           mod_order_step(MDST_ORDER, MD_N, MD_VF + 2, 1) == MD_AMP &&
           mod_order_step(MDST_ORDER, MD_N, MD_INS + 3, 1) == MD_FX && mod_order_step(MDST_ORDER, MD_N, MD_FX + 16, 1) == MD_VEL &&
-          mod_order_step(MDST_ORDER, MD_N, MD_G1 + 7, 1) == MD_RATE && mod_order_step(MDST_ORDER, MD_N, MD_LX + 8, 1) == MD_ENVP &&
+          mod_order_step(MDST_ORDER, MD_N, MD_G1 + 7, 1) == MD_CG && mod_order_step(MDST_ORDER, MD_N, MD_CG + 3, 1) == MD_RATE && mod_order_step(MDST_ORDER, MD_N, MD_LX + 8, 1) == MD_ENVP &&
           mod_order_step(MDST_ORDER, MD_N, MD_ENVP + 11, 1) == MD_MAC && MDST_ORDER[MD_N - 1] == MD_MAC + 7;
     ok &= str_eq(N_MDST[MD_ENVP], "ENV1 ATK") && str_eq(N_MDST[MD_ENVP + 11], "ENV3 REL") && str_eq(N_MSRC[MS_ENV], "ENV 1");
     check("(ms15) MOD's SOURCE and DEST in order: LFOs, ENVs, SLEW RAND S&H, MACROs, the player's; PITCH, EDIT, .., MACROs",
