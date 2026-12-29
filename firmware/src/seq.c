@@ -395,8 +395,12 @@ static void arp_step_add(track_t *t, uint32_t note)
 }
 /* the sequencer's notes on and off (seq_step, seq_release, seq_keep_only): to the voices, or with SOURCE STEPS or BOTH
  * to the ARP. Off: one the ARP holds leaves it, else the voice ends (switched while it sounded: never stuck) */
+static void gx_cut(track_t *t, uint32_t k, uint32_t note);
+static uint8_t gx_n[NTRK];
 static void seq_on(track_t *t, uint32_t note, uint32_t vel)
 {
+    if (gx_n[trk_index(t)])
+        gx_cut(t, trk_index(t), note);              /* ((1.6.1) a stretched one of it: ended first */
     if (arp_steps(t))
         arp_step_add(t, note);
     else
@@ -406,6 +410,42 @@ static void seq_off(track_t *t, uint32_t note)
 {
     if (!arp_drop(t, note, 1))
         trk_note_off(t, note);
+}
+/* ((Coracle 1.6.1) GATE RND's stretch: a step's notes whose gate it made longer than the step go on over the next one,
+ * here (up to 4 a track), each to its own end; the same note again, or the transport stopped, ends one first */
+#define GX_N 4u
+static uint8_t gx_note[NTRK][GX_N] __attribute__((section(".pool")));
+static uint32_t gx_left[NTRK][GX_N] __attribute__((section(".pool")));
+static uint8_t seq_str[NTRK] __attribute__((section(".pool")));   /* (the notes playing: stretched past their step) */
+static void gx_end(track_t *t, uint32_t k, uint32_t i)
+{
+    seq_off(t, gx_note[k][i]);
+    gx_n[k]--;
+    gx_note[k][i] = gx_note[k][gx_n[k]];
+    gx_left[k][i] = gx_left[k][gx_n[k]];
+}
+static void gx_cut(track_t *t, uint32_t k, uint32_t note)   /* (the note again: its tail ends first) */
+{
+    uint32_t i;
+    for (i = 0; i < gx_n[k]; i++)
+        if (gx_note[k][i] == note) {
+            gx_end(t, k, i);
+            return;
+        }
+}
+static void gx_tick(track_t *t, uint32_t k, uint32_t n)
+{
+    uint32_t i = 0;
+    while (i < gx_n[k])
+        if (gx_left[k][i] > n)
+            gx_left[k][i++] -= n;
+        else
+            gx_end(t, k, i);
+}
+static void gx_flush(track_t *t, uint32_t k)
+{
+    while (gx_n[k])
+        gx_end(t, k, 0);
 }
 
 static void rec_note(track_t *t, uint32_t note, uint32_t vel);
@@ -1575,6 +1615,8 @@ static void seq_stop(void)
                 arp_off(&trk[i]);
     for (i = 0; i < NTRK; i++) {
         seq_release(&trk[i]);
+        gx_flush(&trk[i], i);                      /* ((1.6.1) GATE RND's stretched ones too */
+        seq_str[i] = 0;
         trk[i].rh_n = 0;                           /* a recorded note held over the stop: as far as it got */
         trk[i].rat_left = trk[i].rat_ties = 0;
         trk[i].nud = 0;                            /* (Skiff) no NUDGE pending */
@@ -1713,6 +1755,18 @@ static uint32_t rat_vel(const step_t *s, uint32_t v, uint32_t i, uint32_t n)
     x = (int32_t)v + rv * (int32_t)i / (int32_t)(n - 1u);
     return (uint32_t)(x < 1 ? 1 : x > 127 ? 127 : x);
 }
+static int32_t seq_grnd(uint32_t k);               /* ((1.6.1) SEQUENCE's GATE RND: grid.c) */
+/* (1.6.1) a gate at random up to |r| % of a step shorter (r < 0) or longer (r > 0): at least 1/64 of the step, at most
+ * two (CARTESIUS's RNDGATE the same) */
+static uint32_t gate_rnd(uint32_t gate, uint32_t period, int32_t r)
+{
+    int32_t g = (int32_t)gate, d;
+    if (!r || !period)
+        return gate;
+    d = (int32_t)((uint64_t)period * (rng() % (uint32_t)(abs(r) + 1)) / 100u);
+    g += r > 0 ? d : -d;
+    return (uint32_t)clamp(g, (int32_t)(period / 64u) + 1, (int32_t)(period * 2u));
+}
 static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint32_t period, uint32_t skip)
 {
     uint32_t i, j, sg = (uint32_t)clamp((int32_t)mod_gate(t, P_SGATE) + gen_rt[trk_index(t)].goff, 1, 127),   /* ((mutable-seq) the
@@ -1740,6 +1794,21 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
     const engine_t *e = ENGINES[eng_idx(t->eng_req)];
     uint32_t qseq = (t->p[P_QUANT] == QN_SEQ || t->p[P_QUANT] == QN_SEQT) && !(e->keys && e->keys(t, 0) >= 0);
     int32_t qtrn = qseq && t->p[P_QUANT] == QN_SEQT ? t->p[P_TRANS] : 0;
+    gate = gate_rnd(gate, period, seq_grnd(k));      /* ((1.6.1) SEQUENCE's GATE RND) */
+    if (!(skip & SEQ_REP) && seq_str[k]) {           /* ((1.6.1) the last step's notes stretched past it, their gate
+                                                      * still on: they go on, to its end (gx_*) */
+        seq_str[k] = 0;
+        if (t->seq_n && !t->seq_hold && t->seq_off && !(seq_k[k] | seq_tm[k])) {
+            for (i = 0; i < t->seq_n; i++)
+                if (gx_n[k] < GX_N) {
+                    gx_note[k][gx_n[k]] = t->seq_notes[i];
+                    gx_left[k][gx_n[k]++] = t->seq_off;
+                } else {
+                    seq_off(t, t->seq_notes[i]);
+                }
+            t->seq_n = 0;
+        }
+    }
     if (!(skip & SEQ_REP)) {
         t->rat_left = 0;
         t->rat_ties = 0;
@@ -1887,6 +1956,9 @@ static __attribute__((noinline)) void seq_step(track_t *t, const step_t *s, uint
                 t->seq_notes[t->seq_n++] = nn[i];
             }
         t->seq_off = gate;
+        seq_str[k] = (uint8_t)(hits == 1u && seq_grnd(k) > 0 && gate > step_samples(t, period, f));   /* ((1.6.1) GATE
+                                                         * RND + made it longer than its step (only then: SWING's short
+                                                         * steps end their notes as before) */
         /* next step a TIE: keep the notes to it (a ratchet or, Skiff, a flam never slides or ties out); (2.0) a NOTE
          * step tying some of them: those, at the GATE (seq_gate_end; not in RAND: the next one isn't known) */
         t->seq_hold = hits == 1u && !(s->flags & SF_FLAM) && ((s->flags & SF_SLIDE) != 0 || next_tie);
@@ -2058,6 +2130,8 @@ static __attribute__((noinline)) void seq_nudge(track_t *t, uint32_t period, uin
 static void seq_tick(track_t *t, uint32_t n)
 {
     uint32_t period, len;
+    if (gx_n[trk_index(t)])                           /* ((1.6.1) GATE RND's stretched notes, each to its end */
+        gx_tick(t, trk_index(t), n);
     if (t->seq_n && !t->seq_hold) {
         if (t->seq_off > n)
             t->seq_off -= n;

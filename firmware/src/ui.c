@@ -705,7 +705,7 @@ static int page_visible(uint32_t i)
         return 1;                                      /* drums, gen.c kit_place) */
     if (PAGES[i].fam == FAM_SEQ && grd_mode(TSEL) &&   /* (1.6) CARTESIUS: SEQUENCE, then its pages; the steps' NOTES, */
         (PAGES[i].graph == GR_ROLL || PAGES[i].graph == GR_FEEL ||   /* FEEL, PATTERN put by (they stay, unplayed) */
-         (PAGES[i].graph == GR_STEPS && PAGES[i].id[0] != PID_SEQM)))
+         (PAGES[i].graph == GR_STEPS && PAGES[i].id[0] != PID_SEQM)))   /* ((1.6.1) SEQUENCE 2: GATE, DIR) */
         return 0;
     if (PAGES[i].graph == GR_EUCLID || PAGES[i].graph == GR_GRIDS || PAGES[i].graph == GR_MARBLES)   /* ((mutable-seq)
                                                          * the generator GENERATE picked, if the track can play it) */
@@ -1398,6 +1398,7 @@ static void page_none(const char *title)
     ui_say(b, ENGINES[TSEL->eng_req % NENGINES]->name);
 }
 static uint32_t page_of_row(uint32_t i);
+static int on_sequence(void) { return PAGES[page_of_row(ui.page)].id[0] == PID_SEQM; }   /* ((1.6.1) SEQUENCE, a row of it */
 static void open_family(uint32_t fam)
 {
     if (page_vis_first(fam) == NPAGES) {
@@ -1423,7 +1424,7 @@ static void open_family(uint32_t fam)
                 ;
         i = last < NPAGES && PAGES[last].fam == fam && page_visible(last) ? last : page_vis_first(fam);
         if (i != last && PAGES[i].id[0] == PID_SEQM && drum_track(TSEL) && !grd_mode(TSEL))
-            for (i++; i < NPAGES && !(PAGES[i].fam == fam && page_visible(i)); i++)
+            for (i++; i < NPAGES && !(PAGES[i].fam == fam && page_visible(i) && PAGES[page_of_row(i)].id[0] != PID_SEQM); i++)
                 ;                                      /* ((1.6) a kit on STEP: its grid first; SEQUENCE after LISTS */
         ui.page = (uint8_t)(i < NPAGES ? i : page_vis_first(fam));
     }

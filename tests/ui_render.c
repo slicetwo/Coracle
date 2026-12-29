@@ -1099,9 +1099,9 @@ static void setup(int s)
         ui.hot_col = 2; ui.hot_t = 30; break;
     case S_PRESETS_BASS: ui_ptag = PT_BASS; go_page(GR_BROWSE); break;
     case S_STEP: song.rec = 1; go_page(GR_ROLL); ui.cursor = 6; break;
-    case S_PATTERN: my_steps(TSEL); go_title("PATTERN"); ui.cursor = 3; break;   /* ((Skiff S1) with notes) */
+    case S_PATTERN: my_steps(TSEL); go_title("SEQUENCE"); ui.cursor = 3; break;   /* ((Skiff S1) with notes) */
     case S_PATTERN_64:                              /* ((2.5) 4 rows, PEND: PRESETS' card on one line under them */
-        my_steps(TSEL); TSEL->p[P_SLEN] = 64; TSEL->p[P_DIR] = 2; go_title("PATTERN");
+        my_steps(TSEL); TSEL->p[P_SLEN] = 64; TSEL->p[P_DIR] = 2; go_title("SEQUENCE");
         break;
     case S_CHANCE: go_page(GR_FEEL); my_steps(TSEL); step_set_chance(&TSEL->step[0], 65); break;   /* ((2.0) FEEL: on a note) */
     case S_MOTION: go_page(GR_EVENTS); ui.ev_top = 1; break;   /* ((U3, R5) AUTOMATION's top row: PLAY, CLEAR) */

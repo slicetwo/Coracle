@@ -2411,8 +2411,14 @@ static int test_presets_knob(void)
             if (PAGES[i].fam == FAM_SEQ && (step_page(g) || g == GR_FEEL)) {
                 cur_ok &= ui.cursor == 1u && same_snd && same_steps && ui.page == i;
                 n_cur++;
-            } else if (g == GR_STEPS) {                /* ((2.0) PATTERN: DIR, FWD to RVRS) */
-                dir_ok = TSEL->p[P_DIR] == before.p[P_DIR] + 1 && same_steps && ui.cursor == 0u && ui.page == i;
+            } else if (g == GR_STEPS) {                /* ((1.6.1) SEQUENCE (PATTERN gone): DIR on KNOB 3 of its row,
+                                                         * PRESETS nothing) */
+                dir_ok = same_snd && same_steps && ui.cursor == 0u && ui.page == i;
+                if (PAGES[i].id[2] == P_DIR) {
+                    edit_param(2, 1);
+                    dir_ok &= TSEL->p[P_DIR] == before.p[P_DIR] + 1;
+                    TSEL->p[P_DIR] = before.p[P_DIR];
+                }
             } else if (g == GR_DELAY || g == GR_FXDLY) {   /* ((2.5) GLO > DELAY, FX > DELAY: its MODE, STEREO (new) to */
                 mode_ok &= before_mode == DM_STEREO && song.g[G_DMODE] == DM_PING && same_snd && same_steps &&   /* PING */
                            ui.page == i && graph_signature() != gs;   /* (the card in the panel shows it at once) */
@@ -2441,7 +2447,7 @@ static int test_presets_knob(void)
         }
     }
     bad += check("#92 PRESETS on NOTES, FEEL, (Coracle 1.1) RATCHET: the step cursor; the sound and the steps stay", cur_ok && n_cur == 3u);
-    bad += check("(2.0) PRESETS on PATTERN: the track's DIR, the steps and the cursor stay", dir_ok);
+    bad += check("(1.6.1) SEQUENCE: PRESETS nothing, its row's KNOB 3 the track's DIR; the steps and the cursor stay", dir_ok);
     ui_power_on();
     go_page(GR_DELAY);
     frame();
@@ -6421,10 +6427,9 @@ static int test_seq_tools(void)
     ui_power_on();
     go_page(GR_ROLL); frame();
     press(B_SEQ); frames(320);
-    ok = cur_page()->graph == GR_STEPS && str_eq(cur_page()->title, "PATTERN") && msg_is("HOLD [SEQ]: SHORTCUTS");   /* ((Coracle 1.3) NOTES PATTERN FEEL (its
-                                                        * rows) GENERATE LANES TRNSPS AUTOMATION LISTS */
-    press(B_SEQ); frames(320);
-    ok &= cur_page()->graph == GR_FEEL && str_eq(cur_page()->title, "FEEL");
+    ok = cur_page()->graph == GR_FEEL && str_eq(cur_page()->title, "FEEL") && msg_is("HOLD [SEQ]: SHORTCUTS");   /* ((Coracle
+                                                        * 1.3) NOTES FEEL (its rows) GENERATE LANES TRNSPS AUTOMATION
+                                                        * LISTS; (1.6.1) PATTERN in SEQUENCE */
     press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_GEN;                                   /* ((mutable-seq) GENERATE, its generator's */
     press(B_SEQ); frames(320);                                          /* rows only while one is on) */
@@ -6439,7 +6444,7 @@ static int test_seq_tools(void)
     ok &= cur_page()->id[0] == PID_SEQM;                 /* ((1.6) SEQUENCE, SEQ's first */
     press(B_SEQ); frames(320);
     ok &= cur_page()->graph == GR_ROLL;
-    bad += check("  a tap on NOTES: the next SEQ page (PATTERN, FEEL, GENERATE, LANES, TRNSPS, AUTOMATION, LISTS, "
+    bad += check("  a tap on NOTES: the next SEQ page (FEEL, GENERATE, LANES, TRNSPS, AUTOMATION, LISTS, "
                  "(1.6) SEQUENCE, NOTES; (1.5.1) their rows SELECT's; the hint first)", ok);
 
     /* the whole sequence: REVERSE (a note's ties stay after it), SHIFT, CLEAR, locks, LEN, silent keys, undo */
@@ -7923,9 +7928,9 @@ static int test_bpm_lock(void)
         ui.msg_t = 0; fm1_ms += 1200u;
         b0 = song.g[G_BPM];
         turn(EN_SELECT, 1);
-        ok &= str_eq(cur_page()->title, i ? "PATTERN" : "ENV 2") && song.g[G_BPM] == b0 && !ui.msg_t && !ui.bpm_t;
+        ok &= str_eq(cur_page()->title, i ? "FEEL" : "ENV 2") && song.g[G_BPM] == b0 && !ui.msg_t && !ui.bpm_t;
     }
-    bad += check("(Skiff phase 8) BPM LOCK ON: on a page SELECT turns the pages (ENV 2, PATTERN), no tempo, no message", ok);
+    bad += check("(Skiff phase 8) BPM LOCK ON: on a page SELECT turns the pages (ENV 2, (1.6.1) FEEL), no tempo, no message", ok);
 
     /* ON: GLO > GLOBAL's BPM knob */
     go_title("GLOBAL"); frame();
@@ -8768,7 +8773,7 @@ static int test_lock_src_seq(void)
     uint32_t k, ok;
     ui_power_on();
     sel_set(3);                                         /* T4: DRUM */
-    go_title("PATTERN"); frame();
+    go_title("SEQUENCE"); frame();
     go_title("NOTES"); frame();
     ok = TSEL->eng_req == ENGI_DRUM && !ui.plk_src && lock_id(3) != P_SGATE;
     for (k = 0; k < 4u; k++)
@@ -9150,9 +9155,9 @@ static int test_u3(void)
     ok &= mod_dead(TSEL, 0) && mod_dead(TSEL, 1) && mod_dead(TSEL, 2) && !mod_dead(TSEL, 3) && mod_dead(TSEL, 5);
     go_title("NOTES"); frame();
     press(B_SEQ); frames(320);
-    ok &= cur_page()->graph == GR_STEPS;                /* ((2.0) NOTES: a drum track's grid; (Coracle 1.3) PATTERN next */
+    ok &= cur_page()->graph == GR_FEEL;                 /* ((2.0) NOTES: a drum track's grid; (1.6.1) FEEL next (PATTERN gone) */
     bad += check("U3 N5: DRUM: no ENV, no SCL (their buttons say so), MOD's LFO to PIT CUT SHAPE and ENV routes dimmed (LFO "
-                 "AMP not), NOTES then PATTERN", ok);
+                 "AMP not), NOTES then FEEL", ok);
     ui_power_on();                                      /* N3: a page the track no longer has */
     go_title("ENV"); frame();
     set_engine_of(TSEL, ENGI_FM6);
@@ -9412,12 +9417,14 @@ static int test_select_pages(void)
     go_title("NOTES"); frame();
     cur = ui.cursor;
     turn(EN_SELECT, 1);
-    ok = str_eq(cur_page()->title, "PATTERN") && ui.cursor == cur;   /* ((Coracle 1.3) PATTERN second, FEEL after */
-    turn(EN_SELECT, 1);
-    ok &= str_eq(cur_page()->title, "FEEL") && ui.cursor == cur;
-    turn(EN_SELECT, -2);
+    ok = str_eq(cur_page()->title, "FEEL") && ui.cursor == cur;   /* ((1.6.1) FEEL after NOTES; before it SEQUENCE's row */
+    turn(EN_SELECT, -1);
     ok &= str_eq(cur_page()->title, "NOTES") && ui.cursor == cur;
-    bad += check("SELECT on the SEQ pages: NOTES, PATTERN, FEEL and back, the cursor kept", ok);
+    turn(EN_SELECT, -1);
+    ok &= str_eq(cur_page()->title, "SEQUENCE 2") && ui.cursor == cur;
+    turn(EN_SELECT, 1);
+    ok &= str_eq(cur_page()->title, "NOTES") && ui.cursor == cur;
+    bad += check("SELECT on the SEQ pages: NOTES, FEEL, back, (1.6.1) SEQUENCE's row (GATE GATE RND DIR); the cursor kept", ok);
     {   /* ((Coracle 1.3) the rows: the footer's [SELECT] the next one by its word, the next page by its title; the page
          * counted once with its rows ("3/8"), the row in the panel ("2/2") */
         char hb[16], ti[20];
@@ -9426,23 +9433,23 @@ static int test_select_pages(void)
         go_title("FEEL"); frame();
         ok &= row_hint(hb, sizeof hb) && str_eq(hb, "RATCHET") && page_rows(ui.page, &r) == 2u && r == 0u;
         page_pos(ti);
-        ok &= str_eq(ti, "4/9");                         /* ((1.6) SEQUENCE first) */
+        ok &= str_eq(ti, "3/8");                         /* ((1.6) SEQUENCE first; (1.6.1) PATTERN gone) */
         go_title("RATCHET"); frame();
         ok &= row_hint(hb, sizeof hb) && str_eq(hb, "GENERATE") && page_rows(ui.page, &r) == 2u && r == 1u;
         page_pos(ti);
-        ok &= str_eq(ti, "4/9");
+        ok &= str_eq(ti, "3/8");
         go_page(GR_KLANES); frame();                    /* (EDIT > LANES, a kit's levels, is another "LANES") */
         ok &= str_eq(cur_page()->title, "LANES") && row_hint(hb, sizeof hb) && str_eq(hb, "DIV");
         go_title("TRNSPS"); frame();
         ok &= row_hint(hb, sizeof hb) && str_eq(hb, "STEPS 1-4");
         page_pos(ti);
-        ok &= str_eq(ti, "7/9");
+        ok &= str_eq(ti, "6/8");
         go_title("TRNSPS 5-8"); frame();
         ok &= row_hint(hb, sizeof hb) && str_eq(hb, "AUTOMATION");
-        go_title("PATTERN"); frame();
-        ok &= !row_hint(hb, sizeof hb);                 /* (no rows: no hint) */
+        go_title("SEQUENCE"); frame();
+        ok &= row_hint(hb, sizeof hb) && str_eq(hb, "SEQUENCE 2");   /* ((1.6.1) its row: GATE GATE RND DIR */
         bad += check("(Coracle 1.3) rows: [SELECT] RATCHET, GENERATE, DIV, STEPS 1-4, AUTOMATION; FEEL and RATCHET "
-                     "both 3/8, TRNSPS 6/8; PATTERN none", ok);
+                     "both 3/8, TRNSPS 6/8; (1.6.1) SEQUENCE its row", ok);
         {   /* ((Coracle 1.3) FEEL's grids redraw as a knob turns, not when the cursor leaves the step: CHANCE, the
              * ratchet's VEL, GATE in the panel's signature */
             track_t *ft = TSEL;

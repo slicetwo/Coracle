@@ -753,7 +753,7 @@ static int step_gates(void)
     hold(B_SAVE);
     bad += check("  SAVE held: the lock undone", ok && !motion_lock_get(t, 3, P_SGATE, &v));
     open_family(FAM_SEQ);                                /* ((2.0.2, #56) PATTERN is no lock source: a step held on */
-    go_title("PATTERN");                                 /* NOTES after it keeps the sound's knobs, LENGTH its GATE) */
+    go_title("SEQUENCE");                                /* NOTES after it keeps the sound's knobs, LENGTH its GATE) */
     frame();
     go_page(GR_ROLL);
     ui.cursor = 5;                                       /* (the roll: the step being entered, its note key held: */

@@ -905,14 +905,14 @@ static const page_t PAGES[] = {
     {"ARP 2", FAM_ARP, SC_TRACK, GR_ARP2, {P_ASWING, P_APROB, P_AHOLD, P_AORDER}},
     {"ARP 3", FAM_ARP, SC_TRACK, GR_ARP2, {P_ASRC, 0xFF, 0xFF, 0xFF}, 2},   /* ((Coracle 1.4) ARP 2's second row: SOURCE */
     {"SEQUENCE", FAM_SEQ, SC_TRACK, GR_STEPS, {PID_SEQM, P_SLEN, P_SDIV, P_SSWING}},   /* ((Coracle 1.6) SEQ's first:
-                                                         * MODE (STEP, CARTESIUS), the pattern's LENGTH DIV SWING;
-                                                         * PRESETS DIR, as PATTERN's */
+                                                         * MODE (STEP, CARTESIUS), the pattern's LENGTH DIV SWING */
+    {"SEQUENCE 2", FAM_SEQ, SC_TRACK, GR_STEPS, {P_SGATE, PID_GRND, P_DIR, 0xFF}, 2},   /* ((1.6.1) its row under it:
+                                                         * GATE, GATE RND, DIR; PATTERN's, which is gone) */
     {"NOTES", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3}},   /* (Skiff 2.0, D: STEP ROLL CHANCE PLAY as two pages) the roll:
                                                          * PITCH START LENGTH VELOCITY of the selection (a DRUM track:
                                                          * the grid, LANE HIT ACC VELOCITY); PRESETS the step */
     /* ((Coracle 1.3) SEQ: NOTES, PATTERN, FEEL, GENERATE, LANES, TRNSPS, AUTOMATION, LISTS; FEEL, GENERATE, LANES and
      * TRNSPS with rows (.row: SELECT moves through them, the footer counts them as their page) */
-    {"PATTERN", FAM_SEQ, SC_TRACK, GR_STEPS, {P_SLEN, P_SDIV, P_SSWING, P_SGATE}},   /* (2.0) PRESETS: the track's DIR */
     {"FEEL", FAM_SEQ, SC_STEP, GR_FEEL, {0xFF, 0xFF, 0xFF, 0xFF}},   /* CHANCE NUDGE TYPE GATE (the step's own) */
     {"RATCHET", FAM_SEQ, SC_STEP, GR_FEEL, {0xFF, 0xFF, 0xFF, 0xFF}, 1},   /* ((Coracle 1.1) RATCHET RHYTHM VEL SPEED
                                                          * (ui.c feel_base); (1.3) FEEL's second row */
@@ -964,9 +964,12 @@ static const char *const N_GSEEK[] = {"SEEK", "STUTTER", "SLEEP"};
 #define GPAT(p, l, f, d) PD(p " LENGTH", F_INT, 1, 64, l), PD(p " FILL", F_INT, 0, 64, f), PE(p " DIV", N_GDIV, d), PD(p " PROB", F_INT, 0, 100, 100)
 #define GRATD(p) {p " RATCH", N_GRAT, 1, 8, 1, F_ENUM, 0}, PD(p " RAMP", F_INT, -100, 100, 0)
 static const param_desc_t GRD_D[32] = {
-    GPAT("X", 16, 7, 13), GPAT("XT", 16, 0, 13), GPAT("Y", 16, 3, 13), GPAT("YT", 16, 0, 13),
+    GPAT("X", 16, 7, 13), GPAT("XT", 16, 0, 13), GPAT("Y", 16, 3, 13),
+    PD("YT LENGTH", F_INT, 1, 64, 16), PD("GATE RND", F_INT, -100, 100, 0), PE("YT DIV", N_GDIV, 13), PD("YT PROB", F_INT, 0, 100, 100),   /* ((1.6.1)
+                                                         * 13: SEQUENCE's GATE RND, GV_GRND) */
     PE("TRIG OUT", N_GTRIG, 2), PD("X SWING", F_INT, 0, 100, 0), PD("Y SWING", F_INT, 0, 100, 0), PD("-", F_INT, 0, 0, 0),
-    PD("X GATE", F_INT, 1, 100, 80), PD("X RANDOM", F_INT, 0, 100, 0), PD("Y GATE", F_INT, 1, 100, 80), PD("Y RANDOM", F_INT, 0, 100, 0),
+    PD("X GATE", F_INT, 1, 100, 80), PD("X RNDGATE", F_INT, -100, 100, 0), PD("Y GATE", F_INT, 1, 100, 80), PD("Y RNDGATE", F_INT, -100, 100, 0),   /* ((1.6.1)
+                                                         * RNDGATE (RANDOM before), both ways: - shorter, + longer) */
     GRATD("X"), GRATD("Y"),
     PD("X VEL", F_INT, 1, 127, 92), PD("X RANDOM", F_INT, 0, 100, 15), PD("Y VEL", F_INT, 1, 127, 92), PD("Y RANDOM", F_INT, 0, 100, 15)};
 static const param_desc_t GRD_DMODE = PE("MODE", N_GSEEK, 0);
@@ -1009,6 +1012,11 @@ static const char *const N_SEQM[] = {"STEP", "CART"};   /* ("CARTESIUS" fits no 
 static int seq_cart_page(const page_t *pg) { return pg->id[0] == PID_SEQM && grd_mode(TSEL); }
 static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **valp)
 {
+    if (pg->id[slot & 3u] == PID_GRND) {             /* (1.6.1) GATE RND: each note's gate, at random, up to so many
+                                                      * % of a step shorter (-) or longer (+) */
+        *valp = &grd[(uint32_t)(TSEL - trk) % NTRK][GV_GRND];
+        return &GRD_D[GV_GRND];
+    }
     if (pg->id[slot & 3u] == PID_SEQM) {             /* (1.6) SEQUENCE's MODE (a kit too: its drums) */
         static const param_desc_t M = PE("MODE", N_SEQM, 0);
         static int16_t mv;

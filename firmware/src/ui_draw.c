@@ -814,8 +814,8 @@ static void draw_foot(void)
     } else if (tiles && !ui_hints_off) {               /* (Skiff 2.0) NOTES, FEEL: PRESETS the cursor (SHIFT + PRESETS, the
                                                         * selection: SHIFT's map); NOTES' keys (REC off: they pick, on:
                                                         * they write); PATTERN's PRESETS */
-        if (seq_cart_page(pg)) {
-            ;                                          /* ((1.6) SEQUENCE in CARTESIUS: no DIR) */
+        if (on_sequence()) {
+            ;                                          /* ((1.6.1) SEQUENCE: DIR its KNOB 3, PRESETS nothing) */
         } else if (pg->graph == GR_STEPS || pg->graph == GR_DELAY) {
             cv_key_hint(8, ly - KC_TY, KC_PRESETS, pg->graph == GR_DELAY ? "MODE" : "DIR", 1, T_BG);
         } else {

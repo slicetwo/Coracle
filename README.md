@@ -35,7 +35,7 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
 - **Pages as rows** (1.4): a sound's related knobs on one page, two to four rows of four, the row SELECT is on
   outlined and the others dimmed (OSC, TONE, FILTER, VOICE on every engine; LFO 1–4 each with its modes; FX with
   DRIVE; ARP 2 with SOURCE; GLO's DELAY and REVERB; GENERATE with BOXIES). See [Pages as rows](#pages-as-rows-coracle-14).
-- **Sequencer pages** (1.3): eight, some with rows SELECT steps through: NOTES, PATTERN, FEEL (CHANCE and RATCHET
+- **Sequencer pages** (1.3): eight, some with rows SELECT steps through: SEQUENCE (1.6; PATTERN's in it, 1.6.1), NOTES, FEEL (CHANCE and RATCHET
   together), GENERATE (its generator's rows), LANES, TRNSPS, AUTOMATION, LISTS. See [the SEQ pages](#the-seq-pages-coracle-13).
 - **Play directions:** six more (CONV, DIVG, PEND, ODEV, WALK, SHUF); trig conditions **1ST** and **!1ST**.
 - **Engines:** **TABLE** (wavetables) and **WEST** (a west-coast complex oscillator with a low-pass gate and filter
@@ -354,7 +354,7 @@ MENU › DISPLAY › PLAYHEAD LINE leaves HOME's playhead a line, without the to
   entered over it, in every voice mode. **SHIFT + OCT− / OCT+** copy and paste the selection, **SHIFT + EDIT** deletes it
   (on the drum grid copy and paste follow the LANE: a figure moved from lane to lane). SEQ › FEEL, 16 tiles, sets
   CHANCE (OFF, 1–100 %, then the trig conditions), NUDGE and TYPE (accent, slide) on every
-  selected step. A new note is 1 STEP long (PATTERN's GATE 100 %); PATTERN's PRESETS turns the direction. (2.5) With a
+  selected step. A new note is 1 STEP long (SEQUENCE's GATE 100 %); SEQUENCE's DIR (KNOB 3 of its row) is the direction. (2.5) With a
   note in the selection, NOTES' footer says SHIFT + EDIT: DELETE
 - **RATCHET** (Coracle 1.1; 1.3: FEEL's second row): RATCHET (×1–8, FLAM), **RHYTHM** (EVEN;
   SWING, long-short pairs; GALLOP, short-short-long; FIRST or LAST, that hit as long as all the others), **VEL** (−127 to +127, in velocity: the first hit at the step's velocity, the last
@@ -445,7 +445,7 @@ MENU › DISPLAY › PLAYHEAD LINE leaves HOME's playhead a line, without the to
 - **Screen and LEDs:** the BLOCKS look in Barlow Condensed with Fukiai icons; six themes; MENU › LARGE for tall
   cards ((2.5, #97) HOME's six sounds named under them); messages say the way out; idle buttons glow, what can be
   pressed breathes, never blinks. (2.5) Where PRESETS does something special, a card of its own says what (DELAY's
-  MODE, PATTERN's DIR, INSERT's MIX); HOME tapped shows each theme's own view of the voices (QUARK's particles, SKIFF's
+  MODE, INSERT's MIX); HOME tapped shows each theme's own view of the voices (QUARK's particles, SKIFF's
   sea and boat, CRYPT's creatures)
 - **USB and MIDI:** class-compliant MIDI in and out, TRS MIDI in, a stereo USB audio input to record the
   master on a computer; channels 1–6 play tracks 1–6 (MENU › MIDI IN CH1-6), and (1.3) each track can listen on a
@@ -568,8 +568,11 @@ TIME .. CHO FDBK), the sequencer's (VEL, TIME, GATE, the generator's G1–G8), t
 whole range), the MACROs. RAND is a new value each note.
 
 **CARTESIUS** (1.6) is a sequencer of its own, picked on **SEQ › SEQUENCE**, SEQ's first page: its **MODE** knob is
-**STEP** (the pattern's steps, as always) or **CART**. LENGTH, DIV and SWING beside it are the pattern's. In CART, SEQ
-shows SEQUENCE and then CARTESIUS's pages; NOTES, FEEL and PATTERN are put by (the steps are kept, and come back with
+**STEP** (the pattern's steps, as always) or **CART**. LENGTH, DIV and SWING beside it are the pattern's; under them
+(1.6.1, PATTERN's page before) **GATE**, **GATE RND** and **DIR**. GATE RND (−100..+100) makes each note, at random, up
+to that much of a step shorter (−) or longer (+); a note made longer than its step goes on over the next one (that
+one's notes start meanwhile), up to two steps, unless the same note plays again. In CART, SEQ shows SEQUENCE's first
+row and then CARTESIUS's pages; NOTES and FEEL are put by (the steps are kept, and come back with
 STEP), and the GENERATE knob keeps the generator STEP had (EUCLID, GRILL or BOXIES). On a drum track too: there its
 notes are the kit's drums. CARTESIUS has sixteen notes in a 4 × 4 grid and one place on it. Two
 Euclidean patterns move that place, **X** along the row and **Y** down the column, each round to the start of its row or
@@ -579,7 +582,7 @@ column.
   track's) and **PROB**. A hit that PROB drops moves nothing. X and Y in the same moment are one diagonal move and one
   note, its gate, velocity and ratchet the average of the two (the ratchet rounded up). The picture shows the grid and
   both patterns.
-- **SETTINGS:** **TRIG OUT** (which moves play: X, Y or XY), X and Y **SWING**; **GATE** and its **RANDOM** (up from
+- **SETTINGS:** **TRIG OUT** (which moves play: X, Y or XY), X and Y **SWING**; **GATE** and its **RNDGATE** (1.6.1: RANDOM before, and both ways now: − shorter, + longer, as SEQUENCE's GATE RND) (up from
   GATE); **RATCH** (OFF, x2 to x8: the same note again, evenly in the step; it never moves X or Y) and **RAMP** (the
   repeats fade up or down); **VEL** and its RANDOM.
 - **NOTES:** a knob a note, along the SCALE. **STEPS:** each step ON or OFF; PRESETS picks what an OFF step does:
@@ -618,10 +621,9 @@ SELECT brings next:
 
 | Page | Rows | Knobs |
 | --- | --- | --- |
+| SEQUENCE | 2 | (1.6) SEQ's first page (a drum track's after LISTS on STEP: SEQ opens its grid): MODE (STEP, CART), LENGTH, DIV, SWING; (1.6.1) under them GATE, GATE RND (−100..+100), DIR (STEP only) |
 | NOTES | 1 | PITCH, START, LENGTH (whole steps), VELOCITY (a drum track: LANE, HIT, ACC (1.5.1: ON, GHOST or --), VELOCITY) |
-| PATTERN | 1 | LENGTH, DIV, SWING, GATE; PRESETS the direction |
-| FEEL | 2 | CHANCE, NUDGE, TYPE, GATE (the step's own; TRACK: PATTERN's); then RATCHET, RHYTHM, VEL, SPEED. Both grids shown, the ratchet's hits as bars (their timing and velocity) |
-| SEQUENCE | 1 | (1.6) SEQ's first page on a melodic track: MODE (STEP, CART), LENGTH, DIV, SWING; PRESETS the DIR (STEP) |
+| FEEL | 2 | CHANCE, NUDGE, TYPE, GATE (the step's own; TRACK: SEQUENCE's GATE); then RATCHET, RHYTHM, VEL, SPEED. Both grids shown, the ratchet's hits as bars (their timing and velocity) |
 | GENERATE | 1–4 | (1.6: on CARTESIUS GENERATE, DIV; X; Y, with SETTINGS, NOTES and STEPS as pages after it) GENERATE, RESET, PRINT; then the generator's own rows (EUCLID; GRILL, DENSITY; BOXIES 1–3: (1.4) all four rows on one page) |
 | LANES | 2 | NOTE, VEL, CHNC, RTCH: their LENGTH, then their DIV |
 | TRNSPS | 3 | LENGTH, DIV, RND, RANGE; steps 1–4; steps 5–8 |
@@ -832,7 +834,7 @@ by the keys, with what each key is in Skiff.
 - **EDIT** opens the EDIT pages everywhere; on NOTES with REC armed it clears the cursor step
 - **SELECT** turns the pages of a family (in the MENU, its tabs); **GLO + SELECT** sets the tempo (MENU › BPM LOCK,
   on by default)
-- **PRESETS** changes the sound; on NOTES and FEEL it moves the step cursor, on PATTERN it turns the direction, on
+- **PRESETS** changes the sound; on NOTES and FEEL it moves the step cursor, on
   lists it picks, (2.5) on DELAY it turns the MODE and on INSERT the MIX (a card says so). With SAVE › PRESETS' LIST
   on a type (BASS, PAD ..) it steps through that type only
 - On NOTES and FEEL, **SHIFT + PRESETS** stretches the selection over a range of steps, **SHIFT + OCT− / OCT+** copy

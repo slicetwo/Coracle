@@ -423,7 +423,7 @@ static void graph_steps(const track_t *t, uint16_t c)
         else if (song.playing && i == t->seq_idx)
             cv_rect(x, y + bh + 2 - sm, 9, 2, UX_CRYPT ? CR_GOLD : T_TEXT);
     }
-    if (!sm && !fr.on) {                             /* ((Skiff 2.0) the track's DIR, PRESETS': (2.5, 5B) its card, under
+    if (!sm && !fr.on && !on_sequence()) {   /* ((1.6.1) not SEQUENCE: DIR its KNOB 3) ((Skiff 2.0) the track's DIR, PRESETS': (2.5, 5B) its card, under
                                                       * the rows, right (a short pattern: where the rows' fourth is) */
         int32_t y = y0 + (int32_t)((len + 15u) / 16u) * pitch - (pitch - bh) + 5, bot = (int32_t)graph_h() - cv_oy - 2;
         uint32_t d = (uint32_t)t->p[P_DIR] % NELEM(N_DIR);   /* (bot: the panel's foot, on this scale) */

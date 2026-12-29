@@ -570,9 +570,9 @@ static int nudge(void)
         ok &= t->step[1].nudge == NUDGE_MAX && !t->step[3].nudge;
         frame();
         ok &= strstr(ui.col[1], "|+31|") != 0;
-        go_page(GR_STEPS);
-        turn(EN_PRESET, 2);
-        bad += check("SEQ > FEEL: KNOB 2 ((Coracle 1.1.2)) the cursor step's NUDGE (-32..31), the card +31 /64; PATTERN's PRESETS DIR",
+        go_title("SEQUENCE 2");                         /* ((1.6.1) DIR: KNOB 3 of SEQUENCE's row, PATTERN's PRESETS before) */
+        turn(EN_K3, 2);
+        bad += check("SEQ > FEEL: KNOB 2 ((Coracle 1.1.2)) the cursor step's NUDGE (-32..31), the card +31 /64; SEQUENCE's DIR",
                      ok && t->p[P_DIR] == DIR_PING);
         t->step[1].nudge = NUDGE_MIN;
         t->p[P_DIR] = DIR_FWD;

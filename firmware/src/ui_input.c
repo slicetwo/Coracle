@@ -1700,6 +1700,11 @@ static void edit_param(uint32_t slot, int32_t steps)
     d = page_desc(pg, slot, &vp);
     if (!d || !vp || d->max == d->min)
         return;
+    if (pg->id[slot & 3u] == PID_GRND) {                  /* (1.6.1) GATE RND */
+        *vp = (int16_t)param_turn(d, *vp, steps);
+        ui.force = 1;
+        return;
+    }
     if (pg->id[slot & 3u] == PID_SEQM) {                  /* (1.6) SEQUENCE's MODE */
         seq_mode_set(TSEL, steps > 0);
         return;
@@ -2108,8 +2113,8 @@ static void presets_turn(int32_t s)
         edit_param(0, s);                                 /* KNOB 1's */
         ui.hot_col = 0;
         ui.hot_t = 40;
-    } else if (pg->fam == FAM_SEQ && g == GR_STEPS && seq_cart_page(pg)) {
-        ;                                                 /* ((1.6) SEQUENCE in CARTESIUS: no DIR to set) */
+    } else if (pg->fam == FAM_SEQ && g == GR_STEPS && on_sequence()) {
+        ;                                                 /* ((1.6.1) SEQUENCE: DIR its KNOB 3) */
     } else if (pg->fam == FAM_SEQ && g == GR_STEPS) {     /* ((2.0) PATTERN: DIR, PLAY's KNOB 3 before) */
         track_t *t = TSEL;
         t->p[P_DIR] = (int16_t)param_turn(track_desc(t, P_DIR), t->p[P_DIR], s);
