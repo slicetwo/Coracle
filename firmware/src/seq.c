@@ -1763,7 +1763,10 @@ static uint32_t gate_rnd(uint32_t gate, uint32_t period, int32_t r)
     int32_t g = (int32_t)gate, d;
     if (!r || !period)
         return gate;
-    d = (int32_t)((uint64_t)period * (rng() % (uint32_t)(abs(r) + 1)) / 100u);
+    {   /* (32-bit, no libc abs on the unit) */
+        uint32_t x = rng() % (uint32_t)((r < 0 ? -r : r) + 1);
+        d = (int32_t)(period / 100u * x + period % 100u * x / 100u);
+    }
     g += r > 0 ? d : -d;
     return (uint32_t)clamp(g, (int32_t)(period / 64u) + 1, (int32_t)(period * 2u));
 }

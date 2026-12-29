@@ -219,7 +219,7 @@ static __attribute__((noinline)) void grd_tick(track_t *t, uint32_t n)
             uint32_t o = a * 2u, u = r->u[o], len = u / GRD_16 * s + u % GRD_16 * s / GRD_16;
             int32_t g = v[GV_GATE + o], q = v[GV_VEL + o], z = v[GV_VEL + o + 1u];
             if (v[GV_GATE + o + 1u])                   /* ((1.6.1) RNDGATE both ways: - shorter, + longer) */
-                g += (v[GV_GATE + o + 1u] > 0 ? 1 : -1) * (int32_t)(rng() % (uint32_t)(abs(v[GV_GATE + o + 1u]) + 1));
+                g += (v[GV_GATE + o + 1u] > 0 ? 1 : -1) * (int32_t)(rng() % (uint32_t)((v[GV_GATE + o + 1u] < 0 ? -v[GV_GATE + o + 1u] : v[GV_GATE + o + 1u]) + 1));
             q += z > 0 ? q * ((int32_t)(rng() % (uint32_t)(2 * z + 1)) - z) / 100 : 0;
             ax++;
             per += len;
