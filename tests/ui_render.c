@@ -1909,12 +1909,12 @@ static void setup(int s)
         for (i = 0; i < NPAGES; i++) if (s == S_KIT_BOX ? PAGES[i].graph == GR_GEN : PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_NOTE) ui.page = (uint8_t)i;
         break; }
     case S_CART_GEN: case S_CART_PAT: case S_CART_SET: case S_CART_NOTES: case S_CART_STEPS: case S_CART_HOME: {   /* (1.6) CARTESIUS */
-        uint32_t i, j, k = song.sel, id = s == S_CART_PAT ? 0 : s == S_CART_SET ? GV_TRIG : s == S_CART_NOTES ? GV_NOTE : GV_ON;
+        uint32_t i, j, k = song.sel, id = s == S_CART_GEN ? 0 : s == S_CART_PAT ? 2 : s == S_CART_SET ? GV_TRIG : s == S_CART_NOTES ? GV_NOTE : GV_ON;
         for (i = 0; i < NTRK; i++) grd_default(grd[i], i);
         TSEL->p[P_GEN] = GEN_CART; grr[k].moved = grr[k].playing = 1; grr[k].vx = 2; grr[k].vy = s == S_CART_STEPS ? 0 : 1; song.playing = 1;
         for (j = 0; j < 16u; j++) grd[k][GV_ON + j] = (0xB7DBu >> j) & 1u;
         grd[k][0] = 16; grd[k][1] = 5; grd[k][8] = 7; grd[k][9] = 2; grd[k][10] = 10; grr[k].last[0] = 6; grr[k].last[2] = 4; grd[k][GV_RAT + 2] = 3; grd[k][GV_RAT + 3] = -60; grd[k][GV_MODE] = 0;
-        for (i = 0; i < NPAGES; i++) if (s == S_CART_GEN ? PAGES[i].graph == GR_GEN : PAGES[i].graph == GR_GRID && PAGES[i].id[0] == id) ui.page = (uint8_t)i;
+        for (i = 0; i < NPAGES; i++) if (PAGES[i].graph == GR_GRID && PAGES[i].id[0] == id) ui.page = (uint8_t)i;   /* ((1.6.2) GEN: X Y, PAT: its row) */
         ui.home = s == S_CART_HOME;
         break; }
     case S_GEN_TOOLS_LOCK:                          /* ((mutable-seq) SEQ TOOLS on MARBLES: T LOCK on, X LOCK off */

@@ -926,7 +926,8 @@ static const page_t PAGES[] = {
     {"BOXIES 2", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBLEN, P_MBRANGE, P_MBT, P_MBTBIAS}, 2},
     {"BOXIES 3", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBRAT, P_MBGRND, P_MBPOLY, 0xFF}, 2},   /* ((ms20); (Coracle 1.1) NOTES) */
 #define GPG(t, i, r) {t, FAM_SEQ, SC_TRACK, GR_GRID, {(i), (i) + 1, (i) + 2, (i) + 3}, r}
-    GPG("X", 0, 2), GPG("Y", 8, 2),                      /* (1.6: CARTESIUS, grid.c: GENERATE's rows, then three pages) */
+    {"X Y", FAM_SEQ, SC_TRACK, GR_GRID, {0, 1, 8, 9}},   /* ((1.6.2) CARTESIUS's first (GENERATE's rows X, Y before): both */
+    {"X Y 2", FAM_SEQ, SC_TRACK, GR_GRID, {2, 3, 10, 11}, 2},   /* LENGTHs and FILLs at once; the DIVs and PROBs under */
     {"SETTINGS", FAM_SEQ, SC_TRACK, GR_GRID, {GV_TRIG, GV_XSW, GV_YSW, 0xFF}}, GPG("GATE", GV_GATE, 2), GPG("RATCHET", GV_RAT, 2), GPG("VELOCITY", GV_VEL, 2),
     GPG("NOTES", GV_NOTE, 0), GPG("5 - 8", GV_NOTE + 4, 2), GPG("9 - 12", GV_NOTE + 8, 2), GPG("13 - 16", GV_NOTE + 12, 2),
     GPG("STEPS", GV_ON, 0), GPG("5 - 8", GV_ON + 4, 2), GPG("9 - 12", GV_ON + 8, 2), GPG("13 - 16", GV_ON + 12, 2),

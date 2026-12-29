@@ -3172,7 +3172,8 @@ static void draw_graph(void)
     int32_t pad = graph_pad();                       /* (Skiff) BLOCKS: the panel 16 px taller (ui.c foot_less): ADSR and
                                                       * LFO grow into it, the fixed layouts sit centred, pad lower */
     uint32_t sr, sn = stk_rows(&sr), sh = graph_h(); /* ((Coracle 1.4) stacked rows: drawn full size, squashed to sh */
-    int cart = sn && sh && grd_mode(t) && !fr.on && PAGES[page_of_row(ui.page)].graph == GR_GEN;   /* (1.6) drawn for its room */
+    int cart = sn && sh && grd_mode(t) && !fr.on && (PAGES[page_of_row(ui.page)].graph == GR_GEN ||   /* (1.6) drawn for its room */
+               (PAGES[page_of_row(ui.page)].graph == GR_GRID && PAGES[page_of_row(ui.page)].id[0] == 0u));   /* ((1.6.2) X Y */
     if (cart)                                        /* (whichever of its rows SELECT is on) */
         pg = &PAGES[page_of_row(ui.page)];
     if (sn && !sh)                                   /* (four rows: none) */
@@ -3318,6 +3319,10 @@ static void draw_graph(void)
             break;
         case GR_GEN:                                 /* ((mutable-seq) the generators) */
             graph_gen(t, c);
+            break;
+        case GR_GRID:                                /* ((1.6.2) X Y: CARTESIUS's grid, X and Y, as GENERATE drew it */
+            if (pg->id[0] == 0u)
+                graph_gen(t, c);
             break;
         case GR_KLANES:                              /* ((ms17)) */
             cv_oy = 0;

@@ -105,8 +105,10 @@ int main(void)
     for (i = 0; i < NPAGES && PAGES[i].graph != GR_GEN; i++) ; trk[0].p[P_GEN] = GEN_MARBLES; trk[0].p[P_GOWN] = 0; gen_adopt(&trk[0]); trk[0].p[P_MBSPRD] = 99;
     ui.page = i; edit_param(0, 1); ck("GENERATE's KNOB 1, right of BOXIES: still BOXIES (CARTESIUS: SEQUENCE's MODE)", gen_mode(&trk[0]) == GEN_MARBLES);
     for (k = 0; k < NPAGES && PAGES[k].id[0] != PID_SEQM; k++) ; ui.page = k; edit_param(0, 1);
-    ui.page = i; { uint32_t r; ck("SEQUENCE's MODE right: CARTESIUS; GENERATE's rows X and Y, no PRINT", grd_mode(&trk[0]) && page_rows(ui.page, &r) == 3 && !act_cols()); }
-    k = trk[0].p[P_SDIV]; edit_param(2, 1); ck("KNOB 3 there: the track's DIV", trk[0].p[P_SDIV] != (int)k);
+    { uint32_t r, xy; for (xy = 0; xy < NPAGES && !(PAGES[xy].graph == GR_GRID && PAGES[xy].id[0] == 0u); xy++) ;   /* ((1.6.2) X Y, GENERATE put by) */
+      ck("SEQUENCE's MODE right: CARTESIUS; GENERATE put by, X Y (X/Y LENGTH FILL; DIV PROB its row), no PRINT", grd_mode(&trk[0]) && !page_visible(i) && page_visible(xy) && page_rows(xy, &r) == 2 &&
+         PAGES[xy].id[1] == 1u && PAGES[xy].id[2] == 8u && PAGES[xy].id[3] == 9u && PAGES[xy + 1u].id[0] == 2u && PAGES[xy + 1u].id[3] == 11u && (ui.page = (uint8_t)xy, !act_cols()));
+      g = grd[0]; k = (uint32_t)g[9]; ui.page = (uint8_t)xy; edit_param(3, 1); ck("X Y's KNOB 4: Y FILL", g[9] == (int)k + 1); g[9] = (int16_t)k; }
     for (k = 0; k < NPAGES && PAGES[k].id[0] != PID_SEQM; k++) ; ui.page = k; edit_param(0, -1); ck("MODE left: BOXIES as it was", gen_mode(&trk[0]) == GEN_MARBLES && trk[0].p[P_MBSPRD] == 99);
     /* ((1.6) the matrix: X LENGTH, X FILL, Y LENGTH, Y FILL (mod.c MD_CG) */
     { uint32_t fl, n0, n1, f1; plain(); g[0] = 16; g[1] = 4; n0 = grd_lf(&trk[0], g, 0, &fl); ok = n0 == 16 && fl == 4;

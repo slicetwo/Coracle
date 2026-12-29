@@ -701,6 +701,8 @@ static int page_visible(uint32_t i)
         return IS_DRUM(TSEL->eng_req % NENGINES);
     if (PAGES[i].graph == GR_GRID)                     /* (1.6) CARTESIUS's four */
         return grd_mode(TSEL);
+    if (PAGES[i].graph == GR_GEN && grd_mode(TSEL))    /* ((1.6.2) CARTESIUS: no GENERATE (SEQUENCE's MODE, its DIV) */
+        return 0;
     if (PAGES[i].id[0] == PID_SEQM)                    /* (1.6) SEQUENCE: every track (a kit plays CARTESIUS too: its */
         return 1;                                      /* drums, gen.c kit_place) */
     if (PAGES[i].fam == FAM_SEQ && grd_mode(TSEL) &&   /* (1.6) CARTESIUS: SEQUENCE, then its pages; the steps' NOTES, */

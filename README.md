@@ -578,8 +578,9 @@ notes are the kit's drums. CARTESIUS has sixteen notes in a 4 × 4 grid and one 
 Euclidean patterns move that place, **X** along the row and **Y** down the column, each round to the start of its row or
 column.
 
-- **GENERATE:** KNOB 3 is the track's **DIV**. X and Y each have **LENGTH** (1–64), **FILL**, **DIV** (/32 to x8 of the
-  track's) and **PROB**. A hit that PROB drops moves nothing. X and Y in the same moment are one diagonal move and one
+- **X Y** (1.6.2; GENERATE's rows before, GENERATE put by in CART: SEQUENCE has the MODE and the DIV): row 1 X
+  **LENGTH** (1–64), X **FILL**, Y LENGTH, Y FILL, so both patterns' lengths and fills turn at once; row 2 (SELECT)
+  X **DIV** (/32 to x8 of the track's), X **PROB**, Y DIV, Y PROB. A hit that PROB drops moves nothing. X and Y in the same moment are one diagonal move and one
   note, its gate, velocity and ratchet the average of the two (the ratchet rounded up). The picture shows the grid and
   both patterns.
 - **SETTINGS:** **TRIG OUT** (which moves play: X, Y or XY), X and Y **SWING**; **GATE** and its **RNDGATE** (1.6.1: RANDOM before, and both ways now: − shorter, + longer, as SEQUENCE's GATE RND) (up from
@@ -624,7 +625,7 @@ SELECT brings next:
 | SEQUENCE | 2 | (1.6) SEQ's first page (a drum track's after LISTS on STEP: SEQ opens its grid): MODE (STEP, CART), LENGTH, DIV, SWING; (1.6.1) under them GATE, GATE RND (−100..+100), DIR (STEP only) |
 | NOTES | 1 | PITCH, START, LENGTH (whole steps), VELOCITY (a drum track: LANE, HIT, ACC (1.5.1: ON, GHOST or --), VELOCITY) |
 | FEEL | 2 | CHANCE, NUDGE, TYPE, GATE (the step's own; TRACK: SEQUENCE's GATE); then RATCHET, RHYTHM, VEL, SPEED. Both grids shown, the ratchet's hits as bars (their timing and velocity) |
-| GENERATE | 1–4 | (1.6: on CARTESIUS GENERATE, DIV; X; Y, with SETTINGS, NOTES and STEPS as pages after it) GENERATE, RESET, PRINT; then the generator's own rows (EUCLID; GRILL, DENSITY; BOXIES 1–3: (1.4) all four rows on one page) |
+| GENERATE | 1–4 | (1.6.2: put by on CARTESIUS, whose pages are X Y (LENGTHs and FILLs; DIVs and PROBs), SETTINGS, NOTES, STEPS and the rest) GENERATE, RESET, PRINT; then the generator's own rows (EUCLID; GRILL, DENSITY; BOXIES 1–3: (1.4) all four rows on one page) |
 | LANES | 2 | NOTE, VEL, CHNC, RTCH: their LENGTH, then their DIV |
 | TRNSPS | 3 | LENGTH, DIV, RND, RANGE; steps 1–4; steps 5–8 |
 | AUTOMATION | 1 | the locks and moves |
