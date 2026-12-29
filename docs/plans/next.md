@@ -108,3 +108,11 @@ Waiting on the user: what an FM6 track of a saved project becomes (a converted D
 sound); whether the user's FM6 patches are kept in the project record untouched; one firmware with FM6 gone, or a
 second trial build beside the main one.
 
+## 8. EDIT pages: the engine and preset name always on the bottom line (asked 2026-12-29, for the next update)
+
+Every EDIT page (and its rows) shows the track's engine and its preset's name at the bottom, abbreviated where they
+don't fit (the user: "Even if things need slight abbreviations"). Today that line has the SELECT hint on the left
+("SELECT: OSC 2") and the page count on the right ("1/3"). To settle when it is built: whether the name replaces the
+SELECT hint on these pages or shares the line with it, and whether the page count stays; how a long name is cut
+(engine short names such as ANLG, FM6, DRMX?).
+
