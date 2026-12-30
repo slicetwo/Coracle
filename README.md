@@ -594,7 +594,7 @@ column.
   GATE); **RATCH** (OFF, x2 to x8: the same note again, evenly in the step; it never moves X or Y) and **RAMP** (the
   repeats fade up or down); (1.7) under them **R PROB** (0–100 %, the chance a step ratchets at all) and **RNDCNT**
   (0–100 %, the chance a step that ratchets draws its count, 2 up to RATCH), X's and Y's; **VEL** and its RANDOM.
-  (TRIG OUT and the SWINGs: SEQUENCE's row, 1.7.)
+  (TRIG OUT and the SWINGs: on SEQUENCE, 1.7.)
 - **NOTES:** a knob a note, along the SCALE. (1.7) **OCT− / OCT+** there move the place a row up or down (X alone
   moving, or both), or a column left or right (Y alone moving): Y ADDR or X ADDR. **STEPS:** each step ON or OFF; PRESETS picks what an OFF step does:
   **SEEK** goes on to the next that is ON, **STUTTER** plays the last note again until one is ON, **SLEEP** rests.
