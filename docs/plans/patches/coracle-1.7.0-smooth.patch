@@ -1,0 +1,599 @@
+From a5e09453cbedb0b921869bd9fdc38f16893346eb Mon Sep 17 00:00:00 2001
+From: slicetwo <slicetwo@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 10:53:09 -0500
+Subject: [PATCH] No clicks when a sound or a type changes; notes start from
+ clean state (TABLE's crash); faster chorus, master mix and core split
+
+---
+ firmware/src/dly_modes.c |   7 +-
+ firmware/src/fx.c        | 208 ++++++++++++++++++++++++++++++++-------
+ firmware/src/smooth.c    |  78 +++++++++++++++
+ firmware/src/voice.c     |   6 ++
+ tests/audio_test.c       |   1 +
+ tests/mod_test.c         |   2 +-
+ tests/smooth_test.c      |  32 ++++++
+ tests/stdelay_test.c     |   4 +-
+ 8 files changed, 300 insertions(+), 38 deletions(-)
+ create mode 100644 firmware/src/smooth.c
+ create mode 100644 tests/smooth_test.c
+
+diff --git a/firmware/src/dly_modes.c b/firmware/src/dly_modes.c
+index d397406..c9bae2a 100644
+--- a/firmware/src/dly_modes.c
++++ b/firmware/src/dly_modes.c
+@@ -133,7 +133,10 @@ static __attribute__((noinline)) void dly_tape(const int32_t *in, int32_t *wet,
+ static __attribute__((noinline)) void dly_reverse(const int32_t *in, int32_t *wet, uint32_t n, int32_t fb, int32_t col,
+                                                   int32_t dmix)
+ {
+-    uint32_t i, L = fx.dlen, w = fx.dly_w, ch = delay_samples(), fd;
++    static uint32_t held;                            /* (0.5.8) a TIME ends as long as it began: another length from the next */
++    uint32_t i, L = fx.dlen, w = fx.dly_w, nx = delay_samples(), ch, fd;
++    nx = nx > L / 2u - 2u ? L / 2u - 2u : nx;
++    ch = held && held <= L / 2u - 2u ? held : (held = nx);
+     ch = ch > L / 2u - 2u ? L / 2u - 2u : ch;
+     fd = ch / 4u > 512u ? 512u : ch / 4u + 1u;
+     for (i = 0; i < n; i++) {
+@@ -141,6 +144,8 @@ static __attribute__((noinline)) void dly_reverse(const int32_t *in, int32_t *we
+         if (dm.rc >= ch) {                              /* a TIME begins: the one before it, backwards */
+             dm.rc = 0;
+             dm.rw0 = w;
++            ch = held = nx;
++            fd = ch / 4u > 512u ? 512u : ch / 4u + 1u;
+         }
+         x = dly_buf[dwrap((int32_t)dm.rw0 - 1 - (int32_t)dm.rc, L)];
+         g = dm.rc < fd ? (int32_t)(dm.rc * 32767u / fd) : ch - dm.rc < fd ? (int32_t)((ch - dm.rc) * 32767u / fd) : 32767;
+diff --git a/firmware/src/fx.c b/firmware/src/fx.c
+index 51affdf..08b0f79 100644
+--- a/firmware/src/fx.c
++++ b/firmware/src/fx.c
+@@ -34,6 +34,8 @@ static struct {
+     uint32_t dlen;                       /* (.. its length: DLY_LEN, DLY_PLATE with PLATE; dly_w within it) */
+     int32_t dlq, tmod;                   /* (.. the delay's length as read (Q8: glides to DLY TIME's modulation), the
+                                           * matrix's offset of it (-127 .. 127: -/+ half)) */
++    uint32_t dt_cur, dt_old;             /* (Korakle 0.5.8) MONO's, STEREO's tap, the one it fades from, */
++    int32_t dt_g;                        /* .. how much of it is left (dly_tap) */
+ } fx = {.dlen = 65536u};
+ typedef struct { uint32_t quiet; uint8_t on; } fxs_t;   /* ((Coracle 1.4) a bus asleep: fxs_sleep */
+ static fxs_t fxs_rev, fxs_dly, fxs_cho;
+@@ -199,11 +201,9 @@ static __attribute__((noinline)) AUDIO_RAM void dist_crush(track_t *t, int32_t *
+  * (a little bias = even harmonics) -> tone low-pass that closes with drive ->
+  * make-up gain (straight into tanh over the full band, it would sound like a
+  * broken digital fuzz). State per part (track_t dist_*). (Skiff phase 9) DRIVE's TYPE and TONE: above */
+-static void track_dist(track_t *t, int32_t *b, uint32_t n)
++static __attribute__((noinline)) AUDIO_RAM void track_dist_run(track_t *t, int32_t *b, uint32_t n, int32_t d)
+ {
+-    int32_t d = t->p[P_DIST], i, g, k, mk, bias = 2400, b0;
+-    if (!d)
+-        return;                                         /* states kept: switching on does not click */
++    int32_t i, g, k, mk, bias = 2400, b0;
+     g = 4096 + d * d * 2;                                /* Q12: 1x .. ~9x, gentle at first */
+     k = DIST_TONE(32000 - d * 95, t);                    /* tone: transparent at low drive .. ~3 kHz, Q15 */
+     mk = 30000 - d * 120;                                /* make-up */
+@@ -225,6 +225,33 @@ static void track_dist(track_t *t, int32_t *b, uint32_t n)
+         b[i] = mulq15(t->dist_lp2, mk);
+     }
+ }
++/* (Korakle 0.5.8) DIST going from 0 or to it (a morph): over 8 ms, the clean sound under it; at once it clicked */
++static struct { uint8_t f, d; } dist_f[NTRK];
++static void track_dist(track_t *t, int32_t *b, uint32_t n)
++{
++    uint32_t j = (uint32_t)(t - trk) % NTRK, i, f0 = dist_f[j].f, f1;
++    int32_t d = t->p[P_DIST], c[CTL];
++    if (d) {
++        dist_f[j].d = (uint8_t)d;
++        f1 = f0 < 11u ? f0 + 1u : 11u;
++    } else
++        f1 = f0 ? f0 - 1u : 0u;
++    if (!f0 && !f1)
++        return;
++    if (f0 == f1 || n > CTL) {
++        dist_f[j].f = (uint8_t)f1;
++        track_dist_run(t, b, n, d ? d : dist_f[j].d);
++        return;
++    }
++    for (i = 0; i < n; i++)
++        c[i] = b[i];
++    track_dist_run(t, b, n, dist_f[j].d);
++    for (i = 0; i < n; i++) {
++        int32_t g = (int32_t)(f0 * n + i * (f1 > f0 ? 1u : 0u) - i * (f1 < f0 ? 1u : 0u)) * 4096 / (int32_t)(11u * n);
++        b[i] = c[i] + (((b[i] - c[i]) >> 6) * g >> 6);
++    }
++    dist_f[j].f = (uint8_t)f1;
++}
+ 
+ /* master: peak limiter in front of the soft clipper. Fast attack (~0.1 ms),
+  * ~150 ms release, threshold where tanh is still nearly linear, so chords
+@@ -718,21 +745,34 @@ static __attribute__((noinline)) void cho_mode(const int32_t *cho_in, int32_t *w
+ /* (2.5) CHORUS (any FEEDBACK) and FLANGER in a stereo DELAY MODE (fx_buses): the line read twice, the sweep half a cycle
+  * apart; their mean into wet and the feedback, their difference into sd (to the left, from the right: rev_side_mix).
+  * Its own loop: the mono ones stay as they were */
++/* (0.6.1: its state in registers for the block) */
++static inline int32_t cho_at(uint32_t w, int32_t r)     /* cho_read, the line written up to w */
++{
++    uint32_t ri = w - ((uint32_t)r >> 8);
++    int32_t c0 = cho_buf[ri & (CHO_LEN - 1u)];
++    return c0 + (((cho_buf[(ri - 1u) & (CHO_LEN - 1u)] - c0) * (r & 255)) >> 8);
++}
+ static __attribute__((noinline)) void cho_st(const int32_t *cho_in, int32_t *wet, int32_t *sd, uint32_t n, uint32_t cinc)
+ {
+-    uint32_t i, mode = (uint32_t)song.g[G_CMODE];
+-    int32_t fb = FXG(G_CFDBK) * 240, depth = FXG(G_CDEPTH);
+-    for (i = 0; i < n; i++) {
++    uint32_t mode = (uint32_t)song.g[G_CMODE], w = fx.cho_w, ph = fx.cho_ph, p1 = ph + n * cinc;
++    int32_t fb = FXG(G_CFDBK) * 240, depth = FXG(G_CDEPTH), cy = fx.cho_y;
++    /* ((0.6.1) the two taps' ways over the block, a straight line each (under 1/20 sample off), not two sines a sample) */
++    int32_t ra = cho_sweep(mode, ph, depth) << 8, rb = cho_sweep(mode, ph + 0x80000000u, depth) << 8;
++    int32_t da = ((cho_sweep(mode, p1, depth) << 8) - ra) / (int32_t)n, db = ((cho_sweep(mode, p1 + 0x80000000u, depth) << 8) - rb) / (int32_t)n;
++    fx.cho_ph = p1;
++    for (; n; n--) {
+         int32_t y, y2;
+-        cho_buf[fx.cho_w & (CHO_LEN - 1u)] = (int16_t)clamp((cho_in[i] >> 1) + mulq15(fx.cho_y, fb), -32768, 32767);
+-        fx.cho_ph += cinc;
+-        y = cho_read(cho_sweep(mode, fx.cho_ph, depth));
+-        y2 = cho_read(cho_sweep(mode, fx.cho_ph + 0x80000000u, depth));
+-        sd[i] += y - y2;
+-        fx.cho_y = (y + y2) >> 1;
+-        fx.cho_w++;
+-        wet[i] = fx.cho_y << 1;
++        cho_buf[w & (CHO_LEN - 1u)] = (int16_t)clamp((*cho_in++ >> 1) + mulq15(cy, fb), -32768, 32767);
++        ra += da;
++        rb += db;
++        y = cho_at(w, ra >> 8);
++        y2 = cho_at(w, rb >> 8);
++        *sd++ += y - y2;
++        cy = (y + y2) >> 1;
++        w++;
++        *wet++ = cy << 1;
+     }
++    fx.cho_w = w, fx.cho_y = cy;
+ }
+ 
+ /* (2.5) the DELAY in MONO (G_DMODE; every project before 2.5): one line at the full rate, its feedback through COLOR's
+@@ -849,13 +889,40 @@ static void dx_duck(const int32_t *in, const int32_t *inr, int32_t *env, int32_t
+     *g = tg;
+ }
+ 
++/* (Korakle 0.5.8) MONO, STEREO, PING: another length (a palette's TEMPO on its way, a BPM at a time; TIME turned; DRIFT) is a
++ * fade of 23 ms from the old tap to the new one: the tap moved at once clicked, at every BPM. One while it fades waits */
++#define DFD_ON 32768
++static uint32_t dly_tap(uint32_t dl, uint32_t len)    /* (samples of its line, len long) */
++{
++    if (!fx.dt_cur || fx.dt_cur >= len || fx.dt_old >= len)
++        fx.dt_cur = dl, fx.dt_old = 0, fx.dt_g = 0;
++    if (!fx.dt_g && dl != fx.dt_cur)
++        fx.dt_old = fx.dt_cur, fx.dt_cur = dl, fx.dt_g = DFD_ON;
++    return fx.dt_cur;
++}
+ static __attribute__((noinline)) void dly_mono(const int32_t *in, int32_t *wet, uint32_t n, int32_t fb, int32_t col,
+                                                int32_t dmix)
+ {
+     uint32_t i, dl = delay_samples(), L = fx.dlen, w = fx.dly_w % L;   /* ((mutable-seq) L: 65536 (the masks of before, the
+                                                          * same samples) or PLATE's DLY_PLATE) */
+     if (fx.tmod || fx.dlq) {                            /* ((mutable-seq) DLY TIME modulated, or gliding back: */
++        fx.dt_g = 0;
+         dly_mono_mod(in, wet, n, fb, col, dmix, dl);
++        fx.dt_cur = fx.dlq ? (uint32_t)fx.dlq >> 8 : dl;
++        return;
++    }
++    dl = dly_tap(dl, L);
++    if (fx.dt_g) {
++        for (i = 0; i < n; i++) {
++            int32_t x = dly_buf[w >= dl ? w - dl : w + L - dl], o = dly_buf[w >= fx.dt_old ? w - fx.dt_old : w + L - fx.dt_old], f;
++            x += ((o - x) * (fx.dt_g >> 1)) >> 14;
++            fx.dt_g = fx.dt_g > 32 ? fx.dt_g - 32 : 0;
++            f = dly_fbf(x, col);
++            dly_buf[w] = (int16_t)clamp((in[i] >> 1) + rm_mulz(f, fb), -32768, 32767);
++            w = w + 1u == L ? 0u : w + 1u;
++            wet[i] += mulq15(x << 1, dmix);
++        }
++        fx.dly_w = w;
+         return;
+     }
+     for (i = 0; i < n; i++) {
+@@ -891,10 +958,17 @@ static __attribute__((noinline)) void dly_stereo(const int32_t *inl, const int32
+     int32_t pl = fx.dpl, pr = fx.dpr, mp = fx.dmp, sp = fx.dsp;
+     int16_t *bl = dly_buf, *br = dly_buf + H;
+     fx.dly_w %= H;
++    dl = dly_tap(dl, H);
+     for (i = 0; i < HL_NC; i++) {
+         int32_t xl = (pl + 2 * inl[2u * i] + inl[2u * i + 1u]) >> 2, xr = (pr + 2 * inr[2u * i] + inr[2u * i + 1u]) >> 2;
+         uint32_t w = fx.dly_w, r = w >= dl ? w - dl : w + H - dl;
+         int32_t yl = bl[r], yr = br[r], m, s;
++        if (fx.dt_g) {
++            uint32_t q = w >= fx.dt_old ? w - fx.dt_old : w + H - fx.dt_old;
++            yl += ((bl[q] - yl) * (fx.dt_g >> 1)) >> 14;
++            yr += ((br[q] - yr) * (fx.dt_g >> 1)) >> 14;
++            fx.dt_g = fx.dt_g > 64 ? fx.dt_g - 64 : 0;
++        }
+         pl = inl[2u * i + 1u];
+         pr = inr[2u * i + 1u];
+         if (dx.on) {                                    /* ((mutable-seq, ms12) DLY TONE: each side its own) */
+@@ -947,6 +1021,7 @@ static __attribute__((noinline)) void dly_switch(const int32_t *in, const int32_
+         if (sd)
+             sd[i] += mulq16(dly_ts[i], (uint32_t)g);
+     }
++    fx.dt_cur = 0;
+     fx.dclr = 1;
+ }
+ static __attribute__((noinline)) void dly_clear(uint32_t want, uint32_t plate)   /* a 32nd of the line; the last: the new
+@@ -1563,6 +1638,14 @@ static __attribute__((noinline)) void track_insert(track_t *t, int32_t *b, int32
+         }
+         memset(s, 0, sizeof *s);                        /* starting: no stale line or filter */
+         s->type = (uint8_t)ty;
++        if (ty == IT_COMB || ty > IT_PHASER) {           /* ((0.6.1) the line as if this sample had always been there: from */
++            int32_t v0 = clamp(b[0] >> 3, -32767, 32767);   /* silence its start came out as an edge, a click ms later) */
++            uint32_t j;
++            for (j = 0; j < IL_LEN; j++)
++                s->line[j] = (int16_t)v0;
++            if (ty != IT_COMB)
++                s->dc = v0 * 4 * 256;
++        }
+     }
+     if (s->type == IT_FILTER) {
+         int32_t w0 = s->w;
+@@ -1621,12 +1704,13 @@ static inline int32_t dly_send_r(int32_t *dl, int32_t gl, int32_t gr)
+     return (d * gr + 2048) >> 12;
+ }
+ 
++#include "smooth.c"                                 /* LEVEL, PAN, the sends, a sound that changes at once */
+ static __attribute__((noinline)) AUDIO_RAM void lpan_mix(track_t *t, const int32_t *b, const int32_t *d, const int32_t *e,
+                                                uint32_t n SM_DECL)
+ {
+-    int32_t lvl = LEVEL_Q12[t->p[P_LEVEL] & 127], pan = t->p[P_PAN];
+-    int32_t gl = 4096 - (pan > 0 ? pan * 64 : 0), gr = 4096 + (pan < 0 ? pan * 64 : 0);
+-    int32_t c = t->p[P_CHOR] * 258, dl = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak, de;
++    int32_t q[6], pan = AUDIO_FAR(sm_set)(t, q), lvl = (q[SM_LVL] + 8) >> 4;
++    int32_t gl = 4096 - (pan > 0 ? pan : 0), gr = 4096 + (pan < 0 ? pan : 0);
++    int32_t c = q[SM_CHO], dl = q[SM_DLY], r = q[SM_REV], pk = t->peak, de;
+     int32_t xmax = c > dl ? c : dl;
+     uint32_t i;
+     xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);
+@@ -1653,12 +1737,12 @@ static __attribute__((noinline)) AUDIO_RAM void mix_spread(track_t *t, int32_t *
+ {
+     int32_t *d = SPREAD_BUF(t), *e = t->lpan_on ? LPAN_BUF(t) : 0;
+     uint32_t i, k = (uint32_t)(t - trk);
+-    int32_t lvl = LEVEL_Q12[t->p[P_LEVEL] & 127], pan = t->p[P_PAN], s = (t->p[P_SPRD] + 1) >> 1;
+-    int32_t pa = clamp(pan - s, -64, 63), pb = clamp(pan + s, -64, 63);
+-    int32_t gla = 4096 - (pa > 0 ? pa * 64 : 0), gra = 4096 + (pa < 0 ? pa * 64 : 0);
+-    int32_t glb = 4096 - (pb > 0 ? pb * 64 : 0), grb = 4096 + (pb < 0 ? pb * 64 : 0);
++    int32_t q[6], pan = AUDIO_FAR(sm_set)(t, q), lvl = (q[SM_LVL] + 8) >> 4, s = q[SM_SPR];
++    int32_t pa = clamp(pan - s, -4096, 4032), pb = clamp(pan + s, -4096, 4032);
++    int32_t gla = 4096 - (pa > 0 ? pa : 0), gra = 4096 + (pa < 0 ? pa : 0);
++    int32_t glb = 4096 - (pb > 0 ? pb : 0), grb = 4096 + (pb < 0 ? pb : 0);
+     int32_t glm = (gla + glb) >> 1, grm = (gra + grb) >> 1, gld = (gla - glb) >> 1, grd = (gra - grb) >> 1;
+-    int32_t c = t->p[P_CHOR] * 258, dl = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak, de;
++    int32_t c = q[SM_CHO], dl = q[SM_DLY], r = q[SM_REV], pk = t->peak, de;
+     int32_t xmax = c > dl ? c : dl;
+     xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);
+     de = dly_send_r(&dl, glm, grm);                     /* ((2.5) a stereo MODE: by the spread's middle) */
+@@ -1668,6 +1752,9 @@ static __attribute__((noinline)) AUDIO_RAM void mix_spread(track_t *t, int32_t *
+     track_dist(t, b, n);
+     if (t->p[P_ITYPE] | t->ins_run)
+         AUDIO_FAR(track_insert)(t, b, d, e, n);         /* (the mono sum, as DRIVE; FILTR the sides too) */
++    AUDIO_FAR(sm_join)(t, b, n, 0);
++    if (!e)
++        AUDIO_FAR(sm_join)(t, d, n, 1);
+     AUDIO_FAR(slicer_track_sd)(t, b, d, e, n);
+     if (((pf.mute >> k) & 1u) || t->p[P_MUTE] || pf.mg[k] != 32768) {   /* (the mute's ramp on both: from the same start,
+                                                                           * the same; (2.0) a MUTE's too) */
+@@ -1776,7 +1863,7 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
+ #endif
+     mod_begin(t);                                       /* the matrix's per-block values into t->p (mod.c) */
+     t->lpan_on = drum_engine(t->engine) && lanes_panned(t);   /* ((2.0, #36) a kit with a lane panned: mix_spread) */
+-    t->spread_on = !t->lpan_on && t->p[P_SPRD] > 0 &&   /* ((1.3) mix_spread; (2.0) a panned kit's lanes, not SPREAD) */
++    t->spread_on = !t->lpan_on && (t->p[P_SPRD] > 0 || smt[t - trk].v[SM_SPR] > 0) &&   /* ((1.3) mix_spread; (2.0) a panned kit's lanes, not SPREAD) */
+                    (trk_vmode(t) == V_POLY || trk_vmode(t) == V_UNISON);
+ #if FELUCCA_CPU2
+     vs_sm[(uint32_t)(t - trk) % NPART] = sm;            /* ((#21) smx_render's sums) */
+@@ -1788,8 +1875,9 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
+ #endif
+         t->tail = t->p[P_ITYPE] ? 64 : 16;              /* blocks of DIST / INSERT state to run out after the last
+                                                          * voice ((1.3) the INSERT's: 46 ms, a flanger's feedback) */
+-    else if ((!t->tail || !(t->p[P_DIST] | t->p[P_ITYPE]) || !--t->tail) && !slicer_busy(t)) {
++    else if ((!t->tail || !(t->p[P_DIST] | t->p[P_ITYPE]) || !--t->tail) && !slicer_busy(t) && !AUDIO_FAR(sm_left)((uint32_t)(t - trk))) {
+         slicer_track(t, 0, n);                          /* (the SLICER's step clock runs on) */
++        AUDIO_FAR(sm_rest)((uint32_t)(t - trk));
+         if (t->ins_run && !t->p[P_ITYPE])
+             ins_rest(t);                                /* ((1.3) TYPE OFF while silent: no fade-out left for the next
+                                                          * note) */
+@@ -1804,15 +1892,16 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
+         return;
+     }
+     {
+-        int32_t lvl = LEVEL_Q12[t->p[P_LEVEL] & 127], pan = t->p[P_PAN];
+-        int32_t gl = 4096 - (pan > 0 ? pan * 64 : 0), gr = 4096 + (pan < 0 ? pan * 64 : 0);
+-        int32_t c = t->p[P_CHOR] * 258, d = t->p[P_DLY] * 258, r = t->p[P_REV] * 258, pk = t->peak, de;
++        int32_t q[6], pan = AUDIO_FAR(sm_set)(t, q), lvl = (q[SM_LVL] + 8) >> 4;
++        int32_t gl = 4096 - (pan > 0 ? pan : 0), gr = 4096 + (pan < 0 ? pan : 0);
++        int32_t c = q[SM_CHO], d = q[SM_DLY], r = q[SM_REV], pk = t->peak, de;
+         int32_t xmax = c > d ? c : d;
+         xmax = 0x7FFFFFFF / ((xmax > r ? xmax : r) | 1);   /* sends: loud chords at a high LEVEL */
+         de = dly_send_r(&d, gl, gr);                    /* ((2.5) a stereo MODE: the delay's send by the PAN) */
+         track_dist(t, b, n);
+         if (t->p[P_ITYPE] | t->ins_run)
+             AUDIO_FAR(track_insert)(t, b, 0, 0, n);     /* ((1.3) the INSERT: off, nothing) */
++        AUDIO_FAR(sm_join)(t, b, n, 0);
+         slicer_track(t, b, n);                          /* slicer.c: before the level, pan and sends */
+         if (((pf.mute >> (t - trk)) & 1u) || t->p[P_MUTE] || pf.mg[t - trk] != 32768)   /* perform.c (RAM): a black */
+             AUDIO_FAR(perf_mute)((uint32_t)(t - trk), b, n);   /* key held, (2.0) a MUTE, the ramp back */
+@@ -1882,21 +1971,32 @@ static uint32_t rev_cost(void)
+ }
+ static __attribute__((noinline)) uint32_t mix_split(void)
+ {
+-    uint32_t m, i, best = 0, all = 0, lo = 0xFFFFFFFFu, rc = rev_cost();
+-    for (i = 0; i < NPART; i++)
++    static uint16_t was[NPART], wr;                     /* ((0.6.1) the costs it was worked out for: they change with the */
++    static uint8_t has, got;                            /* voices, not with the blocks; and each of the 63 ways from a */
++    uint32_t sum[1u << NPART];                          /* smaller one in one addition, not six) */
++    uint32_t m, i, best = 0, all = 0, lo = 0xFFFFFFFFu, rc = rev_cost(), same = has && wr == rc;
++    for (i = 0; i < NPART; i++) {
++        same &= was[i] == part_cost[i];
++        was[i] = part_cost[i];
+         all += part_cost[i];
++    }
++    if (same)
++        return got;
++    wr = (uint16_t)rc;
++    has = 1;
++    sum[0] = 0;
++    for (i = 0; i < NPART; i++)
++        for (m = 0; m < (1u << i); m++)
++            sum[m + (1u << i)] = sum[m] + part_cost[i];
+     for (m = 0; m < (1u << NPART) - 1u; m++) {          /* ((1.4.4) the second core has the reverb: none of the tracks
+                                                          * may be best now) */
+-        uint32_t a = 0, w;
+-        for (i = 0; i < NPART; i++)
+-            if (m >> i & 1u)
+-                a += part_cost[i];
+-        w = a + rc > all - a ? a + rc : all - a;
++        uint32_t a = sum[m] + rc, b = all - sum[m], w = a > b ? a : b;
+         if (w < lo) {
+             lo = w;
+             best = m;
+         }
+     }
++    got = (uint8_t)best;
+     return best;
+ }
+ #endif
+@@ -1922,6 +2022,40 @@ static int master_rest(uint32_t n)
+     return fxs_z32(mix_l, n) && fxs_z32(mix_r, n) && fxs_z32(wet, n);
+ }
+ 
++/* (0.6.1) mix_block's master, a block: master_q22 and master_out for each sample with their state in registers (SPEAKER EQ
++ * off, the FX layer at rest: the usual case); the same numbers */
++static __attribute__((noinline)) void master_run(int32_t *out, uint32_t n, int32_t mg)
++{
++    const int32_t *ml = mix_l, *mr = mix_r, *w = wet;
++    uint8_t *lo = dac_lo;
++    int32_t dl = dc_l, dr = dc_r, el = dce_l, er = dce_r, le = lim_env;
++    for (; n; n--) {
++        int32_t v = *w++, l = master_q22(*ml++ + v, mg), r = master_q22(*mr++ + v, mg), ql, qr, a, b;
++        l = dc_block(l, &dl, &el);
++        r = dc_block(r, &dr, &er);
++        ql = l >> 7;
++        qr = r >> 7;
++        a = ql < 0 ? -ql : ql;
++        b = qr < 0 ? -qr : qr;
++        a = a > b ? a : b;
++        if (a > le)
++            le += (a - le) >> 2;
++        else if (le > LIM_T)
++            le -= ((le - LIM_T) >> 12) + 1;
++        if (le > LIM_T) {
++            int32_t g = (int32_t)(((uint32_t)LIM_T << 15) / (uint32_t)le);
++            l = (((ql >> 4) * g) >> 11) * 128;
++            r = (((qr >> 4) * g) >> 11) * 128;
++        }
++        l = softclip22(l);
++        r = softclip22(r);
++        *out++ = l >> 7;
++        *out++ = r >> 7;
++        *lo++ = (uint8_t)(l & 127);
++        *lo++ = (uint8_t)(r & 127);
++    }
++    dc_l = dl, dc_r = dr, dce_l = el, dce_r = er, lim_env = le;
++}
+ /* the master with the FX layer's effects between its level and master_out (perform.c) */
+ static __attribute__((noinline)) AUDIO_RAM void perf_master(int32_t *out, uint32_t n)
+ {
+@@ -2012,6 +2146,10 @@ static void mix_block(int32_t *out, uint32_t n)
+         }
+         return;
+     }
++    if (!fx_lowcut) {
++        master_run(out, n, mg);
++        return;
++    }
+     for (i = 0; i < n; i++) {
+         int32_t l = master_q22(mix_l[i] + wet[i], mg), r = master_q22(mix_r[i] + wet[i], mg);   /* ((2.5, #110) Q22) */
+         master_out(&l, &r);
+diff --git a/firmware/src/smooth.c b/firmware/src/smooth.c
+new file mode 100644
+index 0000000..950f30c
+--- /dev/null
++++ b/firmware/src/smooth.c
+@@ -0,0 +1,78 @@
++/* SPDX-License-Identifier: GPL-3.0-only
++ * Copyright (C) 2026 slicetwo */
++/* (Coracle; first in Korakle 0.6.1) no clicks from a value that jumps (fx.c includes it, before the tracks are mixed):
++ *   - sm_set: LEVEL, PAN and the sends of a track go to where they are set over some 6 ms, a block at a time; a part that was silent
++ *     starts where they are;
++ *   - sm_join: a sound that changes at once (another preset, a WAVE, the FILTER's MODE ..) leaves its wave somewhere else from
++ *     one sample to the next. The difference is taken in at that sample and let go over the next 5 ms: the wave goes on
++ *     from where it was. Only when what the sound is made of changed, and only a step larger than the wave itself makes */
++static struct { int32_t v[6]; struct { int32_t z[4], o; uint32_t sig, snd; uint8_t f; } j[2]; uint8_t on; } smt[NTRK];   /* (j: the track, SPREAD's side) */
++enum { SM_PAN, SM_CHO, SM_DLY, SM_REV, SM_SPR, SM_LVL };
++/* a track's six for this block, on their way to where they are set: q[]; its PAN back */
++static __attribute__((noinline)) int32_t sm_set(const track_t *t, int32_t *q)
++{
++    uint32_t k = (uint32_t)(t - trk) % NTRK, j;
++    int32_t *v = smt[k].v, d;
++    q[SM_PAN] = t->p[P_PAN] * 64, q[SM_CHO] = t->p[P_CHOR] * 258, q[SM_DLY] = t->p[P_DLY] * 258;
++    q[SM_REV] = t->p[P_REV] * 258, q[SM_SPR] = t->p[P_SPRD] * 32;
++    q[SM_LVL] = LEVEL_Q12[t->p[P_LEVEL] & 127] * 16;
++    for (j = 0; j < 6u; j++) {
++        d = q[j] - v[j];
++        if (d && (smt[k].on & 1u))
++            q[j] = v[j] + (d / 8 ? d / 8 : d);
++        v[j] = q[j];
++    }
++    smt[k].on |= 1u;
++    return q[SM_PAN];
++}
++static __attribute__((noinline)) void sm_rest(uint32_t k)   /* the part silent: the next note starts afresh */
++{
++    memset(&smt[k], 0, sizeof smt[k]);
++}
++/* no voice left, but the wave was not at 0 (a sound changed under it): one more block and more, till it is there */
++static __attribute__((noinline)) int sm_left(uint32_t k)
++{
++    int32_t z = smt[k].j[0].z[0];
++    smt[k].j[0].sig = smt[k].j[1].sig = 0;
++    return smt[k].j[0].o || z > 8 || z < -8;
++}
++static uint32_t sm_sig(const track_t *t)             /* what the sound is made of */
++{
++    uint32_t i, h = t->engine | (uint32_t)t->preset << 8 | (uint32_t)(uint16_t)t->p[P_VFMODE] << 16;
++    h = h * 31u + (uint32_t)(t->p[P_VFTYPE] | t->p[P_DTYPE] << 8 | t->p[P_ITYPE] << 16 | (t->p[P_SPRD] > 0) << 24);
++    for (i = 0; i < 8u; i++)
++        h = h * 31u + (uint32_t)(t->p[P_E0 + i] + t->p[P_X0 + i] * 256);
++    return h;
++}
++static __attribute__((noinline)) void sm_join(const track_t *t, int32_t *b, uint32_t n, uint32_t side)
++{
++    uint32_t k = (uint32_t)(t - trk) % NTRK, i, s = sm_sig(t) | 1u;
++    int32_t *z = smt[k].j[side].z, o = smt[k].j[side].o;
++    if (s != smt[k].j[side].sig && (smt[k].on & 0x80u)) {
++        int32_t e = 2 * z[0] - z[1] - b[0], a = z[0] - 2 * z[1] + z[2], c = z[1] - 2 * z[2] + z[3], q = e < 0 ? -e : e;
++        a = a < 0 ? -a : a, c = c < 0 ? -c : c;
++        if (q > 3 * (a > c ? a : c) + 48)             /* (the wave's own bends: left alone) */
++            o = clamp(e, -(1 << 20), 1 << 20);
++    }
++    smt[k].j[side].sig = s;
++    s = t->engine | (uint32_t)t->preset << 8 | (uint32_t)t->user << 16;   /* (another sound: its wave may go off anywhere */
++    if (s != smt[k].j[side].snd && (smt[k].on & 0x80u)) {                 /* from there: in over 3 blocks, the old one's */
++        smt[k].j[side].f = 3;                                             /* place let go under it) */
++        o = z[0];
++    }
++    smt[k].j[side].snd = s;
++    if (smt[k].j[side].f) {
++        uint32_t f = 3u - smt[k].j[side].f--;
++        for (i = 0; i < n; i++)
++            b[i] = (b[i] >> 5) * (int32_t)(f * 32u + (i < 32u ? i : 31u)) / 3;
++    }
++    if (o)
++        for (i = 0; i < n && o; i++) {
++            b[i] += o;
++            o -= o / 64 ? o / 64 : o > 0 ? 1 : -1;
++        }
++    smt[k].j[side].o = o;
++    z[0] = b[n - 1u], z[1] = b[n - 2u], z[2] = b[n - 3u], z[3] = b[n - 4u];
++    if (!side)
++        smt[k].on |= 0x80u;
++}
+diff --git a/firmware/src/voice.c b/firmware/src/voice.c
+index 236c246..4c5c960 100644
+--- a/firmware/src/voice.c
++++ b/firmware/src/voice.c
+@@ -345,6 +345,12 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
+         v->vf[0] = v->vf[1] = v->vf[2] = v->vf[3] = 0;   /* ((Coracle 1.2) FILTER NOTE: its own from silence) */
+         v->side = t->sp_alt;                            /* ((1.3) SPREAD: left, right, left .. (UNISON: mono_play); a */
+         t->sp_alt ^= 1u;                                /* sounding voice keeps its side: no jump) */
++        {   /* (its engine's own state: nothing left there by another note, or another engine: TABLE took what it found for its
++             * filter's, up to a loud burst) */
++            uint32_t j;
++            for (j = 0; j < sizeof v->s / sizeof v->s[0]; j++)
++                v->s[j] = 0;
++        }
+     }                                                   /* sounding: the attack starts from the current level */
+     e->note_on(t, v);
+     if (sounding && !e->sampled && !(IS_DRUM(t->engine) && drum_user(t->p))) {   /* retrigger / steal: keep */
+diff --git a/tests/audio_test.c b/tests/audio_test.c
+index 74fef9a..09b86ff 100644
+--- a/tests/audio_test.c
++++ b/tests/audio_test.c
+@@ -259,6 +259,7 @@ static void usb_level(void)
+  * pressed again); the splash polls the pot (master_poll). boot 0: as before the fix */
+ static void boot_fresh(void)
+ {
++    memset(smt, 0, sizeof smt);                        /* (smooth.c: as at power-on) */
+     fresh();
+     lim_env = LIM_T; dc_l = dc_r = dce_l = dce_r = 0;
+     memset(kb_note, 0, sizeof kb_note); kb_prev = 0; kb_layer = 0;
+diff --git a/tests/mod_test.c b/tests/mod_test.c
+index 2b482e3..b10538b 100644
+--- a/tests/mod_test.c
++++ b/tests/mod_test.c
+@@ -814,7 +814,7 @@ static void test_ms15(void)
+           mod_order_step(MDST_ORDER, MD_N, MD_X1 + 7, 1) == MD_CUT && mod_order_step(MDST_ORDER, MD_N, MD_SHP, 1) == MD_VF &&
+           mod_order_step(MDST_ORDER, MD_N, MD_VF + 2, 1) == MD_AMP &&
+           mod_order_step(MDST_ORDER, MD_N, MD_INS + 3, 1) == MD_FX && mod_order_step(MDST_ORDER, MD_N, MD_FX + 16, 1) == MD_VEL &&
+-          mod_order_step(MDST_ORDER, MD_N, MD_G1 + 7, 1) == MD_CG && mod_order_step(MDST_ORDER, MD_N, MD_CG + 3, 1) == MD_RATE && mod_order_step(MDST_ORDER, MD_N, MD_LX + 8, 1) == MD_ENVP &&
++          mod_order_step(MDST_ORDER, MD_N, MD_G1 + 7, 1) == MD_CG && mod_order_step(MDST_ORDER, MD_N, MD_CG + 5, 1) == MD_RATE && mod_order_step(MDST_ORDER, MD_N, MD_LX + 8, 1) == MD_ENVP &&
+           mod_order_step(MDST_ORDER, MD_N, MD_ENVP + 11, 1) == MD_MAC && MDST_ORDER[MD_N - 1] == MD_MAC + 7;
+     ok &= str_eq(N_MDST[MD_ENVP], "ENV1 ATK") && str_eq(N_MDST[MD_ENVP + 11], "ENV3 REL") && str_eq(N_MSRC[MS_ENV], "ENV 1");
+     check("(ms15) MOD's SOURCE and DEST in order: LFOs, ENVs, SLEW RAND S&H, MACROs, the player's; PITCH, EDIT, .., MACROs",
+diff --git a/tests/smooth_test.c b/tests/smooth_test.c
+new file mode 100644
+index 0000000..b738f46
+--- /dev/null
++++ b/tests/smooth_test.c
+@@ -0,0 +1,32 @@
++/* SPDX-License-Identifier: GPL-3.0-only */
++/* (Coracle; from Korakle 0.6.1) clicks: what a player does while it plays (argv s), and every knob swept on a held chord (argv k [engine]):
++ * a click is a jump of the 3rd difference far over the 6 ms before and after it */
++#include <stddef.h>
++#define UI_TEST_NO_MAIN 1
++#include "ui_test.c"
++static int32_t o[2*CTL]; static float L[44100*70], R[44100*70]; static uint32_t N;
++static void run1(void){static uint32_t left;uint32_t i;mix_block(o,CTL);for(i=0;i<CTL&&N<44100u*70u;i++)L[N]=o[2*i],R[N++]=o[2*i+1];left+=CTL;if(left>=1411){left-=1411;fm1_ms+=32;host_ticks+=32000;}}
++static void run(uint32_t ms){uint32_t b;for(b=0;b<ms*441u/10u/CTL;b++)run1();}
++static void boot(uint32_t s){uint32_t k,i;
++ memset(eng_mem,0,sizeof eng_mem);memset(trk,0,sizeof trk);memset(&song,0,sizeof song);memset(gen_rt,0,sizeof gen_rt);memset(&motion,0,sizeof motion);memset(motion_active,0,sizeof motion_active);memset(grr,0,sizeof grr);
++ fm1_ms+=1000;ui_power_on();song.g[G_DMODE]=(int16_t)(s%3);song.g[G_RTYPE]=(int16_t)(s%4);for(k=0;k<NTRK;k++){static const uint8_t E[]={0,4,18,8,7,2};set_engine_of(&trk[k],E[k]);apply_preset_to(&trk[k],s+k);trk[k].engine=trk[k].eng_req;grd_default(grd[k],k);trk[k].p[P_REV]=40;trk[k].p[P_DLY]=40;trk[k].p[P_LEVEL]=70;
++  for(i=0;i<NSTEP;i++){trk[k].step[i]=trk[k].step[0];trk[k].step[i].time=(i+k)%4?ST_REST:ST_NOTE;trk[k].step[i].n=1;trk[k].step[i].vel=100;trk[k].step[i].hit=0;trk[k].step[i].note[0]=(uint8_t)(48+12*(k>1)+(i*7+k*5)%12);}trk[k].p[P_SLEN]=16;}
++ song.master_q12=2048;N=0;run(900);N=0;}
++static uint32_t at[64];
++static uint32_t count(float *w,uint32_t from,double *worst){uint32_t c=0,last=0,i,j;*worst=0;for(i=from>1000?from:1000;i+1000<N;i++){double d=fabs(w[i]-3*w[i-1]+3*w[i-2]-w[i-3]);if(d<60||i-last<400)continue;double e=1,f=1;for(j=8;j<270;j++){double q=fabs(w[i-j]-3*w[i-j-1]+3*w[i-j-2]-w[i-j-3]);if(q>e)e=q;q=fabs(w[i+j]-3*w[i+j-1]+3*w[i+j-2]-w[i+j-3]);if(q>f)f=q;}if(d>5*e&&d>5*f){if(c<64)at[c]=i;c++;last=i;if(d>*worst)*worst=d;}}return c;}
++static uint32_t r1=1; static uint32_t rn(uint32_t n){r1=r1*1664525u+1013904223u;return (r1>>8)%n;}
++static const char *SC[]={"as it is","GATE RND +100","SEQUENCE MODE turned","another sound","another engine","BPM swept","STOP, PLAY","MUTE","keys over it","CARTESIUS, x8"};
++static void act(uint32_t q){uint32_t k=rn(NTRK);track_t*t=&trk[k];static const uint8_t G[]={GEN_OFF,GEN_CART,GEN_MARBLES},E[]={0,2,4};
++ switch(q){case 2:t->p[P_GEN]=G[rn(3)];gen_adopt(t);break;case 3:apply_preset_to(t,rn(ENGINES[t->eng_req]->npresets));t->p[P_LEVEL]=70;break;case 4:set_engine_of(t,E[rn(3)]);apply_preset_to(t,rn(4));t->p[P_LEVEL]=70;break;
++ case 5:song.g[G_BPM]=(int16_t)(60+rn(80));break;case 6:transport_req=song.playing?2:1;break;case 7:t->p[P_MUTE]^=1;break;case 8:trk_note_on(t,48+rn(30),100);break;}}
++int main(int ac,char**av){uint32_t i,q,n;double w,w2;
++ if(av[1][0]=='s'){for(q=0;q<sizeof SC/sizeof*SC;q++){uint32_t c=0,pal;double top=0;for(pal=1;pal<5;pal++){boot(pal);for(i=0;i<NTRK;i++){if(q==1)grd[i][GV_GRND]=100;if(q==9)trk[i].p[P_GEN]=GEN_CART,grd[i][GV_RAT]=8,grd[i][GV_GATE+1]=100;}transport_req=1;for(n=0;n<40;n++){run(500);act(q);}uint32_t a=count(L,0,&w);c+=a;if(w>top)top=w;}
++   printf("%-24s %u clicks in 80 s, worst %.0f\n",SC[q],c,top);fflush(stdout);}return 0;}
++ {static const uint8_t E[]={0,2,4,7,8,9};uint32_t e;for(e=0;e<NENGINES;e++){if(ac>2&&atoi(av[2])!=(int)e)continue;const engine_t*en=ENGINES[e];if(drum_engine(e)||en->oneshot||!en->npresets||!eng_ok(e))continue;
++  for(uint32_t id=0;id<P_COUNT+(e?0:G_COUNT);id++){int g=id>=P_COUNT;uint32_t x=g?id-P_COUNT:id;const param_desc_t*d;if(!g&&(x>=P_G0&&x<=P_G23))continue;
++   boot(1);song.playing=0;transport_req=0;set_engine_of(&trk[1],e);apply_preset_to(&trk[1],0);run(200);trk[1].p[P_ATK]=0;trk[1].p[P_SUS]=127;d=g?&GP[x]:param_desc_of(e,x);if(!d||d->max<=d->min||!d->label||d->label[0]=='-')continue;
++   if(g&&(x==G_SLOT||x==G_LOAD||x==G_SAVE))continue;
++   trk[1].p[P_DLY]=trk[1].p[P_REV]=60;trk_note_on(&trk[1],48,100);trk_note_on(&trk[1],55,100);run(1200);int16_t*v=g?&song.g[x]:&trk[1].p[x];int v0=*v;uint32_t from=N;
++   for(n=0;n<60;n++){int span=d->max-d->min;int st=span>20?span/20:1;static int dir;if(!n)dir=v0>(d->max+d->min)/2?-1:1;int nv=*v+dir*st;if(nv>d->max||nv<d->min){dir=-dir;nv=clamp(nv,d->min,d->max);}if(!getenv("STILL"))*v=(int16_t)nv;run(30);}
++   uint32_t c=count(L,from,&w),c2=count(R,from,&w2);if(c2>c)c=c2,w=w2;if(c)printf("%-9s %s %-9s #%u: %u clicks in 60 steps, worst %.0f\n",en->name,g?"GLOBAL":"      ",d->label,x,c,w>w2?w:w2);fflush(stdout);}}}
++ return 0;}
+diff --git a/tests/stdelay_test.c b/tests/stdelay_test.c
+index c5bf07f..e0d7d95 100644
+--- a/tests/stdelay_test.c
++++ b/tests/stdelay_test.c
+@@ -194,7 +194,7 @@ static void test_mono_identical(void)
+             song.g[G_CMODE] = (int16_t)((b / 600u) % 3u);
+             song.g[G_CFDBK] = (int16_t)((b / 1800u) % 2u ? 90 : 0);
+             song.g[G_CDEPTH] = (int16_t)((uint32_t)noise(1 << 30) % 128u);
+-            song.g[G_DTIME] = (int16_t)((uint32_t)noise(1 << 30) % 13u);
++            song.g[G_DTIME] = (int16_t)((uint32_t)noise(1 << 30) % 13u), fx.dt_cur = 0;   /* (at once, not faded) */
+             song.g[G_DFDBK] = (int16_t)((uint32_t)noise(1 << 30) % 121u);
+             song.g[G_DCOLOR] = (int16_t)((uint32_t)noise(1 << 30) % 128u);
+         }
+@@ -440,6 +440,8 @@ static void test_sends(void)
+         trk[0].p[P_DLY] = 100;
+         trk[0].p[P_PAN] = PAN[pan];
+         trk_note_on(&trk[0], 60, 110);
++        for (b = 0; b < 60u; b++)                    /* (the PAN gets there over some blocks: smooth.c) */
++            mix_block(o, CTL);
+         for (b = 0; b < 40u; b++) {
+             mix_block(o, CTL);
+             for (i = 0; i < CTL; i++) {
+-- 
+2.43.0
+

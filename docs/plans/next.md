@@ -169,3 +169,19 @@ X Y is drawn "for its room", unsquashed; SEQUENCE through seq_cart_page). Draw t
 
 On CARTESIUS's NOTES page OCT moves the row or column (ui_input.c grd_oct) but nothing says so. Add a hint, e.g.
 "OCT-/+: ROW" or "OCT-/+: COLUMN" by which way it would move, beside SELECT's.
+
+## 13. The smooth patch (clicks, pops, speed; asked 2026-12-30, for the next build)
+
+`docs/plans/patches/coracle-1.7.0-smooth.patch` (from Korakle 0.6.1; its notes beside it). One commit on 1.7.0: fades for
+engine, preset, filter, DIST and insert changes (`smooth.c`, included by `fx.c`), LEVEL PAN SPREAD and the sends glide,
+the delay's two read points cross-faded, reverse delay's length changed only at a pass's start, COMB CHORUS FLANGER
+start filled, `voice_start` clears a reused voice's filter state (TABLE's crash); faster chorus, master mix and
+`mix_split`. Checked here on 1.7.0 (a1c5748): `git am` applies cleanly; audio_test, stdelay_test, mod_test pass.
+When it goes in:
+- Every sound changes slightly: make the 212 sound-regression renders again (tests/golden.txt), then run the full suite.
+- `tests/smooth_test.c` needs an argument (`s`: the play scenes, `k [engine]`: every knob swept); it isn't in
+  run_tests.sh and crashes without one. Add it to the suite, or keep it a tool.
+- Flash: the image is 579,340 B by its notes, of 581,564: about 2.2 KB left for the rest of the next build (the OCT tip).
+- Not fixed, by its notes: an insert type changed by a key or knob can leave a value out of the new type's range
+  (FLANGER FDBK 123 of 96, SYNC −2: its random seeds 20, 42).
+- Not tried on a unit. The version stays v1.7.0 in it: set the next number.
