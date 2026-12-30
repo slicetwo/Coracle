@@ -134,7 +134,9 @@ The user: "The order of sequencer pages is still whacky." The plan (settled 2026
   third row on SEQUENCE (PRINT, RESET), the picture shrunk to make room; shown only for EUC, GRILL, BOXIES.
 - **Page 2 on:** the mode's own pages: STEP NOTES (the roll; the grid on a drum track) and FEEL; CART X Y, SETTINGS,
   NOTES, STEPS; EUC, GRILL, BOXIES their own pages (rows of GENERATE before). The piano roll only in STEP. Then the
-  shared pages: LANES, TRNSPS, AUTOMATION, LISTS.
+  modifier pages: LANES (STEP only, settled 2026-12-29: the other modes have their own ratchets, chance and
+  velocity), TRNSPS, AUTOMATION, LISTS. The sequencing pages always come before the modifiers; CART keeps several
+  pages (X Y, SETTINGS, NOTES, STEPS), so the modifiers start later there. Page mockups before building.
 - **BOXIES** (its rows BOXIES, BOXIES 2, BOXIES 3; GENERATE's row gone frees row 4):
   - **T MODE PATTERN:** row 4 becomes a simple 16-step drum lane, its own rhythm to make the pattern from (the
     written steps before), set with the keys like the DRUM grid (settled 2026-12-29). Saved in a block like
