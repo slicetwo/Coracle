@@ -1960,7 +1960,7 @@ static void setup(int s)
         for (i = 0; i < NPAGES; i++) if (s == S_KIT_BOX ? PAGES[i].graph == GR_GEN : PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_NOTE) ui.page = (uint8_t)i;
         break; }
     case S_CART_GEN: case S_CART_PAT: case S_CART_SET: case S_CART_NOTES: case S_CART_STEPS: case S_CART_HOME: {   /* (1.6) CARTESIUS */
-        uint32_t i, j, k = song.sel, id = s == S_CART_GEN ? 0 : s == S_CART_PAT ? 2 : s == S_CART_SET ? GV_TRIG : s == S_CART_NOTES ? GV_NOTE : GV_ON;
+        uint32_t i, j, k = song.sel, id = s == S_CART_GEN ? 0 : s == S_CART_PAT ? 2 : s == S_CART_SET ? GV_GATE : s == S_CART_NOTES ? GV_NOTE : GV_ON;
         for (i = 0; i < NTRK; i++) grd_default(grd[i], i);
         TSEL->p[P_GEN] = GEN_CART; grr[k].moved = grr[k].playing = 1; grr[k].vx = 2; grr[k].vy = s == S_CART_STEPS ? 0 : 1; song.playing = 1;
         for (j = 0; j < 16u; j++) grd[k][GV_ON + j] = (0xB7DBu >> j) & 1u;

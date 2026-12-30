@@ -74,8 +74,9 @@ int main(void)
         uint32_t np; for (np = 0; np < NPAGES && !(PAGES[np].graph == GR_GRID && PAGES[np].id[0] == GV_NOTE); np++) ;
         plain(); sel_set(0); ui.home = 0; ui.menu = 0; ui.page = (uint8_t)np; g[8] = 16; g[9] = 0;
         ok = grd_oct_page() && !grd_oct_col(g); grd_oct(1); go(700);
-        ck("(1.7) OCT+ on NOTES, X alone: the row above (round: row 4), Y ADDR 4", ok && g[GV_ROW] == 4 && seqis("cdef", S16));
+        ck("(1.7) OCT+ on NOTES, X alone: the row above (step 1 the bottom left: row 2), Y ADDR 2", ok && g[GV_ROW] == 2 && seqis("4567", S16));
         grd_oct(-1); go(700); ck("  OCT- back: row 1", g[GV_ROW] == 1 && seqis("0123", S16));
+        grd_oct(-1); go(700); ck("  OCT- again: round, the top row (4)", g[GV_ROW] == 4 && seqis("cdef", S16)); g[GV_ROW] = 1;
         plain(); ui.page = (uint8_t)np; g[1] = 0; g[9] = 16; grd_oct(1); go(700);
         ck("  Y alone: OCT+ the column right, X ADDR 2", g[GV_COL] == 2 && seqis("159d", S16));
         plain(); g[8] = 16; g[9] = 0; trk[0].p[P_M1SRC] = MS_M1; trk[0].p[P_M1DST] = MD_CG + 4; trk[0].p[P_M1AMT] = 64; song.g[G_M1] = 63; mod_macros(); mod_live_ok = 0;

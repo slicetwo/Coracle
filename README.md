@@ -595,7 +595,8 @@ column.
   repeats fade up or down); (1.7) under them **R PROB** (0–100 %, the chance a step ratchets at all) and **RNDCNT**
   (0–100 %, the chance a step that ratchets draws its count, 2 up to RATCH), X's and Y's; **VEL** and its RANDOM.
   (TRIG OUT and the SWINGs: on SEQUENCE, 1.7.)
-- **NOTES:** a knob a note, along the SCALE. (1.7) **OCT− / OCT+** there move the place a row up or down (X alone
+- **NOTES:** a knob a note, along the SCALE; (1.7) laid out as a coordinate grid, step 1 at the bottom left, 13–16 the
+  top row (STEPS and the grid's picture likewise). **OCT− / OCT+** there move the place a row up or down (X alone
   moving, or both), or a column left or right (Y alone moving): Y ADDR or X ADDR. **STEPS:** each step ON or OFF; PRESETS picks what an OFF step does:
   **SEEK** goes on to the next that is ON, **STUTTER** plays the last note again until one is ON, **SLEEP** rests.
 - TRNSPS works on it (LANES are STEP's, 1.7). PRINT and RESET do not. Its values are saved with the project; they cannot be automated

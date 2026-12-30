@@ -940,8 +940,9 @@ static const page_t PAGES[] = {
     {"X Y", FAM_SEQ, SC_TRACK, GR_GRID, {0, 1, 8, 9}},   /* ((1.6.2) CARTESIUS's first: both LENGTHs and FILLs at once; */
     {"X Y 2", FAM_SEQ, SC_TRACK, GR_GRID, {2, 3, 10, 11}, 2},   /* the DIVs and PROBs under */
     GPG("SETTINGS", GV_GATE, 0), GPG("RATCHET", GV_RAT, 2), GPG("RATCHET 2", GV_RPROB, 2), GPG("VELOCITY", GV_VEL, 2),
-    GPG("NOTES", GV_NOTE, 0), GPG("5 - 8", GV_NOTE + 4, 2), GPG("9 - 12", GV_NOTE + 8, 2), GPG("13 - 16", GV_NOTE + 12, 2),
-    GPG("STEPS", GV_ON, 0), GPG("5 - 8", GV_ON + 4, 2), GPG("9 - 12", GV_ON + 8, 2), GPG("13 - 16", GV_ON + 12, 2),
+    /* ((1.7) as a coordinate grid: step 1 the bottom left, 13 - 16 the top row) */
+    GPG("NOTES", GV_NOTE + 12, 0), GPG("9 - 12", GV_NOTE + 8, 2), GPG("5 - 8", GV_NOTE + 4, 2), GPG("1 - 4", GV_NOTE, 2),
+    GPG("STEPS", GV_ON + 12, 0), GPG("9 - 12", GV_ON + 8, 2), GPG("5 - 8", GV_ON + 4, 2), GPG("1 - 4", GV_ON, 2),
     /* ((ms17) after Kria; (Coracle 1.3) LANES: each lane's LENGTH, then its DIV (no DIR: forward); TRNSPS its own */
     {"LANES", FAM_SEQ, SC_TRACK, GR_KLANES, {P_LNNOTE, P_LNVEL, P_LNPROB, P_LNRAT}},
     {"LANES DIV", FAM_SEQ, SC_TRACK, GR_KLANES, {P_LDNOTE, P_LDVEL, P_LDPROB, P_LDRAT}, 1},

@@ -1624,7 +1624,8 @@ static void grd_addr(uint32_t i, int32_t d)            /* X ADDR (GV_COL) or Y A
 static int grd_oct_page(void)
 {
     uint32_t h = page_of_row(ui.page);
-    return !ui.home && !ui.menu && grd_mode(TSEL) && PAGES[h].graph == GR_GRID && PAGES[h].id[0] == GV_NOTE;
+    return !ui.home && !ui.menu && grd_mode(TSEL) && PAGES[h].graph == GR_GRID && PAGES[h].id[0] >= GV_NOTE &&
+           PAGES[h].id[0] < GV_ON;
 }
 static int grd_oct_col(const int16_t *g) { return g[9] > 0 && g[1] <= 0; }   /* (Y FILL alone) */
 static void grd_oct(int32_t d)
@@ -1634,8 +1635,8 @@ static void grd_oct(int32_t d)
     grr_t *r = &grr[k];
     if (grd_oct_col(g))
         grd_addr(GV_COL, d);
-    else                                                /* (OCT+ a row up: the grid's top row is row 1) */
-        grd_addr(GV_ROW, -d);
+    else                                                /* ((1.7) OCT+ a row up: row 1 the bottom one) */
+        grd_addr(GV_ROW, d);
     (void)r;
     {
         static char b[16];

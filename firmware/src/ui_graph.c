@@ -1192,10 +1192,16 @@ static void graph_scope(uint16_t c);
 /* ((Coracle 1.3) SEQ > LANES: NOTE VEL CHNC RTCH, a row each, its loop's steps as cells (the one it last played lit
  * while playing; OFF: it plays the pattern's), and under them each lane's DIV ("/2"): white on the DIV row (the knob
  * turned last brightest), dim on the LENGTH row */
+/* (1.7) a lane's step now by its own clock (gen.c gen_enter's count, a step of SEQUENCE's each), forward: steady in
+ * every MODE, whether a note played on it or not (what played it: gen_rt's at[], at the notes) */
+static uint32_t lane_now(const track_t *t, uint32_t len, uint32_t div)
+{
+    uint32_t l = gen_rt[trk_index(t)].lane;
+    return l == 0xFFFFFFFFu ? 0u : l / (div ? div : 1u) % (len ? len : 1u);
+}
 static void graph_klanes(const track_t *t, uint16_t c)
 {
     static const char *const NM[4] = {"NOTE", "VEL", "CHNC", "RTCH"};
-    const gen_rt_t *r = &gen_rt[trk_index(t)];
     uint32_t k, row, divrow = page_rows(ui.page, &row) > 1u && row == 1u;
     int32_t x0 = 46, w = 186, rh = 14, top = 17, dy = top + 4 * (rh + 7) + 2;
     for (k = 0; k < 4u; k++) {
@@ -1206,7 +1212,7 @@ static void graph_klanes(const track_t *t, uint16_t c)
             cv_text(x0, y + (rh - AF_S_CAP_H) / 2 - AF_S_CAP_Y, &AF_S, "OFF", T_DIM);
             continue;
         }
-        at = !song.playing ? NSTEP : r->at[k];
+        at = !song.playing ? NSTEP : lane_now(t, len, (uint32_t)clamp(t->p[P_LDNOTE + k], 1, 16));
         for (i = 0; i < len; i++) {
             int32_t a = x0 + (int32_t)i * w / (int32_t)len, b = x0 + (int32_t)(i + 1u) * w / (int32_t)len - 1;
             cv_rect(a, y, b - a > 0 ? b - a : 1, rh, i == at ? T_ACCENT : (i % 4u ? c : ux_mix(c, T_TEXT, 30)));
@@ -1228,8 +1234,8 @@ static void graph_klanes(const track_t *t, uint16_t c)
  * how far RANGE can take each (a frame over the span); the step playing outlined */
 static void graph_transp(const track_t *t, uint16_t c)
 {
-    const gen_rt_t *r = &gen_rt[trk_index(t)];
-    uint32_t row, len = (uint32_t)clamp(t->p[P_LNTRN], 0, 8), k, at = song.playing && len ? r->at[4] : 99u;
+    uint32_t row, len = (uint32_t)clamp(t->p[P_LNTRN], 0, 8), k,
+             at = song.playing && len ? lane_now(t, len, (uint32_t)clamp(t->p[P_LDTRN], 1, 16)) : 99u;   /* ((1.7) steady) */
     int32_t lh = 17, bh = ((int32_t)cv_h - 2 * lh - 12) / 2, rng = t->p[P_TRRND] > 0 ? clamp(t->p[P_TRRNG], 1, 7) : 0;
     (void)page_rows(ui.page, &row);
     for (k = 0; k < 2u; k++) {
@@ -1281,7 +1287,7 @@ static void graph_cart(const track_t *t, uint16_t c)
     int32_t H = (int32_t)graph_h(), ch = (H - 6) / 4, bh = (H - 12) / 2;
     cv_oy = 0;
     for (i = 0; i < 16u; i++)
-        cv_rect(8 + 14 * (int32_t)(i & 3u), 4 + ch * (int32_t)(i >> 2), 12, ch - 2,
+        cv_rect(8 + 14 * (int32_t)(i & 3u), 4 + ch * (int32_t)(3u - (i >> 2)), 12, ch - 2,   /* ((1.7) step 1 the bottom left) */
                 run && grr[k].moved && grd_at(k) == i ? T_TEXT : grd_on(grd[k], i) ? c : T_RAISE);
     for (a = 0; a < 2u; a++) {
         const int16_t *v = grd[k];
@@ -2245,6 +2251,9 @@ static uint32_t graph_signature(void)
     if (pg->scope == SC_ENGINE && t->eng_req % NENGINES == ENGI_FM6)   /* the patch (PAT's algorithm, levels, FB) */
         h ^= (fm6_pgen[(t - trk) % NTRK] + 1u) * 2246822519u;
     if (pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE) h ^= sample_wave.pos * 13u + sample_wave.key;
+    if ((pg->graph == GR_TRANSP || pg->graph == GR_KLANES) && song.playing)   /* ((1.7) the step playing: redrawn as it
+                                                      * moves, not only with an edit) */
+        h ^= (gen_rt[trk_index(t)].lane + 1u) * 2654435761u;
     if (pg->graph == GR_STEPS || step_page(pg->graph) || pg->graph == GR_FEEL) {
         uint32_t ph = song.playing ? t->seq_idx : 0xFFFFu;
         if (pg->graph != GR_STEPS && ph / 16u != ui.bank)
