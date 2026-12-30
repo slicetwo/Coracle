@@ -1448,8 +1448,9 @@ static void open_global(void)
 {
     uint32_t i, last = ui.fam_last[FAM_GLO];
     if (!ui.home && (cur_page()->fam == FAM_TRK || cur_page()->fam == FAM_GLO)) {
-        for (i = ui.page + 1u; i < NPAGES && (PAGES[i].fam != FAM_GLO || !page_visible(i)); i++) {}   /* ((mutable-seq)
-                                                         * DELAY 2, PLATE: only with their MODE, TYPE) */
+        uint32_t h = page_of_row(ui.page);              /* ((1.7) page by page, as every family's button: a page's rows
+                                                         * are SELECT's (DELAY 2, DLY TONE, .., PLATE)) */
+        for (i = ui.page + 1u; i < NPAGES && (PAGES[i].fam != FAM_GLO || !page_visible(i) || page_of_row(i) == h); i++) {}
         ui.page = (uint8_t)(cur_page()->fam == FAM_TRK ? page_first(FAM_GLO) : i < NPAGES ? i : page_first(FAM_TRK));
     } else {
         ui.page = (uint8_t)(last && last < NPAGES && (PAGES[last].fam == FAM_GLO || PAGES[last].fam == FAM_TRK) ? last :

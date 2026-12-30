@@ -35,7 +35,8 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
   8 steps with random variation (RND, RANGE).
 - **Pages as rows** (1.4): a sound's related knobs on one page, two to four rows of four, the row SELECT is on
   outlined and the others dimmed (OSC, TONE, FILTER, VOICE on every engine; LFO 1–4 each with its modes; FX with
-  DRIVE; ARP 2 with SOURCE; GLO's DELAY and REVERB; GENERATE with BOXIES). See [Pages as rows](#pages-as-rows-coracle-14).
+  DRIVE; ARP 2 with SOURCE; GLO's DELAY and REVERB; BOXIES). (1.7) GLO steps MIXER, GLOBAL (BPM, SWING), DELAY, REVERB, CHORUS,
+  MACRO A, MACRO B, page by page as every family's button does; SELECT goes through the rows too. See [Pages as rows](#pages-as-rows-coracle-14).
 - **Sequencer pages** (1.7: by the sequence's MODE): SEQUENCE first (MODE: STEP, CART, EUC, GRILL, BOXIES), then the
   MODE's own pages, then LANES (STEP), TRNSPS, AUTOMATION, LISTS. See [the SEQ pages](#the-seq-pages-coracle-13).
 - **Play directions:** six more (CONV, DIVG, PEND, ODEV, WALK, SHUF); trig conditions **1ST** and **!1ST**.
@@ -716,7 +717,7 @@ all back.
 
 ### MACROs (mutable-seq)
 
-Eight macro knobs on **MACRO A** (M1..M4) and **MACRO B** (M5..M8), (1.4) after GLOBAL, the last of GLO's pages. Each is a source in
+Eight macro knobs on **MACRO A** (M1..M4) and **MACRO B** (M5..M8), the last of GLO's pages. Each is a source in
 every track's MOD slots (**M1** .. **M8**, bipolar: 0 at noon does nothing, right adds, left takes away), so one macro drives as many
 settings as you route it to, on one track or several, each with its own AMOUNT (negative turns things down). Each is
 also a destination (**MACRO 1** .. **MACRO 8**): an LFO, the mod wheel or anything else on it moves everything it

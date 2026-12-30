@@ -2504,17 +2504,15 @@ static int test_product_ux(void)
     turn(EN_K3, 1);
     bad += check("MIXER K3 edits reverb, never sequence length", TSEL->p[P_SLEN] == len && TSEL->p[P_REV] == send + 1);
     frames(320);                                       /* (taps further apart than a double tap: #83) */
-    press(B_GLO); frames(320); ok = cur_page()->fam == FAM_GLO && str_eq(cur_page()->title, "DELAY");
-    press(B_GLO); frames(320); ok &= str_eq(cur_page()->title, "DLY TONE");    /* ((mutable-seq) DELAY 2: a MODE's own */
-    press(B_GLO); frames(320); ok &= str_eq(cur_page()->title, "DLY MORE");    /* ((ms12.4)) */
+    press(B_GLO); frames(320); ok = cur_page()->fam == FAM_GLO && str_eq(cur_page()->title, "GLOBAL");   /* ((1.7) BPM after the
+                                                         * MIXER; page by page, the rows SELECT's) */
+    press(B_GLO); frames(320); ok &= str_eq(cur_page()->title, "DELAY");
     press(B_GLO); frames(320); ok &= str_eq(cur_page()->title, "REVERB");
-    press(B_GLO); frames(320); ok &= str_eq(cur_page()->title, "REV TONE");    /* ((ms12)) */
     press(B_GLO); frames(320); ok &= str_eq(cur_page()->title, "CHORUS");
-    press(B_GLO); frames(320); ok &= str_eq(cur_page()->title, "GLOBAL");
-    press(B_GLO); frames(320); ok &= str_eq(cur_page()->title, "MACRO A");   /* ((Coracle 1.4) after GLOBAL */
+    press(B_GLO); frames(320); ok &= str_eq(cur_page()->title, "MACRO A");
     press(B_GLO); frames(320); ok &= str_eq(cur_page()->title, "MACRO B");
     press(B_GLO); ok &= cur_page()->graph == GR_TRK;
-    bad += check("(U3) GLO cycles MIXER > DELAY > DLY TONE > DLY MORE > REVERB > REV TONE > CHORUS > GLOBAL > (1.4) MACRO A > MACRO B > MIXER", ok);
+    bad += check("(U3) GLO cycles (1.7) MIXER > GLOBAL > DELAY > REVERB > CHORUS > MACRO A > MACRO B > MIXER, page by page", ok);
     go_home(); hold(B_SEQ);
     bad += check("(U2) long SEQ anywhere: the SEQ TOOLS map (a peek), no page", ui.home && !ui.layer);
     ui_power_on(); open_family(FAM_EDIT);
@@ -6772,12 +6770,11 @@ static int test_layer_lock(void)
     ui_power_on();
     go_page(GR_TRK); frame();
     press(B_GLO); frames(400);
-    ok = str_eq(cur_page()->title, "DELAY") && !ui.lock;   /* ((Coracle 1.4) the MACROs last) */
+    ok = str_eq(cur_page()->title, "GLOBAL") && !ui.lock;   /* ((1.7) GLOBAL first; the MACROs last) */
     press(B_GLO); frames(400);
-    ok &= str_eq(cur_page()->title, "DLY TONE") && !ui.lock && !ui.layer;
+    ok &= str_eq(cur_page()->title, "DELAY") && !ui.lock && !ui.layer;
     press(B_GLO); frames(400); press(B_GLO); frames(400); press(B_GLO); frames(400); press(B_GLO); frames(400);
-    press(B_GLO); frames(400); press(B_GLO); frames(400); press(B_GLO); frames(400);
-    press(B_GLO);            /* (DLY MORE, REVERB, REV TONE, CHORUS, GLOBAL, MACRO A, MACRO B, MIXER) */
+    press(B_GLO);            /* (REVERB, CHORUS, MACRO A, MACRO B, MIXER) */
     btn_down(B_GLO); frames(500);
     ok &= ui.layer == LAYER_GLO && !ui.lock;
     btn_up(B_GLO); frame();
@@ -6792,7 +6789,7 @@ static int test_layer_lock(void)
     press(B_GLO); frames(16);
     press(B_LFO); frames(16);
     press(B_GLO); frames(400);
-    ok = !ui.lock && str_eq(cur_page()->title, "DELAY");   /* (another button between the taps: two taps; (U3, N3) GLO
+    ok = !ui.lock && str_eq(cur_page()->title, "GLOBAL");   /* (another button between the taps: two taps; (U3, N3) GLO
                                                          * back to the page it was left on) */
     ui_power_on();
     go_title("ENV"); frame();
@@ -9161,10 +9158,10 @@ static int test_u3(void)
     ui_power_on();                                      /* N6: GLO's count */
     press(B_GLO); frame();
     page_title(ti);
-    ok = str_eq(ti, "MIXER 1/10");                     /* ((mutable-seq) DLY SENDS, MACRO A, B; DLY TIME, TONE, REV TONE) */
+    ok = str_eq(ti, "MIXER 1/10");                     /* (page_title counts the rows too; (1.7) GLOBAL second) */
     press(B_GLO); frame();
     page_title(ti);
-    bad += check("U3 N6: GLO's pages counted as one: MIXER 1/10, DELAY 2/10", ok && str_eq(ti, "DELAY 2/10"));
+    bad += check("U3 N6: GLO's pages counted as one: MIXER 1/10, (1.7) GLOBAL 2/10", ok && str_eq(ti, "GLOBAL 2/10"));
     ui_power_on();                                      /* R8: the unit's TUNE */
     song.g[G_TUNE] = 7;
     project_save(1);
@@ -9395,12 +9392,14 @@ static int test_select_pages(void)
     press(B_GLO);
     ok = cur_page()->fam == FAM_TRK;                                 /* (MIXER) */
     turn(EN_SELECT, 1);
-    ok &= str_eq(cur_page()->title, "DELAY");          /* ((Coracle 1.4) the MACROs after GLOBAL) */
+    ok &= str_eq(cur_page()->title, "GLOBAL");         /* ((1.7) BPM after the MIXER) */
     turn(EN_SELECT, 1);
-    ok &= str_eq(cur_page()->title, "DLY TONE");
-    turn(EN_SELECT, -2);
+    ok &= str_eq(cur_page()->title, "DELAY");
+    turn(EN_SELECT, 1);
+    ok &= str_eq(cur_page()->title, "DLY TONE");       /* (SELECT: the rows too) */
+    turn(EN_SELECT, -3);
     ok &= cur_page()->fam == FAM_TRK;
-    bad += check("SELECT on GLO's pages: MIXER, DELAY, REVERB and back, as GLO's button steps them", ok);
+    bad += check("SELECT on GLO's pages: MIXER, GLOBAL, DELAY, its row and back", ok);
     go_title("NOTES"); frame();
     cur = ui.cursor;
     turn(EN_SELECT, 1);
