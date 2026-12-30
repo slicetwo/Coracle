@@ -1605,6 +1605,46 @@ static void song_knob(uint32_t slot, int32_t steps)
     }
 }
 
+/* (1.7) CARTESIUS's NOTES page (its rows too): OCT- / OCT+ move the place a row up or down (X alone moving, or both),
+ * or a column left or right (Y alone moving), round: Y ADDR or X ADDR (PLAY starts there) */
+static void grd_addr(uint32_t i, int32_t d)            /* X ADDR (GV_COL) or Y ADDR (GV_ROW) d on, round; the place too */
+{
+    uint32_t k = song.sel % NTRK;
+    int16_t *g = grd[k];
+    grr_t *r = &grr[k];
+    g[i] = (int16_t)(((g[i] - 1 + d) & 3) + 1);
+    if (i == GV_COL)
+        r->vx = (uint8_t)((r->vx + d) & 3);
+    else
+        r->vy = (uint8_t)((r->vy + d) & 3);
+    if (r->moved && r->cur != 0xFF && !r->wait)
+        r->cur = (uint8_t)grd_at(k);
+    ui.force = 1;
+}
+static int grd_oct_page(void)
+{
+    uint32_t h = page_of_row(ui.page);
+    return !ui.home && !ui.menu && grd_mode(TSEL) && PAGES[h].graph == GR_GRID && PAGES[h].id[0] == GV_NOTE;
+}
+static int grd_oct_col(const int16_t *g) { return g[9] > 0 && g[1] <= 0; }   /* (Y FILL alone) */
+static void grd_oct(int32_t d)
+{
+    uint32_t k = song.sel % NTRK;
+    int16_t *g = grd[k];
+    grr_t *r = &grr[k];
+    if (grd_oct_col(g))
+        grd_addr(GV_COL, d);
+    else                                                /* (OCT+ a row up: the grid's top row is row 1) */
+        grd_addr(GV_ROW, -d);
+    (void)r;
+    {
+        static char b[16];
+        str_cpy(b, grd_oct_col(g) ? "COLUMN " : "ROW ", sizeof b);
+        fmt_int(b + str_len(b), grd_oct_col(g) ? g[GV_COL] : g[GV_ROW]);
+        ui_message(b);
+    }
+    ui.force = 1;
+}
 /* (1.7) SEQUENCE's MODE: P_GEN, in N_SEQM's order (STEP CART EUC GRILL BOXIES), a melodic track's past EUC and GRILL
  * (a kit's); a generator's block its own values (gen_adopt) */
 static void seq_mode_turn(track_t *t, int32_t steps)
@@ -1757,6 +1797,10 @@ static void edit_param(uint32_t slot, int32_t steps)
     if (pg->graph == GR_GRID) {   /* (1.6) CARTESIUS's values (grid.c): a note by the scale's */
         uint32_t i = pg->id[slot];
         int16_t *g = grd[song.sel % NTRK];
+        if (i == GV_COL || i == GV_ROW) {                 /* ((1.7) X ADDR, Y ADDR: round, the place with them) */
+            grd_addr(i, steps > 0 ? 1 : -1);
+            return;
+        }
         if (i >= GV_NOTE && i < GV_ON)
             v = clamp(lane_scale(TSEL, (int32_t)grd_note(TSEL, i - GV_NOTE), steps), d->min, d->max);
         else if (i >= GV_POOL && i < GV_N && !((i - GV_POOL) & 1u))   /* ((1.7) the POOL's NOTEs: likewise) */
@@ -2738,6 +2782,10 @@ static void ui_input(void)
             }
             if (ui.undo_w) {                            /* (Skiff) the undo window: OCT- further back, OCT+ redo */
                 undo_step(b == B_OCTUP);
+                break;
+            }
+            if (grd_oct_page()) {                       /* ((1.7) CARTESIUS's NOTES: the row or column that plays */
+                grd_oct(b == B_OCTUP ? 1 : -1);
                 break;
             }
             if ((fm1_in.buttons & both) == both)

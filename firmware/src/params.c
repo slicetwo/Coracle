@@ -119,7 +119,7 @@ static const char *const N_MDST[] = {"OFF", "PITCH", "TONE CUT",   /* ((Coracle 
                                      "ENV2 REL", "ENV3 ATK", "ENV3 DEC", "ENV3 SUS", "ENV3 REL",
                                      "E9", "E10", "E11", "E12", "E13", "E14", "E15", "E16",   /* ((Coracle 1.2) EDIT 3, 4) */
                                      "FLT CUT", "FLT RES", "FLT ENV",
-                                     "X LENGTH", "X FILL", "Y LENGTH", "Y FILL"   /* ((Coracle 1.6) CARTESIUS's */};   /* ((Coracle 1.2) the FILTER's) */   /* ((ms15) MD_ENVP) */   /* ((mutable-seq) mod.c MD_MAC; MD_GATE) */   /* ((mutable-seq) the generator's
+                                     "X LENGTH", "X FILL", "Y LENGTH", "Y FILL", "X ADDR", "Y ADDR"   /* ((Coracle 1.6) CARTESIUS's; (1.7) its place */};   /* ((Coracle 1.2) the FILTER's) */   /* ((ms15) MD_ENVP) */   /* ((mutable-seq) mod.c MD_MAC; MD_GATE) */   /* ((mutable-seq) the generator's
                                                          * block P_G0..P_G7 at each step (mod.c mod_gen): its names */
 static const char *const N_ENGNAME[] = {"ANALOG", FELUCCA_FM4 ? "DIGITAL" : "-", "PHASE", "LOFI", "SAMPLE", "VOICE",
                                              "TRIO", "WHEEL", "GRAIN", "PHYS",
@@ -920,7 +920,8 @@ static const page_t PAGES[] = {
     {"SEQUENCE", FAM_SEQ, SC_TRACK, GR_STEPS, {PID_SEQM, P_SLEN, P_SDIV, P_SSWING}},
     {"SEQUENCE 2", FAM_SEQ, SC_TRACK, GR_STEPS, {P_SGATE, PID_GRND, P_DIR, 0xFF}, 2},
 #define GPG(t, i, r) {t, FAM_SEQ, SC_TRACK, GR_GRID, {(i), (i) + 1, (i) + 2, (i) + 3}, r}
-    {"SEQUENCE 2", FAM_SEQ, SC_TRACK, GR_GRID, {GV_TRIG, GV_XSW, GV_YSW, 0xFF}, 2},   /* (CARTESIUS's) */
+    {"SEQUENCE 2", FAM_SEQ, SC_TRACK, GR_GRID, {GV_XSW, GV_YSW, GV_COL, GV_ROW}, 2},   /* (CARTESIUS's: its SWINGs, X ADDR,
+                                                         * Y ADDR; TRIG OUT in SWING's place above) */
     {"SEQUENCE 3", FAM_SEQ, SC_TRACK, GR_GEN, {PID_PRINT, P_GRST, 0xFF, 0xFF}, 2},   /* (EUC GRILL BOXIES: PRINT RESET) */
     {"NOTES", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3}},   /* (Skiff 2.0, D: STEP ROLL CHANCE PLAY as two pages) the roll:
                                                          * PITCH START LENGTH VELOCITY of the selection (a DRUM track:
@@ -975,7 +976,8 @@ static const char *const N_GSEEK[] = {"SEEK", "STUTTER", "SLEEP"};
 #define GPAT(p, l, f, d) PD(p " LENGTH", F_INT, 1, 64, l), PD(p " FILL", F_INT, 0, 64, f), PE(p " DIV", N_GDIV, d), PD(p " PROB", F_INT, 0, 100, 100)
 #define GRATD(p) {p " RATCH", N_GRAT, 1, 8, 1, F_ENUM, 0}, PD(p " RAMP", F_INT, -100, 100, 0)
 static const param_desc_t GRD_D[32] = {
-    GPAT("X", 16, 7, 13), GPAT("XT", 16, 0, 13), GPAT("Y", 16, 3, 13),
+    GPAT("X", 16, 7, 13), PD("Y ADDR", F_INT, 1, 4, 1), PD("X ADDR", F_INT, 1, 4, 1), PE("XT DIV", N_GDIV, 13),
+    PD("XT PROB", F_INT, 0, 100, 100), GPAT("Y", 16, 3, 13),   /* ((1.7) 4, 5: the row and column, GV_ROW GV_COL) */
     PD("YT LENGTH", F_INT, 1, 64, 16), PD("GATE RND", F_INT, -100, 100, 0), PE("YT DIV", N_GDIV, 13), PD("YT PROB", F_INT, 0, 100, 100),   /* ((1.6.1)
                                                          * 13: SEQUENCE's GATE RND, GV_GRND) */
     PE("TRIG OUT", N_GTRIG, 2), PD("X SWING", F_INT, 0, 100, 0), PD("Y SWING", F_INT, 0, 100, 0), PD("-", F_INT, 0, 0, 0),
@@ -1066,6 +1068,10 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
         mv = (int16_t)seqm_of(TSEL);
         *valp = &mv;
         return &M;
+    }
+    if (pg->id[0] == PID_SEQM && slot == 3u && grd_mode(TSEL)) {   /* ((1.7) CARTESIUS: TRIG OUT for SWING (X, Y swing */
+        *valp = &grd[(uint32_t)(TSEL - trk) % NTRK][GV_TRIG];      /* on their own, the row under) */
+        return grd_desc(GV_TRIG);
     }
     if (pg->id[slot & 3u] == PID_PRINT) {            /* ((mutable-seq) PRINT, an action (ui.c act_cols); (1.7) KNOB 1 */
         static const param_desc_t PRINT_D = PD("PRINT", F_INT, 0, 0, 0);   /* of SEQUENCE's third row) */

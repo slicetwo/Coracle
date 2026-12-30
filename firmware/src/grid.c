@@ -19,6 +19,7 @@ typedef struct {
     uint32_t rn, rp, rg;                             /* RATCHET: samples to the next repeat, between them, their gate */
     uint32_t u[4];                                   /* the step each counts in */
     uint8_t gen, moved, vx, vy, cur, wait, playing;  /* the count's place; the step heard; under it on one that is OFF */
+    int8_t ox, oy;                                   /* ((1.7) the matrix's X ADDR, Y ADDR at the last move */
     uint8_t rl, ri, rc, rv;                          /* repeats left, the one next, how many, the first's velocity */
     int8_t rr;                                       /* .. their RAMP */
 } grr_t;
@@ -44,7 +45,7 @@ static uint32_t grd_lf(const track_t *t, const int16_t *v, uint32_t c, uint32_t 
     *fill = (uint32_t)clamp(f, 0, n);
     return (uint32_t)n;
 }
-static uint32_t grd_at(uint32_t k) { return grr[k].vy * 4u + grr[k].vx; }   /* the place track k is on */
+static uint32_t grd_at(uint32_t k) { return ((uint32_t)(grr[k].vy + grr[k].oy) & 3u) * 4u + ((uint32_t)(grr[k].vx + grr[k].ox) & 3u); }   /* the place track k is on ((1.7) the matrix's ADDRs on it) */
 #define GRD_Q 1152u                                  /* (48 x 24: every DIV of every DIV whole) */
 #define GRD_16 (GRD_Q / 4u)
 static void grd_start(uint32_t pos16)                /* PLAY, or a place in the song (1/16s) */
@@ -138,6 +139,8 @@ static __attribute__((noinline)) void grd_tick(track_t *t, uint32_t n)
     grr_t *r = &grr[k];
     if (r->gen != grc.gen || !r->playing) {          /* PLAY, or CARTESIUS just chosen: from the first step */
         memset(r, 0, sizeof *r);
+        r->vx = (uint8_t)((v[GV_COL] - 1) & 3);          /* ((1.7) from X ADDR, Y ADDR (OCT on NOTES moves them) */
+        r->vy = (uint8_t)((v[GV_ROW] - 1) & 3);
         r->gen = grc.gen;
         r->playing = 1;
         r->cur = 0xFF;
@@ -183,7 +186,9 @@ static __attribute__((noinline)) void grd_tick(track_t *t, uint32_t n)
             r->vy = (uint8_t)((r->vy + ((ev >> 2) & 1u)) & 3u);
         }
         r->moved = 1;
-        c = r->vy * 4u + r->vx;
+        r->ox = (int8_t)(mod_has(t, MD_CG + 4u) ? mod_dsum(t, MD_CG + 4u, 4) : 0);   /* ((1.7) the matrix's X ADDR, */
+        r->oy = (int8_t)(mod_has(t, MD_CG + 5u) ? mod_dsum(t, MD_CG + 5u, 4) : 0);   /* Y ADDR: the place moved */
+        c = ((uint32_t)(r->vy + r->oy) & 3u) * 4u + ((uint32_t)(r->vx + r->ox) & 3u);
         r->wait = 0;
         if (!grd_on(v, c)) {
             if (v[GV_MODE] == GRD_SEEK) {            /* along the way it goes, else in reading order */
@@ -198,8 +203,8 @@ static __attribute__((noinline)) void grd_tick(track_t *t, uint32_t n)
                 else
                     while (!grd_on(v, c))
                         c = (c + 1u) & 15u;
-                r->vx = (uint8_t)(c & 3u);
-                r->vy = (uint8_t)(c >> 2);
+                r->vx = (uint8_t)((c - (uint32_t)r->ox) & 3u);   /* (the place itself: without the matrix's) */
+                r->vy = (uint8_t)(((c >> 2) - (uint32_t)r->oy) & 3u);
             } else
                 r->wait = 1;
         }

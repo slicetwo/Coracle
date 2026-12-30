@@ -600,8 +600,6 @@ static int card_dead(const page_t *pg, uint32_t c)
         return 1;
     if (id == P_MBRANGE && pg->graph == GR_MARBLES && drum_track(t))   /* ((1.6) octaves: a kit has none) */
         return 1;
-    if (id == P_SSWING && pg->id[0] == PID_SEQM && grd_mode(t))   /* ((1.7) CARTESIUS: X, Y their own SWING) */
-        return 1;
     if ((id == P_MBSPRD || id == P_MBBIAS || id == P_MBSTEPS) && pg->graph == GR_MARBLES &&   /* ((1.7) POOL on: its notes, */
         grd[song.sel % NTRK][GV_PON])                                                         /* not the scale's */
         return 1;

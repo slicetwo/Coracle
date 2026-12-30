@@ -938,7 +938,7 @@ static void mock_state(int s)
         for (i = 0; i < NPAGES && !(PAGES[i].id[0] == PID_SEQM); i++)
             ;
         if (s == S_SEQM_CART2)
-            for (i = 0; i < NPAGES && !(PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_TRIG); i++)
+            for (i = 0; i < NPAGES && !(PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_XSW); i++)
                 ;
         ui.home = 0; ui.page = (uint8_t)i; ui.hot_col = 0; ui.hot_t = 30;
         break;

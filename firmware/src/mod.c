@@ -53,7 +53,7 @@ enum { MS_OFF, MS_LFO, MS_ENV, MS_VEL, MS_KEY, MS_RAND, MS_MODW, MS_AT, MS_EXPR,
        MS_N };   /* (append only) */
 enum { MD_OFF, MD_PITCH, MD_CUT, MD_SHP, MD_AMP, MD_PAN, MD_DIST, MD_CHO, MD_DLY, MD_REV, MD_RATE, MD_VIB, MD_E1,
        MD_DEPTH = MD_E1 + 8, MD_VEL, MD_TIME, MD_G1, MD_LX = MD_G1 + 8, MD_INS = MD_LX + 9, MD_FX = MD_INS + 4, MD_MAC = MD_FX + 17, MD_GATE = MD_MAC + 8,
-       MD_ENVP, MD_X1 = MD_ENVP + 12, MD_VF = MD_X1 + 8, MD_CG = MD_VF + 3, MD_N = MD_CG + 4 };   /* ((Coracle 1.6) CG:
+       MD_ENVP, MD_X1 = MD_ENVP + 12, MD_VF = MD_X1 + 8, MD_CG = MD_VF + 3, MD_N = MD_CG + 6 };   /* ((Coracle 1.6) CG:
                                                          * CARTESIUS's X LENGTH, X FILL, Y LENGTH, Y FILL (grid.c grd_lf),
                                                          * read at its steps, not per block) */   /* ((Coracle 1.2) X1..X8: E9..E16, the
                                                          * EDIT 3, 4 knobs; VF: the FILTER's CUTOFF RES ENV AMT) */   /* ((ms15) ENVP: ENV 1..3's ATK DEC SUS REL, per block) */   /*
@@ -86,7 +86,7 @@ static const uint8_t MDST_ORDER[] = {
     MD_OFF, MD_PITCH, MDO8(MD_E1), MDO8(MD_X1), MD_CUT, MD_SHP, MD_VF, MD_VF + 1, MD_VF + 2, MD_AMP, MD_PAN,
     MD_DIST, MD_CHO, MD_DLY, MD_REV, MD_INS, MD_INS + 1, MD_INS + 2, MD_INS + 3,
     MDO8(MD_FX), MDO8(MD_FX + 8), MD_FX + 16,
-    MD_VEL, MD_TIME, MD_GATE, MDO8(MD_G1), MD_CG, MD_CG + 1, MD_CG + 2, MD_CG + 3,
+    MD_VEL, MD_TIME, MD_GATE, MDO8(MD_G1), MD_CG, MD_CG + 1, MD_CG + 2, MD_CG + 3, MD_CG + 4, MD_CG + 5,
     MD_RATE, MD_VIB, MD_DEPTH, MDO8(MD_LX), MD_LX + 8,
     MDO8(MD_ENVP), MD_ENVP + 8, MD_ENVP + 9, MD_ENVP + 10, MD_ENVP + 11,
     MDO8(MD_MAC)};

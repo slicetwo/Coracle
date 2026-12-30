@@ -306,6 +306,9 @@ enum { GV_TRIG = 16, GV_XSW, GV_YSW, GV_GATE = 20, GV_RAT = 24, GV_VEL = 28, GV_
        GV_N = 90 };
 enum { GRD_SEEK, GRD_STUTTER, GRD_SLEEP };
 #define GV_PREV 7u   /* (1.6) SEQUENCE's MODE: the generator a track had before CARTESIUS (ui_input.c seq_mode_set) */
+#define GV_ROW 4u    /* (1.7) CARTESIUS's Y ADDR: the row it starts on, and is on, 1..4 (XT LENGTH's slot; OCT- / OCT+ on
+                      * its NOTES, ui_input.c grd_oct; SEQUENCE's row) */
+#define GV_COL 5u    /* (1.7) .. its X ADDR: the column, 1..4 (XT FILL's) */
 #define GV_GRND 13u  /* (1.6.1) SEQUENCE's GATE RND, -100..100 (YT FILL's slot, 0 in every 1.6.0 save) (seq.c seq_grnd) */
 #define PID_PRINT 0xFBu  /* (1.7) SEQUENCE 3's KNOB 1, PRINT (an action: the generator into the steps) */
 #define PID_POOL 0xFCu   /* (1.7) BOXIES 3's KNOB 4, POOL (grd[][GV_PON]) */

@@ -55,7 +55,7 @@ int main(void)
     plain(); g[1] = 0; g[9] = 16; go(1400); ck("Y alone: down the column", seqis("048c048c", S16));
     plain(); g[9] = 16; go(1400); ck("X and Y together: diagonal, one note a time", seqis("05af05af", S16) && nev <= 12);
     plain(); g[9] = 4; go(2000); ck("X every step, Y every fourth: a row further each time", seqis("0123456789ab", S16));
-    plain(); g[5] = g[13] = 16; g[1] = 4; go(1400); ck("the free values: nothing", seqis("012", 4 * S16));
+    plain(); g[6] = g[12] = 16; g[1] = 4; go(1400); ck("the free values: nothing", seqis("012", 4 * S16));
     plain(); g[1] = 4; g[9] = 8; g[GV_TRIG] = 1; go(1400); ck("TRIG OUT Y: only Y's play", nev >= 4 && abs((int)(ev[1].at - ev[0].at) - 2 * S16) < 200);
     plain(); g[3] = 0; go(1400); ck("PROB 0 %: nothing", nev == 0);
     plain(); g[3] = 50; go(30000); n = nev; ck("PROB 50 %: about half of the hits", n > 90 && n < 150);
@@ -70,6 +70,17 @@ int main(void)
     plain(); g[2] = 11; g[GV_RAT] = 4; g[GV_RAT + 1] = 100; go(1800);
     ck("X RATCH x4 on 1/8: four in the step, RAMP up to the VELOCITY", seqis("00001111", S16 / 2) && ev[3].v == 100 && ev[0].v < ev[1].v && ev[1].v < ev[2].v);
     g[GV_RAT + 1] = -80; go(1800); ck("RAMP down from it", ev[0].v == 100 && ev[1].v < 100 && ev[2].v < ev[1].v && ev[3].v < ev[2].v && ev[4].v == 100);
+    {   /* ((1.7) OCT on NOTES: X alone moving, OCT+ a row up (round: the bottom row); Y alone, OCT+ a column right */
+        uint32_t np; for (np = 0; np < NPAGES && !(PAGES[np].graph == GR_GRID && PAGES[np].id[0] == GV_NOTE); np++) ;
+        plain(); sel_set(0); ui.home = 0; ui.menu = 0; ui.page = (uint8_t)np; g[8] = 16; g[9] = 0;
+        ok = grd_oct_page() && !grd_oct_col(g); grd_oct(1); go(700);
+        ck("(1.7) OCT+ on NOTES, X alone: the row above (round: row 4), Y ADDR 4", ok && g[GV_ROW] == 4 && seqis("cdef", S16));
+        grd_oct(-1); go(700); ck("  OCT- back: row 1", g[GV_ROW] == 1 && seqis("0123", S16));
+        plain(); ui.page = (uint8_t)np; g[1] = 0; g[9] = 16; grd_oct(1); go(700);
+        ck("  Y alone: OCT+ the column right, X ADDR 2", g[GV_COL] == 2 && seqis("159d", S16));
+        plain(); g[8] = 16; g[9] = 0; trk[0].p[P_M1SRC] = MS_M1; trk[0].p[P_M1DST] = MD_CG + 4; trk[0].p[P_M1AMT] = 64; song.g[G_M1] = 63; mod_macros(); mod_live_ok = 0;
+        go(700); ck("(1.7) the matrix's X ADDR (MACRO 1 up): the place three columns on", seqis("3012", S16));
+        trk[0].p[P_M1SRC] = trk[0].p[P_M1DST] = trk[0].p[P_M1AMT] = 0; song.g[G_M1] = 0; mod_macros(); mod_live_ok = 0; }
     plain(); g[2] = 11; g[GV_RAT] = 4; g[GV_RPROB] = 0; go(1800); ck("(1.7) X R PROB 0: never ratchets (one a step)", seqis("0123", S16 * 2));
     plain(); g[2] = 11; g[GV_RAT] = 4; g[GV_RPROB] = 50; go(40000); { uint32_t one = 0, four = 0, steps = (uint32_t)(40000 * 44.1 / (2 * S16)); n = nev; four = (n - steps) / 3; one = steps - four;
       ck("X R PROB 50: about half the steps ratchet", nev > steps + steps / 4 && nev < steps * 3 && one > steps / 4 && four > steps / 4); }
@@ -115,8 +126,10 @@ int main(void)
          PAGES[xy].id[1] == 1u && PAGES[xy].id[2] == 8u && PAGES[xy].id[3] == 9u && PAGES[xy + 1u].id[0] == 2u && PAGES[xy + 1u].id[3] == 11u && (ui.page = (uint8_t)xy, !act_cols()));
       g = grd[0]; k = (uint32_t)g[9]; ui.page = (uint8_t)xy; edit_param(3, 1); ck("X Y's KNOB 4: Y FILL", g[9] == (int)k + 1); g[9] = (int16_t)k; }
     for (k = 0; k < NPAGES && PAGES[k].id[0] != PID_SEQM; k++) ; ui.page = k; edit_param(0, 1); ck("MODE right: BOXIES as it was", gen_mode(&trk[0]) == GEN_MARBLES && trk[0].p[P_MBSPRD] == 99);
-    { uint32_t sw; for (sw = 0; sw < NPAGES && !(PAGES[sw].graph == GR_GRID && PAGES[sw].id[0] == GV_TRIG); sw++) ; trk[0].p[P_GEN] = GEN_CART;
-      ck("(1.7) CART: SEQUENCE's row TRIG OUT, X SWING, Y SWING (SETTINGS from GATE)", page_visible(sw) && page_of_row(sw) == k && PAGES[sw].id[1] == GV_XSW && PAGES[sw].id[2] == GV_YSW); }
+    { uint32_t sw; int16_t *vp; const param_desc_t *d; for (sw = 0; sw < NPAGES && !(PAGES[sw].graph == GR_GRID && PAGES[sw].id[0] == GV_XSW); sw++) ; trk[0].p[P_GEN] = GEN_CART;
+      ui.page = (uint8_t)k; d = page_desc(&PAGES[k], 3, &vp);
+      ck("(1.7) CART: SEQUENCE's TRIG OUT for SWING; its row X SWING, Y SWING, X ADDR, Y ADDR", d && vp == &grd[0][GV_TRIG] && page_visible(sw) && page_of_row(sw) == k &&
+         PAGES[sw].id[1] == GV_YSW && PAGES[sw].id[2] == GV_COL && PAGES[sw].id[3] == GV_ROW); }
     /* ((1.6) the matrix: X LENGTH, X FILL, Y LENGTH, Y FILL (mod.c MD_CG) */
     { uint32_t fl, n0, n1, f1; plain(); g[0] = 16; g[1] = 4; n0 = grd_lf(&trk[0], g, 0, &fl); ok = n0 == 16 && fl == 4;
       trk[0].p[P_M1SRC] = MS_M1; trk[0].p[P_M1DST] = MD_CG + 1; trk[0].p[P_M1AMT] = 64; song.g[G_M1] = 63; mod_macros(); mod_live_ok = 0;

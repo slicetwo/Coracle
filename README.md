@@ -574,8 +574,9 @@ whole range), the MACROs. RAND is a new value each note.
 
 **CARTESIUS** (1.6) is a sequencer of its own, picked on **SEQ › SEQUENCE**, SEQ's first page: its **MODE** knob is
 **STEP** (the pattern's steps, as always), **CART**, or (1.7) a generator. LENGTH, DIV and SWING beside it are the
-pattern's (SWING dimmed on CART: X and Y swing on their own); under them (1.6.1, PATTERN's page before) **GATE**,
-**GATE RND** and **DIR**, or on CART (1.7) **TRIG OUT**, **X SWING**, **Y SWING**. GATE RND (−100..+100) makes each note, at random, up
+pattern's (on CART, 1.7: **TRIG OUT** in SWING's place); under them (1.6.1, PATTERN's page before) **GATE**,
+**GATE RND** and **DIR**, or on CART (1.7) **X SWING**, **Y SWING**, **X ADDR** and **Y ADDR** (1–4: the column and
+the row the place is on, and starts on at PLAY; turning one moves it there). GATE RND (−100..+100) makes each note, at random, up
 to that much of a step shorter (−) or longer (+); a note made longer than its step goes on over the next one (that
 one's notes start meanwhile), up to two steps, unless the same note plays again. In CART, SEQ shows SEQUENCE's first
 row and then CARTESIUS's pages; NOTES, FEEL and LANES are put by (the steps are kept, and come back with
@@ -594,11 +595,12 @@ column.
   repeats fade up or down); (1.7) under them **R PROB** (0–100 %, the chance a step ratchets at all) and **RNDCNT**
   (0–100 %, the chance a step that ratchets draws its count, 2 up to RATCH), X's and Y's; **VEL** and its RANDOM.
   (TRIG OUT and the SWINGs: SEQUENCE's row, 1.7.)
-- **NOTES:** a knob a note, along the SCALE. **STEPS:** each step ON or OFF; PRESETS picks what an OFF step does:
+- **NOTES:** a knob a note, along the SCALE. (1.7) **OCT− / OCT+** there move the place a row up or down (X alone
+  moving, or both), or a column left or right (Y alone moving): Y ADDR or X ADDR. **STEPS:** each step ON or OFF; PRESETS picks what an OFF step does:
   **SEEK** goes on to the next that is ON, **STUTTER** plays the last note again until one is ON, **SLEEP** rests.
 - TRNSPS works on it (LANES are STEP's, 1.7). PRINT and RESET do not. Its values are saved with the project; they cannot be automated
-  or MIDI-learned, but the MOD matrix can move four of them: its DESTs **X LENGTH**, **X FILL**, **Y LENGTH** and
-  **Y FILL** (after the generator's G1–G8; AMT at its most: the whole range), read at each step, so an LFO or a MACRO
+  or MIDI-learned, but the MOD matrix can move six of them: its DESTs **X LENGTH**, **X FILL**, **Y LENGTH**,
+  **Y FILL**, (1.7) **X ADDR** and **Y ADDR** (the place moved up to four columns or rows, round: an LFO plays the notes) (after the generator's G1–G8; AMT at its most: the whole range), read at each step, so an LFO or a MACRO
   on FILL thins or fills the pattern as it plays. The picture shows them as they play.
 
 **BOXIES and CARTESIUS on a kit** (1.6; DRUM-X): each note is one of the kit's eight drums, in the order KICK TOM SNARE
