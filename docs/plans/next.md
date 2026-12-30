@@ -120,3 +120,24 @@ of the screen. With the short hint, the engine and preset name have
 most of the line. On a page's last row (and a page without rows) SELECT goes on to the next page: there the hint reads
 **SELECT: NEXT PAGE** (settled 2026-12-29). Still to settle when it is built: how a long preset name is cut (engine short names such as ANLG, FM6, DRMX?).
 
+
+## 9. SEQ pages by MODE (asked 2026-12-29, for the next update)
+
+The user: "The order of sequencer pages is still whacky." The plan (settled 2026-12-29):
+
+- **SEQUENCE, page 1:** MODE chooses STEP, CART, EUC, GRILL or BOXIES: the old GENERATE choice (P_GEN; OFF shown as
+  STEP), so nothing new is saved and old projects load as they are. A synth track offers STEP / CART / BOXIES, a drum
+  track all five (EUCLID and GRILL play kits only). SEQ opens on SEQUENCE on every track, drum tracks too (the grid one
+  SEQ tap on). Row 2 (GATE, GATE RND, DIR) shows for every mode but CART (the generators' notes play through the step
+  sequencer).
+- **PRINT and RESET** move to SEQUENCE, so the GENERATE page goes (its row: GENERATE, RESET, PRINT). To settle: where
+  on SEQUENCE (row 2's empty KNOB 4 holds one; a row 3?); shown only for EUC, GRILL, BOXIES.
+- **Page 2 on:** the mode's own pages: STEP NOTES (the roll; the grid on a drum track) and FEEL; CART X Y, SETTINGS,
+  NOTES, STEPS; EUC, GRILL, BOXIES their own pages (rows of GENERATE before). The piano roll only in STEP. Then the
+  shared pages: LANES, TRNSPS, AUTOMATION, LISTS.
+- **BOXIES** (its rows BOXIES, BOXIES 2, BOXIES 3; GENERATE's row gone frees row 4):
+  - **T MODE PATTERN:** row 4 becomes a simple 16-step drum lane, its own rhythm to make the pattern from (the
+    written steps before). To settle: how its steps are set (the keys, as the grid's?); saved where (no parameter ids
+    left: a block like CARTESIUS's).
+  - **T MODE VARY:** a way to enter up to 8 notes of the scale, each with a weight. To settle: the page (like
+    CARTESIUS's NOTES: a note and its weight a knob pair?); saved where.
