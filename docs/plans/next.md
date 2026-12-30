@@ -130,8 +130,8 @@ The user: "The order of sequencer pages is still whacky." The plan (settled 2026
   track all five (EUCLID and GRILL play kits only). SEQ opens on SEQUENCE on every track, drum tracks too (the grid one
   SEQ tap on). Row 2 (GATE, GATE RND, DIR) shows for every mode but CART (the generators' notes play through the step
   sequencer).
-- **PRINT and RESET** move to SEQUENCE, so the GENERATE page goes (its row: GENERATE, RESET, PRINT). To settle: where
-  on SEQUENCE (row 2's empty KNOB 4 holds one; a row 3?); shown only for EUC, GRILL, BOXIES.
+- **PRINT and RESET** move to SEQUENCE, so the GENERATE page goes (its row: GENERATE, RESET, PRINT). Settled 2026-12-29: a
+  third row on SEQUENCE (PRINT, RESET), the picture shrunk to make room; shown only for EUC, GRILL, BOXIES.
 - **Page 2 on:** the mode's own pages: STEP NOTES (the roll; the grid on a drum track) and FEEL; CART X Y, SETTINGS,
   NOTES, STEPS; EUC, GRILL, BOXIES their own pages (rows of GENERATE before). The piano roll only in STEP. Then the
   shared pages: LANES, TRNSPS, AUTOMATION, LISTS.
