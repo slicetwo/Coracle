@@ -164,3 +164,8 @@ The user: "The order of sequencer pages is still whacky." The plan (settled 2026
 
 Both pages have two rows, but SEQUENCE draws the grid and patterns at a different size from X Y (ui_graph.c draw_graph:
 X Y is drawn "for its room", unsquashed; SEQUENCE through seq_cart_page). Draw them the same way.
+
+## 12. CART NOTES: a footer tip for OCT− / OCT+ (asked 2026-12-30, for the next build)
+
+On CARTESIUS's NOTES page OCT moves the row or column (ui_input.c grd_oct) but nothing says so. Add a hint, e.g.
+"OCT-/+: ROW" or "OCT-/+: COLUMN" by which way it would move, beside SELECT's.
