@@ -108,7 +108,7 @@ Waiting on the user: what an FM6 track of a saved project becomes (a converted D
 sound); whether the user's FM6 patches are kept in the project record untouched; one firmware with FM6 gone, or a
 second trial build beside the main one.
 
-## 8. EDIT pages: the engine and preset name always on the bottom line (asked 2026-12-29, for the next update)
+## 8. EDIT pages: the engine and preset name always on the bottom line (asked 2026-12-29, for the next update) — done in 1.7.0
 
 Every EDIT page (and its rows) shows the track's engine and its preset's name at the bottom, abbreviated where they
 don't fit (the user: "Even if things need slight abbreviations"). Today that line has the SELECT hint on the left
@@ -121,7 +121,7 @@ most of the line. On a page's last row (and a page without rows) SELECT goes on 
 **SELECT: NEXT PAGE** (settled 2026-12-29). Still to settle when it is built: how a long preset name is cut (engine short names such as ANLG, FM6, DRMX?).
 
 
-## 9. SEQ pages by MODE (asked 2026-12-29, for the next update)
+## 9. SEQ pages by MODE (asked 2026-12-29, for the next update) — done in 1.7.0
 
 The user: "The order of sequencer pages is still whacky." The plan (settled 2026-12-29):
 
@@ -148,3 +148,14 @@ The user: "The order of sequencer pages is still whacky." The plan (settled 2026
     (1-2, 3-4, 5-6, 7-8). On a kit the notes are its drums (as CARTESIUS's). A project on T MODE VARY before loads as
     PATTERN + POOL ON, its pool filled from the notes written in its steps (by how often each plays), so it sounds the
     same. POOL and its notes are saved in the block too (not automatable, not MIDI-learnable).
+
+## 10. Done in 1.7.0 besides 8 and 9 (asked 2026-12-29)
+
+- CART: SEQUENCE's SWING dimmed; TRIG OUT, X SWING, Y SWING on SEQUENCE's second row; SETTINGS from GATE; under
+  RATCHET X R PROB, X RNDCNT, Y R PROB, Y RNDCNT (the chance it ratchets; that its count is drawn, 2 .. RATCH).
+- VOICE shows counts (16 for POLY); T5, T6 at 8 voices; they shed first unless a kit or MONO / LEGATO / UNISON.
+  (Their voice arrays stay 16 long: splitting them needs track_t.v as a pointer, bound at start-up in every harness;
+  not done. The cap gives the CPU side.)
+- The over-budget loops: slicer_assign returns early, out of line; gx_tick out of line; launch_swap by words.
+- DENSITY stays a row of its own (stacked under GRILL its map's labels overlap).
+- Projects 3584 bytes (PROJ_SKF4E, 3456, read).
