@@ -133,7 +133,10 @@ static __attribute__((noinline)) void dly_tape(const int32_t *in, int32_t *wet, 
 static __attribute__((noinline)) void dly_reverse(const int32_t *in, int32_t *wet, uint32_t n, int32_t fb, int32_t col,
                                                   int32_t dmix)
 {
-    uint32_t i, L = fx.dlen, w = fx.dly_w, ch = delay_samples(), fd;
+    static uint32_t held;                            /* (0.5.8) a TIME ends as long as it began: another length from the next */
+    uint32_t i, L = fx.dlen, w = fx.dly_w, nx = delay_samples(), ch, fd;
+    nx = nx > L / 2u - 2u ? L / 2u - 2u : nx;
+    ch = held && held <= L / 2u - 2u ? held : (held = nx);
     ch = ch > L / 2u - 2u ? L / 2u - 2u : ch;
     fd = ch / 4u > 512u ? 512u : ch / 4u + 1u;
     for (i = 0; i < n; i++) {
@@ -141,6 +144,8 @@ static __attribute__((noinline)) void dly_reverse(const int32_t *in, int32_t *we
         if (dm.rc >= ch) {                              /* a TIME begins: the one before it, backwards */
             dm.rc = 0;
             dm.rw0 = w;
+            ch = held = nx;
+            fd = ch / 4u > 512u ? 512u : ch / 4u + 1u;
         }
         x = dly_buf[dwrap((int32_t)dm.rw0 - 1 - (int32_t)dm.rc, L)];
         g = dm.rc < fd ? (int32_t)(dm.rc * 32767u / fd) : ch - dm.rc < fd ? (int32_t)((ch - dm.rc) * 32767u / fd) : 32767;

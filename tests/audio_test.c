@@ -259,6 +259,7 @@ static void usb_level(void)
  * pressed again); the splash polls the pot (master_poll). boot 0: as before the fix */
 static void boot_fresh(void)
 {
+    memset(smt, 0, sizeof smt);                        /* (smooth.c: as at power-on) */
     fresh();
     lim_env = LIM_T; dc_l = dc_r = dce_l = dce_r = 0;
     memset(kb_note, 0, sizeof kb_note); kb_prev = 0; kb_layer = 0;

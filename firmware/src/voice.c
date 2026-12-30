@@ -345,6 +345,12 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
         v->vf[0] = v->vf[1] = v->vf[2] = v->vf[3] = 0;   /* ((Coracle 1.2) FILTER NOTE: its own from silence) */
         v->side = t->sp_alt;                            /* ((1.3) SPREAD: left, right, left .. (UNISON: mono_play); a */
         t->sp_alt ^= 1u;                                /* sounding voice keeps its side: no jump) */
+        {   /* (its engine's own state: nothing left there by another note, or another engine: TABLE took what it found for its
+             * filter's, up to a loud burst) */
+            uint32_t j;
+            for (j = 0; j < sizeof v->s / sizeof v->s[0]; j++)
+                v->s[j] = 0;
+        }
     }                                                   /* sounding: the attack starts from the current level */
     e->note_on(t, v);
     if (sounding && !e->sampled && !(IS_DRUM(t->engine) && drum_user(t->p))) {   /* retrigger / steal: keep */

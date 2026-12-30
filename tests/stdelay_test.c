@@ -194,7 +194,7 @@ static void test_mono_identical(void)
             song.g[G_CMODE] = (int16_t)((b / 600u) % 3u);
             song.g[G_CFDBK] = (int16_t)((b / 1800u) % 2u ? 90 : 0);
             song.g[G_CDEPTH] = (int16_t)((uint32_t)noise(1 << 30) % 128u);
-            song.g[G_DTIME] = (int16_t)((uint32_t)noise(1 << 30) % 13u);
+            song.g[G_DTIME] = (int16_t)((uint32_t)noise(1 << 30) % 13u), fx.dt_cur = 0;   /* (at once, not faded) */
             song.g[G_DFDBK] = (int16_t)((uint32_t)noise(1 << 30) % 121u);
             song.g[G_DCOLOR] = (int16_t)((uint32_t)noise(1 << 30) % 128u);
         }
@@ -440,6 +440,8 @@ static void test_sends(void)
         trk[0].p[P_DLY] = 100;
         trk[0].p[P_PAN] = PAN[pan];
         trk_note_on(&trk[0], 60, 110);
+        for (b = 0; b < 60u; b++)                    /* (the PAN gets there over some blocks: smooth.c) */
+            mix_block(o, CTL);
         for (b = 0; b < 40u; b++) {
             mix_block(o, CTL);
             for (i = 0; i < CTL; i++) {
