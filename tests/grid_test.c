@@ -70,6 +70,14 @@ int main(void)
     plain(); g[2] = 11; g[GV_RAT] = 4; g[GV_RAT + 1] = 100; go(1800);
     ck("X RATCH x4 on 1/8: four in the step, RAMP up to the VELOCITY", seqis("00001111", S16 / 2) && ev[3].v == 100 && ev[0].v < ev[1].v && ev[1].v < ev[2].v);
     g[GV_RAT + 1] = -80; go(1800); ck("RAMP down from it", ev[0].v == 100 && ev[1].v < 100 && ev[2].v < ev[1].v && ev[3].v < ev[2].v && ev[4].v == 100);
+    {   /* ((1.7) NOTES, STEPS: SELECT from the bottom row (1 - 4) up; SEQ onto NOTES lands on 1 - 4 */
+        uint32_t nh, n1; for (nh = 0; nh < NPAGES && !(PAGES[nh].graph == GR_GRID && PAGES[nh].id[0] == GV_NOTE + 12u); nh++) ;
+        for (n1 = 0; n1 < NPAGES && !(PAGES[n1].graph == GR_GRID && PAGES[n1].id[0] == GV_NOTE); n1++) ;
+        trk[0].p[P_GEN] = GEN_CART; sel_set(0); ui.home = 0; ui.menu = 0; ui.page = (uint8_t)(nh - 1u);   /* (VELOCITY, SETTINGS' last row) */
+        page_step(1); ok = ui.page == n1; page_step(1); ok &= PAGES[ui.page].id[0] == GV_NOTE + 4u; page_step(1); page_step(1); ok &= ui.page == nh;
+        page_step(1); ok &= PAGES[ui.page].id[0] == GV_ON;   /* (STEPS: its 1 - 4) */
+        ui.page = (uint8_t)(nh - 4u); open_family(FAM_SEQ); ok &= ui.page == n1;   /* (SETTINGS, SEQ: NOTES' 1 - 4) */
+        ck("(1.7) NOTES, STEPS: SELECT 1 - 4 first, up to 13 - 16, then STEPS' 1 - 4; SEQ lands on 1 - 4", ok); }
     {   /* ((1.7) OCT on NOTES: X alone moving, OCT+ a row up (round: the bottom row); Y alone, OCT+ a column right */
         uint32_t np; for (np = 0; np < NPAGES && !(PAGES[np].graph == GR_GRID && PAGES[np].id[0] == GV_NOTE); np++) ;
         plain(); sel_set(0); ui.home = 0; ui.menu = 0; ui.page = (uint8_t)np; g[8] = 16; g[9] = 0;

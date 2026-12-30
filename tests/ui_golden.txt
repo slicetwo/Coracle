@@ -24,7 +24,7 @@ f6eb3269f703d5ea CRYPT_box_lane
 3c4f8da24e9f8363 CRYPT_card_roll
 d890e709cc7e6b1d CRYPT_cart_gen
 26fc0e9113f36f90 CRYPT_cart_home
-31e1dc491871bfe2 CRYPT_cart_notes
+ef267c9d3517c551 CRYPT_cart_notes
 50267be4fabc8daa CRYPT_cart_pat
 ac5c4ab355d853ce CRYPT_cart_rat
 7610820fec879169 CRYPT_cart_set
@@ -162,7 +162,7 @@ d77778ba3ad93fef CRYPT_home
 e86b6ddd240bb29b CRYPT_insert_flanger
 dcb27ac55680879e CRYPT_insert_fuzz
 018c7f2288fbf63b CRYPT_kit_box
-7fcf607225161269 CRYPT_kit_notes
+526a3057128d53d6 CRYPT_kit_notes
 94bdb4880565596a CRYPT_kit_pool
 6f2dc24d781dc423 CRYPT_lane_mix
 16ac66a08512da80 CRYPT_lane_mix_dx
@@ -363,7 +363,7 @@ eaf1425048eeaa6e CUSTOM_CRYPT_batt_2
 ff57be56ce1902f4 CUSTOM_CRYPT_calibration
 a878d4f4d305cc26 CUSTOM_CRYPT_cart_gen
 701d80c39f696689 CUSTOM_CRYPT_cart_home
-f8642dc3f4b94d6f CUSTOM_CRYPT_cart_notes
+b7a0485627488b99 CUSTOM_CRYPT_cart_notes
 5765402c7f9d338d CUSTOM_CRYPT_cart_pat
 008054430cbe87b7 CUSTOM_CRYPT_cart_rat
 a0a4ff7f26da8cf8 CUSTOM_CRYPT_cart_set
@@ -501,7 +501,7 @@ d6cbee6d0100dcb9 CUSTOM_CRYPT_insert_filter
 c9582620a8510b70 CUSTOM_CRYPT_insert_flanger
 803b5f2ec120e3e1 CUSTOM_CRYPT_insert_fuzz
 aaf0fb836ec18da2 CUSTOM_CRYPT_kit_box
-18400f3d9877127a CUSTOM_CRYPT_kit_notes
+af7913c8244a2dd8 CUSTOM_CRYPT_kit_notes
 2b7dffdf7148a40b CUSTOM_CRYPT_kit_pool
 8ffb2c3541a19dfe CUSTOM_CRYPT_lane_mix
 7731dbef159fb68a CUSTOM_CRYPT_lane_mix_dx
@@ -702,7 +702,7 @@ eaf1425048eeaa6e CUSTOM_NEON_batt_2
 ff57be56ce1902f4 CUSTOM_NEON_calibration
 a878d4f4d305cc26 CUSTOM_NEON_cart_gen
 701d80c39f696689 CUSTOM_NEON_cart_home
-f8642dc3f4b94d6f CUSTOM_NEON_cart_notes
+b7a0485627488b99 CUSTOM_NEON_cart_notes
 5765402c7f9d338d CUSTOM_NEON_cart_pat
 008054430cbe87b7 CUSTOM_NEON_cart_rat
 a0a4ff7f26da8cf8 CUSTOM_NEON_cart_set
@@ -840,7 +840,7 @@ d6cbee6d0100dcb9 CUSTOM_NEON_insert_filter
 c9582620a8510b70 CUSTOM_NEON_insert_flanger
 803b5f2ec120e3e1 CUSTOM_NEON_insert_fuzz
 aaf0fb836ec18da2 CUSTOM_NEON_kit_box
-18400f3d9877127a CUSTOM_NEON_kit_notes
+af7913c8244a2dd8 CUSTOM_NEON_kit_notes
 2b7dffdf7148a40b CUSTOM_NEON_kit_pool
 8ffb2c3541a19dfe CUSTOM_NEON_lane_mix
 7731dbef159fb68a CUSTOM_NEON_lane_mix_dx
@@ -1041,7 +1041,7 @@ b98b6518fb20d52c CUSTOM_QUARK_box_lane
 ff57be56ce1902f4 CUSTOM_QUARK_calibration
 a878d4f4d305cc26 CUSTOM_QUARK_cart_gen
 701d80c39f696689 CUSTOM_QUARK_cart_home
-f8642dc3f4b94d6f CUSTOM_QUARK_cart_notes
+b7a0485627488b99 CUSTOM_QUARK_cart_notes
 5765402c7f9d338d CUSTOM_QUARK_cart_pat
 008054430cbe87b7 CUSTOM_QUARK_cart_rat
 a0a4ff7f26da8cf8 CUSTOM_QUARK_cart_set
@@ -1179,7 +1179,7 @@ d6cbee6d0100dcb9 CUSTOM_QUARK_insert_filter
 c9582620a8510b70 CUSTOM_QUARK_insert_flanger
 803b5f2ec120e3e1 CUSTOM_QUARK_insert_fuzz
 aaf0fb836ec18da2 CUSTOM_QUARK_kit_box
-18400f3d9877127a CUSTOM_QUARK_kit_notes
+af7913c8244a2dd8 CUSTOM_QUARK_kit_notes
 2b7dffdf7148a40b CUSTOM_QUARK_kit_pool
 8ffb2c3541a19dfe CUSTOM_QUARK_lane_mix
 7731dbef159fb68a CUSTOM_QUARK_lane_mix_dx
@@ -1380,7 +1380,7 @@ eaf1425048eeaa6e CUSTOM_SKIFF_batt_2
 ff57be56ce1902f4 CUSTOM_SKIFF_calibration
 a878d4f4d305cc26 CUSTOM_SKIFF_cart_gen
 701d80c39f696689 CUSTOM_SKIFF_cart_home
-f8642dc3f4b94d6f CUSTOM_SKIFF_cart_notes
+b7a0485627488b99 CUSTOM_SKIFF_cart_notes
 5765402c7f9d338d CUSTOM_SKIFF_cart_pat
 008054430cbe87b7 CUSTOM_SKIFF_cart_rat
 a0a4ff7f26da8cf8 CUSTOM_SKIFF_cart_set
@@ -1518,7 +1518,7 @@ d6cbee6d0100dcb9 CUSTOM_SKIFF_insert_filter
 c9582620a8510b70 CUSTOM_SKIFF_insert_flanger
 803b5f2ec120e3e1 CUSTOM_SKIFF_insert_fuzz
 aaf0fb836ec18da2 CUSTOM_SKIFF_kit_box
-18400f3d9877127a CUSTOM_SKIFF_kit_notes
+af7913c8244a2dd8 CUSTOM_SKIFF_kit_notes
 2b7dffdf7148a40b CUSTOM_SKIFF_kit_pool
 8ffb2c3541a19dfe CUSTOM_SKIFF_lane_mix
 7731dbef159fb68a CUSTOM_SKIFF_lane_mix_dx
@@ -1719,7 +1719,7 @@ f474fca012871a58 HI-CON_box_pool
 77b2f7186e88b50c HI-CON_calibration
 ef57bb21236f612c HI-CON_cart_gen
 baf0429c1440e033 HI-CON_cart_home
-ae20b78fe40af742 HI-CON_cart_notes
+7c5bea7c93751c3b HI-CON_cart_notes
 e6ca79d080c82a2f HI-CON_cart_pat
 18906e5c5789a746 HI-CON_cart_rat
 57dd4fcd94cd29a2 HI-CON_cart_set
@@ -1857,7 +1857,7 @@ ca1f6fd2acd9752e HI-CON_home_scope_play
 3fa005b5a2100d55 HI-CON_insert_flanger
 5858f07ff1ed6f14 HI-CON_insert_fuzz
 5d440ebffcd1ec27 HI-CON_kit_box
-348d1e2825a8f8dd HI-CON_kit_notes
+a3391c6d703f4168 HI-CON_kit_notes
 c08ab7d241569a52 HI-CON_kit_pool
 a0998eb852f399a0 HI-CON_lane_mix
 952238e6763a6e2b HI-CON_lane_mix_dx
@@ -2058,11 +2058,11 @@ be079b2a6f051dc8 LARGE_CRYPT_box_lane
 8b772dbd917263eb LARGE_CRYPT_calibration
 a02083ef0d0e2889 LARGE_CRYPT_cart_gen
 d90dca3c462bd520 LARGE_CRYPT_cart_home
-47db19be79514e63 LARGE_CRYPT_cart_notes
+09c9f326e07392f4 LARGE_CRYPT_cart_notes
 ec431eac2aa3e472 LARGE_CRYPT_cart_pat
 92004ab949c5ec06 LARGE_CRYPT_cart_rat
 4b4fa2b9406fa18f LARGE_CRYPT_cart_set
-f765058aec258976 LARGE_CRYPT_cart_steps
+1b56ff492847a2bd LARGE_CRYPT_cart_steps
 e687b9bf48e224dc LARGE_CRYPT_chance
 30b2ae8e28eb29d8 LARGE_CRYPT_chance_flam
 211a5af0a5867ce1 LARGE_CRYPT_chord
@@ -2196,7 +2196,7 @@ b7441ee807f40336 LARGE_CRYPT_insert_filter
 89da0d803a2be450 LARGE_CRYPT_insert_flanger
 43d8a330db679b06 LARGE_CRYPT_insert_fuzz
 1da30cfdc5aa9939 LARGE_CRYPT_kit_box
-e3ef17db90a4ec98 LARGE_CRYPT_kit_notes
+4fa9d860096b9687 LARGE_CRYPT_kit_notes
 8270431be38c15ad LARGE_CRYPT_kit_pool
 417f2223713bc214 LARGE_CRYPT_lane_mix
 947fd142a0cb1007 LARGE_CRYPT_lane_mix_dx
@@ -2397,11 +2397,11 @@ a9f9f31e6f72b874 LARGE_NEON_batt_usb
 4fd97fb716eadc56 LARGE_NEON_calibration
 a874767c9de12038 LARGE_NEON_cart_gen
 a9f9f31e6f72b874 LARGE_NEON_cart_home
-ffb34d5e8c4a87cc LARGE_NEON_cart_notes
+fdbbd22bcd800626 LARGE_NEON_cart_notes
 f93d73f9238e218e LARGE_NEON_cart_pat
 3bcf55e65236da95 LARGE_NEON_cart_rat
 b21ac9b2b5f9a469 LARGE_NEON_cart_set
-81656c00d31bb9b8 LARGE_NEON_cart_steps
+c4de6de646f29a1a LARGE_NEON_cart_steps
 58b7dec421f50f7c LARGE_NEON_chance
 f233fc3e553cbf34 LARGE_NEON_chance_flam
 b29c37da1c49285a LARGE_NEON_chord
@@ -2535,7 +2535,7 @@ a09b82e0f35045d2 LARGE_NEON_home_scope_play
 58f249181a4bc7dd LARGE_NEON_insert_flanger
 ed3047e8432077ee LARGE_NEON_insert_fuzz
 f3b4c7bebcd36292 LARGE_NEON_kit_box
-b5a7c6272d80d091 LARGE_NEON_kit_notes
+416cf968b8ca9d2f LARGE_NEON_kit_notes
 c99c5d220df11b8c LARGE_NEON_kit_pool
 038ed67caafb3d37 LARGE_NEON_lane_mix
 b161d7e79f547836 LARGE_NEON_lane_mix_dx
@@ -2736,11 +2736,11 @@ c4e401bf67de6691 LARGE_QUARK_box_pool
 eb3f5132acb8cebf LARGE_QUARK_calibration
 4bc39890fa4a35f1 LARGE_QUARK_cart_gen
 eae16b2fb859cd0f LARGE_QUARK_cart_home
-f08ad5bb956d9d0c LARGE_QUARK_cart_notes
+a2e254a7a37aacfb LARGE_QUARK_cart_notes
 132ab977786a3c4b LARGE_QUARK_cart_pat
 478ec7bb8d3d902c LARGE_QUARK_cart_rat
 51172454a0ea4384 LARGE_QUARK_cart_set
-a4fa4a38f0860bba LARGE_QUARK_cart_steps
+2cd1dd74b82967bc LARGE_QUARK_cart_steps
 bff61ce06c570924 LARGE_QUARK_chance
 add5f0e7b17479db LARGE_QUARK_chance_flam
 29897e7c619a82fa LARGE_QUARK_chord
@@ -2874,7 +2874,7 @@ d57cf18c283a94f6 LARGE_QUARK_insert_filter_hp
 89f8e957205becec LARGE_QUARK_insert_flanger
 fd5b5f2c3a879a0b LARGE_QUARK_insert_fuzz
 d53dcb6e4b123a33 LARGE_QUARK_kit_box
-d145ed43a6555b3c LARGE_QUARK_kit_notes
+90c38170e1ca86ab LARGE_QUARK_kit_notes
 c42a73006985c9e3 LARGE_QUARK_kit_pool
 c83171772b2fc7dc LARGE_QUARK_lane_mix
 93f439d30cf83db4 LARGE_QUARK_lane_mix_dx
@@ -3075,11 +3075,11 @@ c18f3c99dd03af68 LARGE_SKIFF_box_pool
 cc25781e47d28780 LARGE_SKIFF_calibration
 d3c2fdd2c281ca93 LARGE_SKIFF_cart_gen
 2181e36091a311d4 LARGE_SKIFF_cart_home
-26706de6759e787f LARGE_SKIFF_cart_notes
+6b0944cfb9b54b40 LARGE_SKIFF_cart_notes
 02a34db9346599f8 LARGE_SKIFF_cart_pat
 8f06a394b970ec20 LARGE_SKIFF_cart_rat
 11f9f476a2de2618 LARGE_SKIFF_cart_set
-222c3ac9ffedd7d3 LARGE_SKIFF_cart_steps
+fa5440619ed0b55f LARGE_SKIFF_cart_steps
 e62ccf7c9643cf94 LARGE_SKIFF_chance
 e390e740f205423f LARGE_SKIFF_chance_flam
 df05e65c815d74a7 LARGE_SKIFF_chord
@@ -3213,7 +3213,7 @@ b3ecc712b96b950b LARGE_SKIFF_insert_filter_hp
 89472315e46523d9 LARGE_SKIFF_insert_flanger
 06ec312f22c22d19 LARGE_SKIFF_insert_fuzz
 b9726ccb61ac2f48 LARGE_SKIFF_kit_box
-1cafc6bc4d8654ed LARGE_SKIFF_kit_notes
+1bc98cca807c61be LARGE_SKIFF_kit_notes
 3af41ba8b675132b LARGE_SKIFF_kit_pool
 4688117bf76a2696 LARGE_SKIFF_lane_mix
 9c619bb20eceffd4 LARGE_SKIFF_lane_mix_dx
@@ -3416,7 +3416,7 @@ fe5f3b2f7c082c6c NEON_batt_1
 33ccfcc0ff84db93 NEON_card_roll
 a69141c83fec252b NEON_cart_gen
 61b9cfc4cfeff99f NEON_cart_home
-843a9c9b6c3fc8ce NEON_cart_notes
+d2ac7284beed56c0 NEON_cart_notes
 e6da15ac9fdc853d NEON_cart_pat
 47e8b65f5ea1825e NEON_cart_rat
 e2756a0255974cf5 NEON_cart_set
@@ -3554,7 +3554,7 @@ b70d206ab3527d43 NEON_insert_comb
 d1006e056eac1ae4 NEON_insert_flanger
 1dcad3ec7cf45308 NEON_insert_fuzz
 a2b67ccd8deba1f1 NEON_kit_box
-385e6c9c956865ec NEON_kit_notes
+f68bf5f788e59d5e NEON_kit_notes
 77c7ad24fd2a100e NEON_kit_pool
 9b3b056df5ebd072 NEON_lane_mix
 8178de30da390cad NEON_lane_mix_dx
@@ -3755,7 +3755,7 @@ e2cef8556b4d2365 PAPER_box_lane
 3b0fd6206efa9ffa PAPER_calibration
 d38a36f080fd9346 PAPER_cart_gen
 7087facea867c7b5 PAPER_cart_home
-dbc7d8d52a914eb3 PAPER_cart_notes
+10bddf60346b4554 PAPER_cart_notes
 01d857963f6d75df PAPER_cart_pat
 df304a38efb58202 PAPER_cart_rat
 a45cfe15a700a76d PAPER_cart_set
@@ -3893,7 +3893,7 @@ e280cec95d891dab PAPER_insert_filter_hp
 8c4bb690bf7c5e3d PAPER_insert_flanger
 503a6ce5673ad17c PAPER_insert_fuzz
 dc34cfe9b38f7f20 PAPER_kit_box
-db25fc8be31c3721 PAPER_kit_notes
+401e5900389fff5e PAPER_kit_notes
 456691690462da3f PAPER_kit_pool
 982137b3e8695c45 PAPER_lane_mix
 58222fdee82627c5 PAPER_lane_mix_dx
@@ -4102,7 +4102,7 @@ eb3f5132acb8cebf QUARK_calibration
 f6c554b35301f3a3 QUARK_card_roll
 6ab50eb0c4a5ee6e QUARK_cart_gen
 c8ff32ebae6f08d8 QUARK_cart_home
-fdfac76a376ad25c QUARK_cart_notes
+98a4bfc8d00e80c8 QUARK_cart_notes
 78670ea02b76d621 QUARK_cart_pat
 1fad620f59596127 QUARK_cart_rat
 d8b8f75c007c1ee2 QUARK_cart_set
@@ -4240,7 +4240,7 @@ b208b5053bf6ecab QUARK_insert_filter
 e01ef2796963d089 QUARK_insert_flanger
 305f767a6b939cb0 QUARK_insert_fuzz
 6176d70e43cd9751 QUARK_kit_box
-c6cade92257288aa QUARK_kit_notes
+7e8e3575bd564d92 QUARK_kit_notes
 40ddaf7bd573094c QUARK_kit_pool
 0d12b7a050d90a9a QUARK_lane_mix
 59a2552068300177 QUARK_lane_mix_dx
@@ -4443,7 +4443,7 @@ cc25781e47d28780 SKIFF_calibration
 93b500219f28e8f3 SKIFF_card_roll
 35e919cc8f86a815 SKIFF_cart_gen
 d01ffb21e1088256 SKIFF_cart_home
-8c2814e9a1a03c0b SKIFF_cart_notes
+897198ea99de1cec SKIFF_cart_notes
 9cdfd90645a853f9 SKIFF_cart_pat
 8b4de6dbdedb6cda SKIFF_cart_rat
 16249a2506e1f465 SKIFF_cart_set
@@ -4581,7 +4581,7 @@ adb7ce54e8690abe SKIFF_insert_filter
 21d7a8f3aa09c295 SKIFF_insert_flanger
 3dfe12de9f81635b SKIFF_insert_fuzz
 3377e2e1132a290d SKIFF_kit_box
-c950b2c33bd90341 SKIFF_kit_notes
+e7fa75a3eefd2c46 SKIFF_kit_notes
 6dd3f69d6082d012 SKIFF_kit_pool
 ce0db08706297ef9 SKIFF_lane_mix
 42a8f57ef85ae27e SKIFF_lane_mix_dx
