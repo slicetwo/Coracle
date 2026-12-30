@@ -3223,7 +3223,8 @@ static void draw_graph(void)
                                                       * LFO grow into it, the fixed layouts sit centred, pad lower */
     uint32_t sr, sn = stk_rows(&sr), sh = graph_h(); /* ((Coracle 1.4) stacked rows: drawn full size, squashed to sh */
     int cart = sn && sh && grd_mode(t) && !fr.on && (PAGES[page_of_row(ui.page)].graph == GR_GEN ||   /* (1.6) drawn for its room */
-               (PAGES[page_of_row(ui.page)].graph == GR_GRID && PAGES[page_of_row(ui.page)].id[0] == 0u));   /* ((1.6.2) X Y */
+               (PAGES[page_of_row(ui.page)].graph == GR_GRID && PAGES[page_of_row(ui.page)].id[0] == 0u) ||   /* ((1.6.2) X Y */
+               PAGES[page_of_row(ui.page)].id[0] == PID_SEQM);   /* ((1.7) SEQUENCE: the same size as X Y's) */
     if (cart || PAGES[page_of_row(ui.page)].id[0] == PID_SEQM)   /* (whichever of its rows SELECT is on; (1.7) SEQUENCE's */
         pg = &PAGES[page_of_row(ui.page)];                         /* rows: its picture) */
     if (sn && !sh)                                   /* (four rows: none) */

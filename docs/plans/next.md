@@ -160,7 +160,7 @@ The user: "The order of sequencer pages is still whacky." The plan (settled 2026
 - DENSITY stays a row of its own (stacked under GRILL its map's labels overlap).
 - Projects 3584 bytes (PROJ_SKF4E, 3456, read).
 
-## 11. CART: SEQUENCE's and X Y's pictures the same size (asked 2026-12-29, for the next update)
+## 11. CART: SEQUENCE's and X Y's pictures the same size (asked 2026-12-29) — done in 1.7.0
 
 Both pages have two rows, but SEQUENCE draws the grid and patterns at a different size from X Y (ui_graph.c draw_graph:
 X Y is drawn "for its room", unsquashed; SEQUENCE through seq_cart_page). Draw them the same way.
