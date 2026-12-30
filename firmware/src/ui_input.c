@@ -288,9 +288,10 @@ static uint32_t step_leds(void)
 
 /* 1: the keys show a map of their own (NAME, a layer's map: SCL's scale, FX; the DRUM grid, SLICES), lit or
  * dark; 0: the keys held and the notes playing, over the idle glow */
+static uint32_t mb_lane_leds(void);
 static int keys_own(void)
 {
-    return (name_on() && !ui.menu) || ui.layer || grid_on()
+    return (name_on() && !ui.menu) || ui.layer || grid_on() || mb_lane_on()
 #if FELUCCA_SLICE
            || (!ui.menu && !name_on() && slice_page_on())
 #endif
@@ -337,7 +338,7 @@ static uint32_t key_leds(uint32_t *br)                 /* (*br: a layer's keys t
     uint32_t c;
     if (br)
         *br = 0;
-    c = name_on() && !ui.menu ? name_leds(br) : ui.layer ? layer_leds(br) : grid_on() ? grid_leds() :
+    c = name_on() && !ui.menu ? name_leds(br) : ui.layer ? layer_leds(br) : grid_on() ? grid_leds() : mb_lane_on() ? mb_lane_leds() :
                  (fm1_in.notes & ~kb_layer) | play_leds() | step_leds();
 #if FELUCCA_SLICE
     if (!ui.layer && !ui.menu && !name_on() && slice_page_on())
@@ -1383,6 +1384,32 @@ static void entry_len(int32_t s)
 
 /* the keys on the grid (presses): a white key toggles the selected lane at its step of the page (its accent
  * while ACC is held) and puts the cursor there; a lane key selects the lane (seq.c plays it); the page keys */
+/* (1.7) BOXIES' T MODE PATTERN: a white key a step of its lane, on or off (1..16); the black keys nothing */
+static void mb_lane_keys(uint32_t pressed)
+{
+    uint32_t k;
+    int16_t *v = &grd[song.sel % NTRK][GV_LANE];
+    for (k = 0; k < 27u; k++) {
+        uint32_t p = key_place(k);
+        if (!((pressed >> k) & 1u))
+            continue;
+        if (!key_black(k) && p < 16u) {
+            v[p / 4u] = (int16_t)(v[p / 4u] ^ (1 << (p & 3u)));
+            ui.force = 1;
+        }
+    }
+}
+static uint32_t mb_lane_leds(void)                    /* .. its steps lit, the one playing flipped */
+{
+    uint32_t k, m = 0, now = song.playing ? (uint32_t)gen_rt[song.sel % NTRK].pos % 16u : 16u;
+    const int16_t *v = &grd[song.sel % NTRK][GV_LANE];
+    for (k = 0; k < 27u; k++) {
+        uint32_t p = key_place(k);
+        if (!key_black(k) && p < 16u)
+            m |= (uint32_t)((((v[p / 4u] >> (p & 3u)) & 1) != 0) ^ (p == now)) << k;
+    }
+    return m;
+}
 static void grid_keys(uint32_t pressed)
 {
     uint32_t k, len = (uint32_t)TSEL->p[P_SLEN];
@@ -1578,19 +1605,24 @@ static void song_knob(uint32_t slot, int32_t steps)
     }
 }
 
-/* (1.6) SEQUENCE's MODE: CARTESIUS is P_GEN's GEN_CART; the generator before it kept (grd[][GV_PREV]) and given back */
-static void seq_mode_set(track_t *t, int on)
+/* (1.7) SEQUENCE's MODE: P_GEN, in N_SEQM's order (STEP CART EUC GRILL BOXIES), a melodic track's past EUC and GRILL
+ * (a kit's); a generator's block its own values (gen_adopt) */
+static void seq_mode_turn(track_t *t, int32_t steps)
 {
-    int16_t *g = grd[trk_index(t)];
-    if (on == grd_mode(t))
+    int32_t i = (int32_t)seqm_of(t), u = steps > 0 ? 1 : -1;
+    do
+        i += u;
+    while (i >= 0 && i < 5 && !drum_track(t) && (SEQM_GEN[i] == GEN_EUCLID || SEQM_GEN[i] == GEN_GRIDS));
+    if (i < 0 || i >= 5)
         return;
-    if (on) {
-        g[GV_PREV] = (int16_t)(t->p[P_GEN] < GEN_CART ? t->p[P_GEN] : GEN_OFF);
-        t->p[P_GEN] = GEN_CART;
-    } else {
-        t->p[P_GEN] = (int16_t)(g[GV_PREV] >= GEN_OFF && g[GV_PREV] < GEN_CART ? g[GV_PREV] : GEN_OFF);
-        gen_adopt(t);                                     /* (its block, if another generator's) */
-    }
+    t->p[P_GEN] = SEQM_GEN[i];
+    gen_adopt(t);
+    motion_capture(t, P_GEN, t->p[P_GEN]);
+    ui.force = 1;
+}
+static void seq_mode_set(track_t *t, int on)          /* (CARTESIUS on, or STEP) */
+{
+    t->p[P_GEN] = on ? GEN_CART : GEN_OFF;
     ui.force = 1;
 }
 static void edit_param(uint32_t slot, int32_t steps)
@@ -1705,23 +1737,30 @@ static void edit_param(uint32_t slot, int32_t steps)
         ui.force = 1;
         return;
     }
-    if (pg->id[slot & 3u] == PID_SEQM) {                  /* (1.6) SEQUENCE's MODE */
-        seq_mode_set(TSEL, steps > 0);
+    if (pg->id[slot & 3u] == PID_SEQM) {                  /* (1.6) SEQUENCE's MODE ((1.7) the five) */
+        seq_mode_turn(TSEL, steps);
         return;
     }
-    if (pg->graph == GR_GEN && slot == 0u) {              /* (1.6) GENERATE: STEP's generators (CARTESIUS: SEQUENCE's MODE) */
-        static param_desc_t gd;
-        if (grd_mode(TSEL))
-            return;
-        gd = *d;
-        gd.max = GEN_CART - 1;
-        d = &gd;
+    if (pg->id[slot & 3u] == PID_POOL) {                  /* (1.7) BOXIES' POOL ON, OFF; a kit's first: its drums (KICK */
+        int16_t *g = &grd[song.sel % NTRK][GV_POOL];      /* SNARE CL HAT OP HAT .. in their places, for the notes the */
+        uint32_t j, dflt = 1;                             /* pool starts with) */
+        static const uint8_t KP[8] = {0, 2, 5, 6, 1, 3, 4, 7};
+        for (j = 0; j < 8u; j++)
+            dflt &= g[2u * j] == grd_desc(GV_POOL + 2u * j)->def;
+        if (steps > 0 && !*vp && dflt && drum_track(TSEL))
+            for (j = 0; j < 8u; j++)
+                g[2u * j] = (int16_t)kit_note(KP[j]);
+        *vp = (int16_t)(steps > 0);
+        ui.force = 1;
+        return;
     }
     if (pg->graph == GR_GRID) {   /* (1.6) CARTESIUS's values (grid.c): a note by the scale's */
         uint32_t i = pg->id[slot];
         int16_t *g = grd[song.sel % NTRK];
         if (i >= GV_NOTE && i < GV_ON)
             v = clamp(lane_scale(TSEL, (int32_t)grd_note(TSEL, i - GV_NOTE), steps), d->min, d->max);
+        else if (i >= GV_POOL && i < GV_N && !((i - GV_POOL) & 1u))   /* ((1.7) the POOL's NOTEs: likewise) */
+            v = clamp(lane_scale(TSEL, (int32_t)mb_pnote(TSEL, (i - GV_POOL) / 2u), steps), d->min, d->max);
         else
             v = param_turn(d, *vp, accel(EN_K1 + slot, steps, d->fmt == F_ENUM ? 0 : d->max - d->min));
         if (i < 16u && (i & 3u) == 1u && v > g[i - 1u])   /* (FILL: up to the LENGTH, and with it) */
@@ -2099,7 +2138,7 @@ static void presets_turn(int32_t s)
     uint32_t g = pg->graph;
     if (ui.home || g == GR_BROWSE) {
         preset_step(s);
-    } else if (g == GR_GRID && pg->id[0] >= GV_ON) {      /* (1.6) CARTESIUS's STEPS: what one that is OFF does */
+    } else if (g == GR_GRID && pg->id[0] >= GV_ON && pg->id[0] < GV_MODE) {      /* (1.6) CARTESIUS's STEPS: what one that is OFF does */
         int16_t *m = &grd[song.sel % NTRK][GV_MODE];
         *m = (int16_t)clamp(*m + s, GRD_SEEK, GRD_SLEEP);
     } else if (step_page(g) || g == GR_FEEL) {
@@ -2741,7 +2780,9 @@ static void ui_input(void)
         slice_keys_pick(notes);
 #endif
     lock_keys();                                        /* (a grid key on a hit let go: the hit goes) */
-    if (song.grid) {
+    if (song.grid == 3u) {
+        mb_lane_keys(notes);
+    } else if (song.grid) {
         grid_keys(notes);
     } else if (song.seq_mode && step_page(cur_page()->graph)) {   /* NOTES (not FEEL: its knobs only) */
         static uint32_t wr_hint_ms;                     /* (Skiff U1) "REC: WRITE STEPS" said last (0: never) */

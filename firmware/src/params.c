@@ -25,7 +25,7 @@ static const char *const N_QUANT[] = {"OFF", "SNAP", "WHITE", "SEQ", "SEQ+T", "S
 static const char *const N_CHRD[] = {"OFF", "DIA3", "DIA7", "MAJ", "MIN", "DOM7", "MAJ7", "MIN7", "SUS4", "POW"};
 static const char *const N_VOIC[] = {"CLOSE", "OPEN", "INV1", "INV2", "+OCT"};   /* VC_CLOSE .. VC_BASS */
 static const char *const N_VFMODE[] = {"OFF", "NOTE", "TRACK"};   /* ((Coracle 1.2) FILTER's MODE, TYPE: vfilter.c */
-static const char *const N_VOICE[] = {"POLY", "MONO", "LEG", "UNI", "8", "6", "4", "3", "2"};   /* V_POLY .. V_UNISON,
+static const char *const N_VOICE[] = {"16", "MONO", "LEG", "UNI", "8", "6", "4", "3", "2"};   /* V_POLY .. V_UNISON,
                                                  * ((Coracle 1.2) V_POLY8 .. V_POLY2: POLY at most that many notes) */
 static const uint8_t VOICE_ORDER[] = {V_POLY, V_POLY8, V_POLY6, V_POLY4, V_POLY3, V_POLY2, V_MONO, V_LEGATO, V_UNISON};
 static const char *const N_GLMODE[] = {"RATE", "TIME", "SPAN"};   /* ((Coracle 1.3) SPAN: a sequenced note glides over
@@ -43,7 +43,7 @@ static const char *const N_SDIR[] = {"DOWN", "UP", "ALT"};   /* (2.5) STRUM's DI
  * (append-only, as every list a project stores) */
 static const char *const N_GEN[] = {"OFF", "EUCLID", "GRILL", "BOXIES", "CART"}   /* ((Coracle) after Grids, Marbles) */;
 static const char *const N_GRST[] = {"FREE", "LOOP"};
-static const char *const N_MBT[] = {"PATTERN", "COIN", "ALL", "VARY"};   /* (MBT_*) */
+static const char *const N_MBT[] = {"PATTERN", "COIN", "ALL"};   /* (MBT_*) */
 static const char *const N_EUHIT[] = {"GRID", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14",
                                       "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28",
                                       "29", "30", "31", "32"};
@@ -578,8 +578,12 @@ static int32_t enum_rank(const param_desc_t *d, int32_t v)   /* v's place in the
 static int32_t param_turn(const param_desc_t *d, int32_t v, int32_t steps)
 {
     const uint8_t *o = enum_order(d);
-    if (o)
-        return o[clamp(enum_rank(d, v) - d->min + steps, 0, d->max - d->min)] + d->min;
+    if (o) {
+        int32_t r = clamp(enum_rank(d, v) - d->min + steps, 0, d->max - d->min);
+        if (d->names == N_VOICE && (uint32_t)(TSEL - trk) >= NHEAVY && o[r] == V_POLY8)   /* ((1.7) T5, T6: POLY is 8 */
+            r = clamp(r + (steps > 0 ? 1 : -1), 0, d->max - d->min);                     /* voices; its 8 the same) */
+        return o[r] + d->min;
+    }
     if (d->names == ESYNC_NAMES) {                    /* ((1.3) ENV SYNC: a note value a step, the first value showing it) */
         int32_t k = clamp((int32_t)esync_idx(v) + steps, 0, ESYNC_N - 1);
         return (k * 128 + ESYNC_N - 1) / ESYNC_N;
@@ -594,6 +598,10 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
 {
     *unit = "";
     fmt_named = d->fmt == F_ENUM;
+    if (d->names == N_VOICE && v == V_POLY && (uint32_t)(TSEL - trk) >= NHEAVY) {   /* ((1.7) POLY: its count; T5, T6's 8) */
+        str_cpy(val, "8", 8);
+        return;
+    }
     if (d == &MB_DESC[3] && v == 64) {               /* ((mutable-seq) MARBLES' DEJA VU at its middle: the loop exact */
         str_cpy(val, "LOOP", 8);                     /* (gen.c mb_step: no new value, ever); 0..127 elsewhere) */
         fmt_named = 1;
@@ -904,31 +912,32 @@ static const page_t PAGES[] = {
     {"ARP", FAM_ARP, SC_TRACK, GR_ARP, {P_AMODE, P_ARATE, P_AOCT, P_AGATE}},
     {"ARP 2", FAM_ARP, SC_TRACK, GR_ARP2, {P_ASWING, P_APROB, P_AHOLD, P_AORDER}},
     {"ARP 3", FAM_ARP, SC_TRACK, GR_ARP2, {P_ASRC, 0xFF, 0xFF, 0xFF}, 2},   /* ((Coracle 1.4) ARP 2's second row: SOURCE */
-    {"SEQUENCE", FAM_SEQ, SC_TRACK, GR_STEPS, {PID_SEQM, P_SLEN, P_SDIV, P_SSWING}},   /* ((Coracle 1.6) SEQ's first:
-                                                         * MODE (STEP, CARTESIUS), the pattern's LENGTH DIV SWING */
-    {"SEQUENCE 2", FAM_SEQ, SC_TRACK, GR_STEPS, {P_SGATE, PID_GRND, P_DIR, 0xFF}, 2},   /* ((1.6.1) its row under it:
-                                                         * GATE, GATE RND, DIR; PATTERN's, which is gone) */
+    /* (1.7) SEQ by its MODE: SEQUENCE first (MODE, the pattern's LENGTH DIV SWING; under it GATE GATE-RND DIR, or
+     * CARTESIUS's TRIG OUT and SWINGs; the generators' PRINT RESET), then the MODE's own pages (STEP: NOTES, FEEL; EUC,
+     * GRILL, BOXIES (POOL); CART: X Y, SETTINGS, NOTES, STEPS), then what changes them all (LANES: STEP's), TRNSPS,
+     * AUTOMATION, LISTS (ui.c page_visible) */
+    {"SEQUENCE", FAM_SEQ, SC_TRACK, GR_STEPS, {PID_SEQM, P_SLEN, P_SDIV, P_SSWING}},
+    {"SEQUENCE 2", FAM_SEQ, SC_TRACK, GR_STEPS, {P_SGATE, PID_GRND, P_DIR, 0xFF}, 2},
+#define GPG(t, i, r) {t, FAM_SEQ, SC_TRACK, GR_GRID, {(i), (i) + 1, (i) + 2, (i) + 3}, r}
+    {"SEQUENCE 2", FAM_SEQ, SC_TRACK, GR_GRID, {GV_TRIG, GV_XSW, GV_YSW, 0xFF}, 2},   /* (CARTESIUS's) */
+    {"SEQUENCE 3", FAM_SEQ, SC_TRACK, GR_GEN, {PID_PRINT, P_GRST, 0xFF, 0xFF}, 2},   /* (EUC GRILL BOXIES: PRINT RESET) */
     {"NOTES", FAM_SEQ, SC_STEP, GR_ROLL, {0, 1, 2, 3}},   /* (Skiff 2.0, D: STEP ROLL CHANCE PLAY as two pages) the roll:
                                                          * PITCH START LENGTH VELOCITY of the selection (a DRUM track:
                                                          * the grid, LANE HIT ACC VELOCITY); PRESETS the step */
-    /* ((Coracle 1.3) SEQ: NOTES, PATTERN, FEEL, GENERATE, LANES, TRNSPS, AUTOMATION, LISTS; FEEL, GENERATE, LANES and
-     * TRNSPS with rows (.row: SELECT moves through them, the footer counts them as their page) */
     {"FEEL", FAM_SEQ, SC_STEP, GR_FEEL, {0xFF, 0xFF, 0xFF, 0xFF}},   /* CHANCE NUDGE TYPE GATE (the step's own) */
     {"RATCHET", FAM_SEQ, SC_STEP, GR_FEEL, {0xFF, 0xFF, 0xFF, 0xFF}, 1},   /* ((Coracle 1.1) RATCHET RHYTHM VEL SPEED
                                                          * (ui.c feel_base); (1.3) FEEL's second row */
-    /* (mutable-seq) the generators (gen.c): GENERATE always; EUCLID and GRIDS on a kit, MARBLES on the others, while
-     * GENERATE is on them (ui.c page_visible); (Coracle 1.3) GENERATE's rows ((1.4) BOXIES': stacked, 2) */
-    {"GENERATE", FAM_SEQ, SC_TRACK, GR_GEN, {P_GEN, P_GRST, 0xFF, 0xFF}},
-    {"EUCLID", FAM_SEQ, SC_TRACK, GR_EUCLID, {0xFF, 0xFF, 0xFF, 0xFF}, 1},
-    {"GRILL", FAM_SEQ, SC_TRACK, GR_GRIDS, {P_GRX, P_GRY, P_GRCHAOS, 0xFF}, 1},
-    {"DENSITY", FAM_SEQ, SC_TRACK, GR_GRIDS, {P_GRDK, P_GRDS, P_GRDH, 0xFF}, 1},
-    {"BOXIES", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBSPRD, P_MBBIAS, P_MBSTEPS, P_MBDEJA}, 2},
+    {"EUCLID", FAM_SEQ, SC_TRACK, GR_EUCLID, {0xFF, 0xFF, 0xFF, 0xFF}},
+    {"GRILL", FAM_SEQ, SC_TRACK, GR_GRIDS, {P_GRX, P_GRY, P_GRCHAOS, 0xFF}},
+    {"DENSITY", FAM_SEQ, SC_TRACK, GR_GRIDS, {P_GRDK, P_GRDS, P_GRDH, 0xFF}, 1},   /* (a row of its own: the map whole) */
+    {"BOXIES", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBSPRD, P_MBBIAS, P_MBSTEPS, P_MBDEJA}},
     {"BOXIES 2", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBLEN, P_MBRANGE, P_MBT, P_MBTBIAS}, 2},
-    {"BOXIES 3", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBRAT, P_MBGRND, P_MBPOLY, 0xFF}, 2},   /* ((ms20); (Coracle 1.1) NOTES) */
-#define GPG(t, i, r) {t, FAM_SEQ, SC_TRACK, GR_GRID, {(i), (i) + 1, (i) + 2, (i) + 3}, r}
-    {"X Y", FAM_SEQ, SC_TRACK, GR_GRID, {0, 1, 8, 9}},   /* ((1.6.2) CARTESIUS's first (GENERATE's rows X, Y before): both */
-    {"X Y 2", FAM_SEQ, SC_TRACK, GR_GRID, {2, 3, 10, 11}, 2},   /* LENGTHs and FILLs at once; the DIVs and PROBs under */
-    {"SETTINGS", FAM_SEQ, SC_TRACK, GR_GRID, {GV_TRIG, GV_XSW, GV_YSW, 0xFF}}, GPG("GATE", GV_GATE, 2), GPG("RATCHET", GV_RAT, 2), GPG("VELOCITY", GV_VEL, 2),
+    {"BOXIES 3", FAM_SEQ, SC_TRACK, GR_MARBLES, {P_MBRAT, P_MBGRND, P_MBPOLY, PID_POOL}, 2},   /* ((ms20); (Coracle 1.1)
+                                                         * NOTES; (1.7) POOL) */
+    GPG("POOL", GV_POOL, 0), GPG("POOL 2", GV_POOL + 4, 2), GPG("POOL 3", GV_POOL + 8, 2), GPG("POOL 4", GV_POOL + 12, 2),
+    {"X Y", FAM_SEQ, SC_TRACK, GR_GRID, {0, 1, 8, 9}},   /* ((1.6.2) CARTESIUS's first: both LENGTHs and FILLs at once; */
+    {"X Y 2", FAM_SEQ, SC_TRACK, GR_GRID, {2, 3, 10, 11}, 2},   /* the DIVs and PROBs under */
+    GPG("SETTINGS", GV_GATE, 0), GPG("RATCHET", GV_RAT, 2), GPG("RATCHET 2", GV_RPROB, 2), GPG("VELOCITY", GV_VEL, 2),
     GPG("NOTES", GV_NOTE, 0), GPG("5 - 8", GV_NOTE + 4, 2), GPG("9 - 12", GV_NOTE + 8, 2), GPG("13 - 16", GV_NOTE + 12, 2),
     GPG("STEPS", GV_ON, 0), GPG("5 - 8", GV_ON + 4, 2), GPG("9 - 12", GV_ON + 8, 2), GPG("13 - 16", GV_ON + 12, 2),
     /* ((ms17) after Kria; (Coracle 1.3) LANES: each lane's LENGTH, then its DIV (no DIR: forward); TRNSPS its own */
@@ -988,6 +997,27 @@ static const param_desc_t *grd_desc(uint32_t i)
         o.label = GRD_NUM[i - GV_ON];
         return &o;
     }
+    if (i >= GV_RPROB && i < GV_N) {                  /* (1.7) the ratchets' chances; BOXIES' POOL, its lane, its notes */
+        static const param_desc_t R[4] = {PD("X R PROB", F_INT, 0, 100, 100), PD("X RNDCNT", F_INT, 0, 100, 0),
+                                          PD("Y R PROB", F_INT, 0, 100, 100), PD("Y RNDCNT", F_INT, 0, 100, 0)};
+        static const param_desc_t PO = PE("POOL", N_ONOFF, 0), LN = PD("LANE", F_INT, 0, 15, 1),
+                                  W = PD("WEIGHT", F_INT, 0, 100, 0);
+        static const char *const PN[8] = {"NOTE 1", "NOTE 2", "NOTE 3", "NOTE 4", "NOTE 5", "NOTE 6", "NOTE 7", "NOTE 8"};
+        static const uint8_t N0[8] = {60, 64, 67, 72, 62, 65, 69, 71}, W0[8] = {100, 60, 80, 30, 0, 0, 0, 0};
+        static param_desc_t pn = PD(0, F_NOTE, 0, 127, 60), w;
+        if (i < GV_PON) return &R[i - GV_RPROB];
+        if (i == GV_PON) return &PO;
+        if (i < GV_POOL) return &LN;
+        i -= GV_POOL;
+        if (i & 1u) {
+            w = W;
+            w.def = W0[i >> 1];
+            return &w;
+        }
+        pn.label = PN[i >> 1];
+        pn.def = N0[i >> 1];
+        return &pn;
+    }
     return i == GV_MODE ? &GRD_DMODE : i < 32u ? &GRD_D[i] : 0;
 }
 /* track k's from the start: its two moves of a length of their own; the last track's (a bass's place) two octaves down */
@@ -1008,7 +1038,18 @@ static void grd_fix(int16_t *v)                      /* (stored ones: each into 
         v[i] = (int16_t)clamp(v[i], grd_desc(i)->min, grd_desc(i)->max);
 }
 static int grd_mode(const track_t *t);
-static const char *const N_SEQM[] = {"STEP", "CART"};   /* ("CARTESIUS" fits no value box) */
+static uint32_t gen_mode(const track_t *t);   /* (gen.c) */
+/* (1.7) SEQUENCE's MODE: the five in their order (P_GEN's values: GEN_*), a melodic track's three of them (EUC, GRILL:
+ * a kit's) ("CARTESIUS" fits no value box) */
+static const char *const N_SEQM[] = {"STEP", "CART", "EUC", "GRILL", "BOXIES"};
+static const uint8_t SEQM_GEN[5] = {GEN_OFF, GEN_CART, GEN_EUCLID, GEN_GRIDS, GEN_MARBLES};
+static uint32_t seqm_of(const track_t *t)            /* the MODE shown: its place in N_SEQM */
+{
+    uint32_t m = gen_mode(t), i;
+    for (i = 0; i < 5u && SEQM_GEN[i] != m; i++)
+        ;
+    return i < 5u ? i : 0u;
+}
 /* (1.6) SEQUENCE on a track in CARTESIUS: its picture, no DIR (the pattern's steps are not played) */
 static int seq_cart_page(const page_t *pg) { return pg->id[0] == PID_SEQM && grd_mode(TSEL); }
 static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **valp)
@@ -1018,16 +1059,21 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
         *valp = &grd[(uint32_t)(TSEL - trk) % NTRK][GV_GRND];
         return &GRD_D[GV_GRND];
     }
-    if (pg->id[slot & 3u] == PID_SEQM) {             /* (1.6) SEQUENCE's MODE (a kit too: its drums) */
+    if (pg->id[slot & 3u] == PID_SEQM) {             /* (1.6) SEQUENCE's MODE ((1.7) the five: seqm_of) */
         static const param_desc_t M = PE("MODE", N_SEQM, 0);
         static int16_t mv;
-        mv = (int16_t)(grd_mode(TSEL) ? 1 : 0);
+        mv = (int16_t)seqm_of(TSEL);
         *valp = &mv;
         return &M;
     }
-    if (pg->graph == GR_GEN && grd_mode(TSEL) && slot) {   /* (CARTESIUS: no RESET, no PRINT; the track's DIV, */
-        *valp = slot == 2u ? &TSEL->p[P_SDIV] : 0;        /* which X's and Y's go by, at KNOB 3) */
-        return slot == 2u ? &TP[P_SDIV] : 0;
+    if (pg->id[slot & 3u] == PID_PRINT) {            /* ((mutable-seq) PRINT, an action (ui.c act_cols); (1.7) KNOB 1 */
+        static const param_desc_t PRINT_D = PD("PRINT", F_INT, 0, 0, 0);   /* of SEQUENCE's third row) */
+        *valp = &TSEL->p[P_GEN];
+        return &PRINT_D;
+    }
+    if (pg->id[slot & 3u] == PID_POOL) {             /* (1.7) BOXIES' POOL: its notes (the POOL page) for the scale's */
+        *valp = &grd[(uint32_t)(TSEL - trk) % NTRK][GV_PON];
+        return grd_desc(GV_PON);
     }
     if (pg->graph == GR_GRID) {
         uint32_t i = pg->id[slot];
@@ -1042,11 +1088,6 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
                                                        * TUNE, DECAY; (2.0) LANE MIX: LEVEL, PAN) */
     if (pg->graph >= GR_GEN && pg->graph <= GR_MARBLES)   /* ((mutable-seq) the block: the generator's own values */
         gen_adopt(TSEL);
-    if (pg->graph == GR_GEN && slot == 3u) {          /* ((mutable-seq) KNOB 4: PRINT, an action (ui.c act_cols)) */
-        static const param_desc_t PRINT_D = PD("PRINT", F_INT, 0, 0, 0);
-        *valp = &TSEL->p[P_GEN];
-        return &PRINT_D;
-    }
     if (pg->graph == GR_SMIX) {                       /* (#21) SAMPLES: KNOB 1 the sample, 2..4 its LEVEL, REVERB, DELAY */
         static const param_desc_t SMX_D[4] = {PD("SAMPLE", F_INT, 1, 16, 1), PD("LEVEL", F_PCT, 0, 127, 127),
                                               PD("REVERB", F_PCT, 0, 127, 0), PD("DELAY", F_PCT, 0, 127, 0)};

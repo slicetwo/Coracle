@@ -51,8 +51,9 @@ static void name_close(void)
         ui.force = 1;
     nm.kind = NK_NONE;
 }
-/* the keys: 2 = NAME's (silent), 1 = the DRUM grid, 0 = notes (seq.c keyboard_block reads song.grid) */
-static uint32_t keys_mode(void) { return name_on() ? 2u : (uint32_t)grid_on(); }
+/* the keys: 2 = NAME's (silent), 1 = the DRUM grid, (1.7) 3 = BOXIES' lane (silent), 0 = notes (seq.c keyboard_block
+ * reads song.grid) */
+static uint32_t keys_mode(void) { return name_on() ? 2u : grid_on() ? 1u : mb_lane_on() ? 3u : 0u; }
 
 static const char *nm_group(uint32_t p)                /* white key place p's characters */
 {

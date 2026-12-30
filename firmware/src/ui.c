@@ -699,15 +699,18 @@ static int page_visible(uint32_t i)
         return TSEL->eng_req % NENGINES == sh->eng;
     if (PAGES[i].graph == GR_LANES)
         return IS_DRUM(TSEL->eng_req % NENGINES);
-    if (PAGES[i].graph == GR_GRID)                     /* (1.6) CARTESIUS's four */
+    if (PAGES[i].graph == GR_GRID && id >= GV_POOL && id < GV_N)   /* (1.7) BOXIES' POOL, while it is on */
+        return gen_mode(TSEL) == GEN_MARBLES && grd[song.sel % NTRK][GV_PON];
+    if (PAGES[i].graph == GR_GRID)                     /* (1.6) CARTESIUS's pages; (1.7) SEQUENCE's row under it */
         return grd_mode(TSEL);
-    if (PAGES[i].graph == GR_GEN && grd_mode(TSEL))    /* ((1.6.2) CARTESIUS: no GENERATE (SEQUENCE's MODE, its DIV) */
-        return 0;
-    if (PAGES[i].id[0] == PID_SEQM)                    /* (1.6) SEQUENCE: every track (a kit plays CARTESIUS too: its */
+    if (PAGES[i].graph == GR_GEN)                      /* ((1.7) SEQUENCE 3: PRINT RESET, a generator's) */
+        return gen_mode(TSEL) != GEN_OFF && !grd_mode(TSEL);
+    if (id == PID_SEQM)                                /* (1.6) SEQUENCE: every track (a kit plays CARTESIUS too: its */
         return 1;                                      /* drums, gen.c kit_place) */
-    if (PAGES[i].fam == FAM_SEQ && grd_mode(TSEL) &&   /* (1.6) CARTESIUS: SEQUENCE, then its pages; the steps' NOTES, */
-        (PAGES[i].graph == GR_ROLL || PAGES[i].graph == GR_FEEL ||   /* FEEL, PATTERN put by (they stay, unplayed) */
-         (PAGES[i].graph == GR_STEPS && PAGES[i].id[0] != PID_SEQM)))   /* ((1.6.1) SEQUENCE 2: GATE, DIR) */
+    if (PAGES[i].fam == FAM_SEQ && grd_mode(TSEL) && PAGES[i].graph == GR_STEPS)   /* ((1.6.1) CARTESIUS: SEQUENCE 2's */
+        return 0;                                      /* GATE, GATE RND, DIR not: its own row */
+    if (PAGES[i].fam == FAM_SEQ && gen_mode(TSEL) != GEN_OFF &&   /* ((1.7) the steps' NOTES, FEEL, and LANES: STEP's; */
+        (PAGES[i].graph == GR_ROLL || PAGES[i].graph == GR_FEEL || PAGES[i].graph == GR_KLANES))   /* put by, unplayed) */
         return 0;
     if (PAGES[i].graph == GR_EUCLID || PAGES[i].graph == GR_GRIDS || PAGES[i].graph == GR_MARBLES)   /* ((mutable-seq)
                                                          * the generator GENERATE picked, if the track can play it) */
@@ -997,6 +1000,12 @@ static void step_clear(step_t *st)
  * never converts the steps: the grid shows a step's notes on their lanes (eng_drum.c step_lanes) and an edit makes
  * the lane its own (grid_own). Live recording on a DRUM track writes hits (seq.c rec_note) */
 static int grid_on(void) { return !ui.home && !ui.menu && !ui.confirm && step_page(cur_page()->graph) && drum_track(TSEL); }   /* (NOTES only: FEEL is SC_STEP too) */
+/* (1.7) BOXIES (any of its rows) in T MODE PATTERN: the white keys its lane's 16 steps (ui_input.c mb_lane_keys) */
+static int mb_lane_on(void)
+{
+    return !ui.home && !ui.menu && !ui.confirm && !ui.layer && cur_page()->graph == GR_MARBLES &&
+           gen_mode(TSEL) == GEN_MARBLES && TSEL->p[P_MBT] == MBT_PATTERN;
+}
 
 /* black key place p (seq.c key_place) held, 0 = not */
 static int black_held(uint32_t p)
@@ -1425,9 +1434,6 @@ static void open_family(uint32_t fam)
             for (last = 0; last < NPAGES && PAGES[last].graph != GR_USER; last++)
                 ;
         i = last < NPAGES && PAGES[last].fam == fam && page_visible(last) ? last : page_vis_first(fam);
-        if (i != last && PAGES[i].id[0] == PID_SEQM && drum_track(TSEL) && !grd_mode(TSEL))
-            for (i++; i < NPAGES && !(PAGES[i].fam == fam && page_visible(i) && PAGES[page_of_row(i)].id[0] != PID_SEQM); i++)
-                ;                                      /* ((1.6) a kit on STEP: its grid first; SEQUENCE after LISTS */
         ui.page = (uint8_t)(i < NPAGES ? i : page_vis_first(fam));
     }
     ui.fam_last[fam] = ui.page;
@@ -1497,33 +1503,21 @@ static uint32_t page_after(uint32_t i)
             best = j;
     return best;
 }
-/* ((Coracle 1.3) the footer's [SELECT] hint on a page with rows: what SELECT turned on brings, b (8 + 1 bytes): a row of
- * the same page by its own word (LANES DIV: DIV, TRNSPS 1-4: STEPS 1-4), the next page by its title; 0: no hint */
+/* ((Coracle 1.3) the footer's [SELECT] hint: (1.7) what SELECT turned on brings, as NEXT ROW (a row of the same page,
+ * a sheet's next row) or NEXT PAGE (the page after: from a page's last row; on EDIT also from a page without rows); 0:
+ * no hint (a page without rows elsewhere, the last page) */
 static int row_hint(char *b, uint32_t n)
 {
     uint32_t r, i = ui.page, nx;
-    const char *ti, *ht;
     const sheet_t *sh = ui.home ? 0 : sheet_of(PAGES[i].graph);
     if (sh && sh->nwin > 1u && *sh->win % sh->nwin + 1u < sh->nwin) {   /* (FM6's, DRUM-X's sheets: their rows) */
-        str_cpy(b, "ROW ", n);
-        fmt_int(b + 4, (int32_t)(*sh->win % sh->nwin) + 2);
+        str_cpy(b, "NEXT ROW", n);
         return 1;
     }
-    if (ui.home || ((page_rows(i, &r) < 2u) && !(sh && sh->nwin > 1u)) || (nx = page_after(i)) == NPAGES)
+    if (ui.home || ((page_rows(i, &r) < 2u) && !(sh && sh->nwin > 1u) && PAGES[i].fam != FAM_EDIT) ||
+        (nx = page_after(i)) == NPAGES)
         return 0;
-    ti = PAGES[nx].scope == SC_ENGINE ? eng_page_title(ENGINES[TSEL->eng_req % NENGINES], PAGES[nx].id[0]) : PAGES[nx].title;   /* ((1.4) OSC 2) */
-    if (page_row(nx) == 1u && page_of_row(nx) == page_of_row(i)) {   /* ((1.4) a stacked row: its own name whole) */
-        uint32_t k = str_len(ht = PAGES[page_of_row(i)].title);
-        if (!memcmp(ti, ht, k) && ti[k] == ' ') {
-            ti += k + 1u;
-            if (*ti >= '0' && *ti <= '9') {
-                str_cpy(b, "STEPS ", n);
-                str_cpy(b + 6, ti, n > 6u ? n - 6u : 1u);
-                return 1;
-            }
-        }
-    }
-    str_cpy(b, ti, n);
+    str_cpy(b, page_of_row(nx) == page_of_row(i) ? "NEXT ROW" : "NEXT PAGE", n);
     return 1;
 }
 static int page_step(int32_t dir)
@@ -2790,7 +2784,8 @@ static uint32_t act_cols(void)                   /* the columns that are actions
         return slice_page_ok() ? 12u : 0u;       /* SPLIT JOIN (a SLICE track only) */
     if (pg->graph == GR_GEN)
         return grd_mode(TSEL) ? 0u :             /* (1.6) CARTESIUS: nothing to print */
-               8u;                               /* ((mutable-seq) KNOB 4: PRINT, the generator into the steps) */
+               1u;                               /* ((mutable-seq) PRINT, the generator into the steps; (1.7) KNOB 1 of
+                                                  * SEQUENCE's third row) */
     if (pg->scope == SC_GLOBAL)
         for (c = 0; c < 4u; c++)
             if (go_id(pg->id[c]))

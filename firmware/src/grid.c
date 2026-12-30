@@ -225,7 +225,16 @@ static __attribute__((noinline)) void grd_tick(track_t *t, uint32_t n)
             per += len;
             gate += len / 100u * (uint32_t)clamp(g, 1, 200);
             vel += (uint32_t)clamp(q, 1, 127);
-            rat += (uint32_t)clamp(v[GV_RAT + o], 1, 8);
+            {                                        /* ((1.7) R PROB: the chance it ratchets; RNDCNT: that it ratchets a
+                                                      * count drawn, 2 .. RATCH) */
+                uint32_t rc = (uint32_t)clamp(v[GV_RAT + o], 1, 8);
+                int32_t rp = v[GV_RPROB + o], rn = v[GV_RPROB + o + 1u];
+                if (rc > 1u && rp < 100 && (int32_t)(rng() % 100u) >= rp)
+                    rc = 1u;
+                else if (rc > 2u && rn > 0 && (int32_t)(rng() % 100u) < rn)
+                    rc = 2u + rng() % (rc - 1u);
+                rat += rc;
+            }
             ramp += v[GV_RAT + o + 1u];
         }
     per /= ax, gate /= ax, vel /= ax, ramp /= (int32_t)ax;

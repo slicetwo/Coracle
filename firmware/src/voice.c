@@ -126,7 +126,8 @@ static void track_lfo_tick(track_t *t)                  /* (one core: the whole 
 static uint32_t trk_nvoice(const track_t *t)
 {
     uint32_t c = ENGINES[t->engine]->poly, u = vcap_of(t->p[P_VOICE]);   /* ((Coracle 1.2) VOICE 8 .. 2: POLY's cap) */
-    c = c && c < NVOICE ? c : NVOICE;
+    uint32_t mx = (uint32_t)(t - trk) >= NHEAVY ? NVOICE_LT : NVOICE;   /* ((1.7) T5, T6: 8) */
+    c = c && c < mx ? c : mx;
     return u && u < c && !ENGINES[t->engine]->oneshot ? u : c;
 }
 

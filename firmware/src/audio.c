@@ -65,34 +65,42 @@ static __attribute__((noinline)) uint32_t shed_check(uint32_t all)
     return (all - t5_nested_ticks) / FM1_TICKS_PER_US;
 }
 
-static void shed_voice(void)
+/* ((1.7) T5, T6 first: a light track that is neither a kit nor MONO, LEGATO, UNISON gives up its voices before T1..T4
+ * do) the voice to shed among the parts in [p0, p1): held 0, the quietest released one; held 1, the oldest held one
+ * but the bass (POLY) or the first (the other modes) */
+static int shed_light(uint32_t p)
+{
+    const track_t *t = &trk[p];
+    return p >= NHEAVY && !ENGINES[t->engine]->oneshot && trk_vmode(t) == V_POLY;
+}
+static voice_t *shed_pick(uint32_t p0, uint32_t p1, int held, int light)
 {
     uint32_t p, i;
     voice_t *best = 0;
-    CAST(cast_ev('s'));                                 /* (Skiff Studio: the copy can't know the unit's load) */
-    for (p = 0; p < NPART; p++)
+    for (p = p0; p < p1; p++) {
+        const track_t *t = &trk[p];
+        uint32_t mode = trk_vmode(t), low = held && mode == V_POLY ? lowest_held(t) : 0u;
+        if (light && !shed_light(p))
+            continue;
         for (i = 0; i < NVOICE; i++) {
             voice_t *v = &trk[p].v[i];
-            if (v->active && !v->gate && v->stage != 4u && (!best || v->env < best->env))
+            if (!v->active || v->stage == 4u || (v->gate != 0) != held)
+                continue;
+            if (!held ? (!best || v->env < best->env) :
+                ((mode == V_POLY && i != low) || (mode != V_POLY && i > 0u)) && (!best || v->age < best->age))
                 best = v;
         }
-    if (best) {
-        voice_kill(best);
-        shed_count++;
-        return;
     }
-    for (p = 0; p < NPART; p++) {
-        const track_t *t = &trk[p];
-        uint32_t mode = trk_vmode(t), low = mode == V_POLY ? lowest_held(t) : 0u;
-        for (i = 0; i < NVOICE; i++) {
-            voice_t *v = &trk[p].v[i];
-            if (v->active && v->gate && v->stage != 4u &&
-                ((mode == V_POLY && i != low) || (mode != V_POLY && i > 0u))) {
-                if (!best || v->age < best->age)
-                    best = v;
-            }
-        }
-    }
+    return best;
+}
+static void shed_voice(void)
+{
+    voice_t *best;
+    CAST(cast_ev('s'));                                 /* (Skiff Studio: the copy can't know the unit's load) */
+    best = shed_pick(NHEAVY, NPART, 0, 1);              /* T5, T6's released, then anyone's; T5, T6's held, then anyone's */
+    if (!best) best = shed_pick(0, NPART, 0, 0);
+    if (!best) best = shed_pick(NHEAVY, NPART, 1, 1);
+    if (!best) best = shed_pick(0, NPART, 1, 0);
     if (best) {
         voice_kill(best);
         shed_count++;

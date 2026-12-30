@@ -826,6 +826,11 @@ static void gen_print_ui(void)
         }
     }
     t->p[P_GEN] = GEN_OFF;
+    if (cur_page()->graph == GR_GEN) {                  /* ((1.7) MODE STEP now: SEQUENCE 3 gone, onto SEQUENCE itself */
+        ui.page = (uint8_t)page_of_row(ui.page);
+        ui.act = 0;
+        ui.force = 1;
+    }
     str_cpy(b, "PRINTED ", sizeof b);
     fmt_int(b + 8, (int32_t)len);
     str_cpy(b + str_len(b), " STEPS", sizeof b - str_len(b));

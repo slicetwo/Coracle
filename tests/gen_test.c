@@ -250,96 +250,57 @@ static int marbles(void)
         k += played[i][0];
     ok &= k > 12u && k < 52u;
     bad += check("gen: BOXIES T COIN: T BIAS 0 never, full always, half about half", ok);
-    t->p[P_MBT] = MBT_PATTERN;
-    t->step[0] = (step_t){.note = {60, 64, 67}, .n = 3, .time = ST_NOTE};
-    t->step[8] = (step_t){.note = {48}, .n = 1, .time = ST_NOTE};
-    play_steps(t, 32);
-    for (ok = 1, i = 0; i < 32u; i++) {
-        if (i % 16u == 0u)
-            ok &= played[i][0] == 3u && played[i][2] == played[i][1] + 4u && played[i][3] == played[i][1] + 7u;
-        else if (i % 16u == 8u)
-            ok &= played[i][0] == 1u && in_scale(t, played[i][1]);
-        else
-            ok &= played[i][0] == 0u;
-    }
-    bad += check("gen: BOXIES T PATTERN: the pattern's NOTE steps only, re-pitched; a chord keeps its shape", ok);
-    {                                                   /* ((ms15) T MODE VARY: Marbles' X fed the pattern's notes) */
-        int16_t keep[P_COUNT];
-        step_t ks[NSTEP];
-        uint32_t n60, n62, n67, other, oct, j, x;
-        memcpy(keep, t->p, sizeof keep);
-        memcpy(ks, t->step, sizeof ks);
-        t->p[P_MBT] = MBT_VARY; t->p[P_MBSPRD] = 64; t->p[P_MBBIAS] = 64; t->p[P_MBRANGE] = 1; t->p[P_MBDEJA] = 0;
-        t->p[P_MBXLOCK] = 0; t->p[P_SLEN] = 16;
-        memset(t->step, 0, sizeof t->step);
-        t->step[0] = (step_t){.note = {60, 64, 67}, .n = 3, .time = ST_NOTE};
-        t->step[8] = (step_t){.note = {62}, .n = 1, .time = ST_NOTE};
-        play_steps(t, 96);
-        for (ok = 1, i = 0; i < 96u; i++)
-            ok &= i % 8u ? played[i][0] == 0u :
-                  i % 16u ? played[i][0] == 1u && (played[i][1] == 60u || played[i][1] == 62u) :
-                  played[i][0] == 3u && (played[i][1] == 60u || played[i][1] == 62u) &&
-                  played[i][2] == played[i][1] + 4u && played[i][3] == played[i][1] + 7u;
-        bad += check("gen: (ms15) BOXIES VARY: the pattern's beats, every note one of the pattern's own; a chord's shape kept",
-                     ok);
-        t->step[4] = (step_t){.note = {60}, .n = 1, .time = ST_NOTE};   /* 60 three times, 62 once, 67 once */
-        t->step[12] = (step_t){.note = {60}, .n = 1, .time = ST_NOTE};
-        t->step[10] = (step_t){.note = {67}, .n = 1, .time = ST_NOTE};
-        t->step[8].note[0] = 62;
-#define DRAWS(sp, bi, rg)                                                                                          \
-        do {                                                                                                       \
-            t->p[P_MBSPRD] = (sp); t->p[P_MBBIAS] = (bi); t->p[P_MBRANGE] = (rg);                                  \
-            n60 = n62 = n67 = other = oct = 0;                                                                     \
-            for (j = 0; j < 4000u; j++) {                                                                          \
-                x = mb_vary(t, 0, rng());                                                                          \
-                n60 += x % 12u == 0u; n62 += x % 12u == 2u; n67 += x % 12u == 7u;                                  \
-                other += x != 60u && x != 62u && x != 67u && (x < 72u || (x - 60u) % 12u != 0u) &&                 \
-                         (x < 72u || (x - 62u) % 12u != 0u) && (x < 72u || (x - 67u) % 12u != 0u);                  \
-                oct += x >= 72u;                                                                                   \
-            }                                                                                                      \
-        } while (0)
-        DRAWS(64, 64, 1);
-        ok = !other && !oct && n60 > 2200u && n60 < 2600u && n62 > 600u && n62 < 1000u && n67 > 600u && n67 < 1000u;
-        DRAWS(0, 64, 1);
-        ok &= n60 > 1100u && n60 < 1600u && n62 > 1100u && n67 > 1100u;
-        DRAWS(127, 64, 1);
-        ok &= n60 > 3100u;                             /* (9 against 1 and 1, as counts: 82 %) */
-        bad += check("gen: (ms15) VARY: a note as likely as it is common (SPREAD 64: 3 of 5), 0 all alike, 127 the common "
-                     "far more", ok);
-        DRAWS(0, 0, 1);
-        ok = n60 > n62 && n62 > n67 && n60 > 2000u;
-        DRAWS(0, 127, 1);
-        ok &= n67 > n62 && n62 > n60 && n67 > 2000u;
-        DRAWS(64, 64, 3);
-        ok &= !other && oct > 2000u && oct < 3300u;
-        bad += check("gen: (ms15) VARY: BIAS leans to the low or the high notes; RANGE 3 up to two octaves higher", ok);
-#undef DRAWS
-        memcpy(t->p, keep, sizeof keep);
-        memcpy(t->step, ks, sizeof ks);
-    }
-    t->p[P_MBT] = MBT_ALL; t->p[P_MBDEJA] = 64; t->p[P_MBLEN] = 1;
-    memset(t->step, 0, sizeof t->step);
-    t->step[0] = (step_t){.n = 0, .time = ST_REST};
-    {
-        uint32_t b, ons = 0, want, v0, note0 = 0;
+    {                                                   /* ((1.7) T MODE PATTERN: its own lane, the steps written not */
+        int16_t *g = grd[trk_index(t)];
         t->p[P_MBT] = MBT_PATTERN;
-        t->step[0] = (step_t){.note = {30}, .n = 1, .time = ST_NOTE};
-        step_set_ratchet(&t->step[0], 3);
-        seq_start();
-        for (b = 0; b < 2u * step_samples(t, div_samples(2), 0) / CTL; b++) {
-            v0 = vage;
-            seq_tick(t, CTL);
-            if (vage != v0) {
-                ons += vage - v0;
-                if (!note0)
-                    note0 = t->seq_notes[0];
-                ok &= t->seq_notes[0] == note0;
+        memset(t->step, 0, sizeof t->step);
+        t->step[1] = (step_t){.note = {30}, .n = 1, .time = ST_NOTE};   /* (written: never played) */
+        play_steps(t, 32);                              /* (the lane as it starts: 1 5 9 13) */
+        for (ok = 1, i = 0; i < 32u; i++)
+            ok &= i % 4u ? played[i][0] == 0u : played[i][0] == 1u && played[i][1] != 30u;
+        g[GV_LANE] = 0; g[GV_LANE + 1] = 0; g[GV_LANE + 2] = 4; g[GV_LANE + 3] = 8;   /* steps 11 and 16 */
+        play_steps(t, 32);
+        for (i = 0; i < 32u; i++)
+            ok &= i % 16u == 10u || i % 16u == 15u ? played[i][0] == 1u : played[i][0] == 0u;
+        bad += check("gen: (1.7) BOXIES T PATTERN: its lane's steps (1 5 9 13 at first; 11 16), not the written ones", ok);
+        g[GV_LANE] = g[GV_LANE + 1] = g[GV_LANE + 2] = g[GV_LANE + 3] = 15;   /* (every step) */
+        t->p[P_MBT] = MBT_ALL; t->p[P_MBDEJA] = 0; t->p[P_MBRANGE] = 1; t->p[P_MBPOLY] = 1;
+        g[GV_PON] = 1;
+        t->p[P_ROOT] = 0; t->p[P_SCALE] = 1;            /* (C major: the pool's notes in it) */
+        for (i = 0; i < 8u; i++)
+            g[GV_POOL + 2u * i + 1u] = 0;
+        g[GV_POOL] = 60; g[GV_POOL + 1] = 100;          /* C4 and G4 alike, D4 weighed 0: left out */
+        g[GV_POOL + 2] = 62; g[GV_POOL + 3] = 0;
+        g[GV_POOL + 4] = 67; g[GV_POOL + 5] = 100;
+        play_steps(t, 96);
+        {
+            uint32_t c = 0, gg = 0;
+            for (ok = 1, i = 0; i < 96u; i++) {
+                ok &= played[i][0] == 1u && (played[i][1] == 60u || played[i][1] == 67u);
+                c += played[i][1] == 60u; gg += played[i][1] == 67u;
             }
+            ok &= c > 25u && gg > 25u;
+            g[GV_POOL + 1] = 0;                         /* G4 alone */
+            play_steps(t, 32);
+            for (i = 0; i < 32u; i++)
+                ok &= played[i][0] == 1u && played[i][1] == 67u;
+            t->p[P_MBRANGE] = 3;                        /* RANGE 3: up to two octaves higher */
+            play_steps(t, 96);
+            for (c = 0, i = 0; i < 96u; i++) {
+                ok &= played[i][1] == 67u || played[i][1] == 79u || played[i][1] == 91u;
+                c += played[i][1] > 67u;
+            }
+            ok &= c > 20u;
         }
-        seq_stop();
-        want = 3u;
-        bad += check("gen: BOXIES on a RATCH x3 step: its three parts all at the generated pitch (not the pattern's)",
-                     ons >= want && note0 != 30u && ok);
+        bad += check("gen: (1.7) BOXIES POOL: its notes as weighed (0 left out); RANGE: octaves up", ok);
+        g[GV_POOL + 5] = 0;                             /* (nothing weighed: the scale's, as POOL off) */
+        t->p[P_MBRANGE] = 1;
+        play_steps(t, 32);
+        for (ok = 1, i = 0; i < 32u; i++)
+            ok &= played[i][0] == 1u;
+        bad += check("gen: (1.7) BOXIES POOL with nothing weighed: the scale's notes still", ok);
+        g[GV_PON] = 0;
+        grd_default(g, trk_index(t));
     }
     return bad;
 }
@@ -473,16 +434,16 @@ static int pages(void)
         mb = PAGES[i].graph == GR_MARBLES && !mb ? i : mb;
         gn = PAGES[i].graph == GR_GEN ? i : gn;
     }
-    ok &= page_visible(gn) && !page_visible(eu) && !page_visible(gr) && !page_visible(mb);
+    ok &= !page_visible(gn) && !page_visible(eu) && !page_visible(gr) && !page_visible(mb);   /* ((1.7) STEP: no PRINT row) */
     t->p[P_GEN] = GEN_EUCLID;
-    ok &= page_visible(eu) && !page_visible(gr) && !page_visible(mb);
+    ok &= page_visible(gn) && page_visible(eu) && !page_visible(gr) && !page_visible(mb);
     t->p[P_GEN] = GEN_GRIDS;
     ok &= !page_visible(eu) && page_visible(gr) && !page_visible(mb);
     t->p[P_GEN] = GEN_MARBLES;                          /* ((1.6) a kit plays it: its drums) */
     ok &= !page_visible(eu) && !page_visible(gr) && page_visible(mb);
     t = gen_track(ENGI_FM6, 16, GEN_MARBLES);
     ok &= page_visible(mb) && !page_visible(eu);
-    bad += check("gen: pages: GENERATE always; EUCLID / GRILL on a kit, BOXIES on any ((1.6) a kit too), while GENERATE is on them", ok);
+    bad += check("gen: pages: (1.7) SEQUENCE's PRINT row with a generator; EUCLID / GRILL on a kit, BOXIES on any, by MODE", ok);
     {                                                   /* the block's names follow its owner */
         int16_t *vp;
         const param_desc_t *d;
@@ -516,16 +477,16 @@ static int print(void)
     t->p[P_MBDEJA] = 64; t->p[P_MBLEN] = 4;            /* a loop of 4 */
     play_steps(t, 8);
     go_page(GR_GEN); frame();
-    turn(EN_K4, 1);                                  /* KNOB 4: PRINT picked */
+    turn(EN_K1, 1);                                  /* ((1.7) SEQUENCE 3's KNOB 1: PRINT picked */
     press(B_OCTUP);
     ok &= t->p[P_GEN] == GEN_OFF && msg_is("PRINTED 16 STEPS");
     for (i = 0; i < 16u; i++)
         ok &= t->step[i].time == ST_NOTE && t->step[i].n == 1u && t->step[i].note[0] == t->step[i % 4u].note[0];
-    bad += check("gen: PRINT (KNOB 4, OCT+): BOXIES' loop of 4 into steps 1..16, GENERATE OFF", ok);
+    bad += check("gen: PRINT (SEQUENCE 3 KNOB 1, OCT+): BOXIES' loop of 4 into steps 1..16, GENERATE OFF", ok);
     t = gen_track(ENGI_DRUM, 16, GEN_EUCLID);
     t->p[P_EUHIT0] = 5; t->p[P_EUSTP0] = 16;
     go_page(GR_GEN); frame();
-    turn(EN_K4, 1);
+    turn(EN_K1, 1);
     press(B_OCTUP);
     for (ok = 1, i = 0; i < 16u; i++)
         ok &= (uint32_t)(t->step[i].hit & 1u) == (uint32_t)ref_eu(i, 5, 16, 0);
@@ -752,13 +713,11 @@ static int boxies_notes(void)
     }
     bad += check("gen:   NOTES 1 (and 0, a project of before): one note a step, as before", ok);
     t->p[P_MBPOLY] = 4;
-    t->p[P_MBT] = MBT_PATTERN;
-    for (i = 0; i < 16u; i++)
-        t->step[i] = (step_t){{60, 64}, 2, ST_NOTE, 0, 100};
+    t->p[P_MBT] = MBT_PATTERN;                          /* ((1.7) its lane: 1 5 9 13 at first) */
     play_steps(t, 32);
     for (ok = 1, i = 0; i < 32u; i++)
-        ok &= played[i][0] >= 2u && played[i][0] <= 4u;
-    bad += check("gen:   T PATTERN, NOTES 4: a step's own two notes, moved, and more up to 4", ok);
+        ok &= i % 4u ? played[i][0] == 0u : played[i][0] >= 1u && played[i][0] <= 4u;
+    bad += check("gen:   T PATTERN, NOTES 4: its lane's steps, up to 4 notes each", ok);
     t->p[P_MBPOLY] = 1;
     return bad;
 }

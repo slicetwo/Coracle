@@ -22,9 +22,11 @@ int main(void)
     ck("BOXIES: every drum comes, no other note, heard", kinds() == 8 && !other && loud > 500);
     t->p[P_MBSPRD] = 0; t->p[P_MBBIAS] = 0; zero(); run(4000); ck("SPREAD 0, BIAS 0: the KICK", kinds() == 1 && h[0]);
     for (i = 0; i < 16; i += 2) t->step[i].time = ST_NOTE, t->step[i].vel = 100, t->step[i].hit = i % 8 ? 8 : 1;
-    t->p[P_MBSPRD] = 64; t->p[P_MBBIAS] = 64; t->p[P_MBT] = MBT_VARY; zero(); run(20000); ck("VARY: the beat's steps, its drums, the hat more", kinds() == 2 && h[5] > h[0] && h[0] && hn > 60 && hn < 100);
-    t->p[P_MBT] = MBT_PATTERN; zero(); run(20000); ck("PATTERN: its steps, any drum", kinds() > 4 && hn < 100 && !other);
-    t->p[P_LNTRN] = 1; t->p[P_TRS0] = 1; t->p[P_MBT] = MBT_VARY; zero(); run(8000); ck("TRNSPS +1: the next drum", h[1] && h[6] && kinds() == 2); t->p[P_LNTRN] = 0;
+    t->p[P_MBSPRD] = 64; t->p[P_MBBIAS] = 64; t->p[P_MBT] = MBT_PATTERN; zero(); run(20000); ck("(1.7) PATTERN: its lane's steps (1 5 9 13), any drum", kinds() > 4 && hn > 30 && hn < 50 && !other);
+    for (i = 0; i < 8; i++) grd[3][GV_POOL + 2 * i + 1] = 0;
+    grd[3][GV_PON] = 1; grd[3][GV_POOL] = (int16_t)kit_note(0); grd[3][GV_POOL + 1] = 100; grd[3][GV_POOL + 2] = (int16_t)kit_note(5); grd[3][GV_POOL + 3] = 40;
+    t->p[P_MBT] = MBT_ALL; zero(); run(20000); ck("(1.7) POOL: its drums alone, as weighed (KICK more than TOM)", kinds() == 2 && h[0] > h[5] && h[5] && !other);
+    t->p[P_LNTRN] = 1; t->p[P_TRS0] = 1; zero(); run(8000); ck("TRNSPS +1: the next drum", h[1] && h[6] && kinds() == 2); t->p[P_LNTRN] = 0; grd[3][GV_PON] = 0;
     t->p[P_MBT] = MBT_ALL; t->p[P_MBPOLY] = 2; gen_print_ui(); for (ok = t->p[P_GEN] == GEN_OFF, i = 0; i < 16; i++) ok &= !t->step[i].n && __builtin_popcount(t->step[i].hit) == 2; ck("PRINT: hits in its grid, two a step", ok);
     t->p[P_GEN] = GEN_CART; for (i = 0; i < 16; i++) grd[3][GV_NOTE + i] = (int16_t)kit_note(i & 3); zero(); run(10000); ck("CARTESIUS: its steps' drums", gall > 10 && gn[0] + gn[1] + gn[2] + gn[3] == gall);
     for (i = 0; i < NPAGES && !(PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_NOTE); i++) ; ui.home = 0; ui.page = i; grd[3][GV_NOTE] = 36; edit_param(0, 1); ck("NOTES' knob: KICK, TOM", grd[3][GV_NOTE] == 45 && page_visible(i));

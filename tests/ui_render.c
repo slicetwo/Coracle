@@ -827,7 +827,8 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_LFOX_B, S_LFOX_SHOT, S_LFOX_RANDOM, S_LFOX_MODES, S_LFOX_SYNCS, S_MOD_SLOT6, S_SCL_PAGE2, S_SCL_PAGE3, S_DLY2_TAPE, S_DLY2_MULTI, S_DLY_SENDS, S_PLATE, S_MOD_FX, S_MACRO_A, S_MOD_MAC, S_CURVES, S_ENV_CRV, S_ENV3, S_INS_COMB, S_KLANES, S_SHPAGE, S_TRANSP, S_MARBLES3,   /* (mutable-seq) */
        S_RATCHET, S_RATCHET_RHY,   /* (Coracle 1.1) */
        S_EDIT3, S_EDIT4, S_EDIT3_WEST, S_EDIT_LOGIC, S_EDIT_HARM, S_EDIT_DXKIT, S_EDIT_SMPREV, S_EDIT_PHASE, S_EDIT_LOFI, S_EDIT_VOICE, S_EDIT_TRIO, S_EDIT_TABLE, S_FILTER, S_FILTER2, S_VOICE_CAP, S_MOD_E11,   /* (Coracle 1.2) */
-       S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU, S_SEQM, S_SEQM_CART, S_COUNT };
+       S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU, S_SEQM, S_SEQM_CART,
+       S_SEQM_BOX, S_SEQM_CART2, S_BOX_LANE, S_BOX_POOL, S_KIT_POOL, S_CART_RAT, S_VOICE_T5, S_EDIT_LONG,   /* (1.7) */ S_COUNT };
 static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "message_key", "message_nofile", "presets", "presets_nofav", "user",
     "project", "lanes", "step", "pattern", "chance", "motion", "drum",
     "drum_hand", "drum_cym", "mixer", "mixer_pan", "env", "mod_env", "lfo", "mod", "fx", "slicer", "dly", "scl", "chord", "chord_wide", "chord_off", "chord_kit", "arp",
@@ -865,7 +866,8 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "chord_strum_alt", "menu_sync", "menu_sync_r", "menu_ppqn", "menu_syncinv", "shift_song", "hint_free_take", "gen_off", "gen_euclid", "gen_euclid_play", "gen_grids", "gen_density", "gen_marbles",
     "gen_marbles_coin", "gen_print", "gen_tools_lock", "cart_gen", "cart_pat", "cart_set", "cart_notes", "cart_steps", "cart_home", "kit_box", "kit_notes", "lfox_b", "lfox_shot", "lfox_random", "lfox_modes", "lfox_syncs",
     "mod_slot6", "scl_page2", "scl_page3", "dly2_tape", "dly2_multi", "dly_sends", "plate", "mod_fx", "macro_a", "mod_mac", "curves", "env_curve", "env3", "insert_comb", "lanes_kria", "sh_page", "lanes_transp", "gen_marbles3", "ratchet", "ratchet_rhythm",
-    "edit3_analog", "edit4_analog", "edit3_west", "edit_logic", "edit_harm", "edit_dxkit", "edit_sample_rev", "edit_phase", "edit_lofi", "edit_voice", "edit_trio", "edit_table", "filter", "filter_2", "voice_cap", "mod_e11", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu", "seq_mode", "seq_mode_cart"};
+    "edit3_analog", "edit4_analog", "edit3_west", "edit_logic", "edit_harm", "edit_dxkit", "edit_sample_rev", "edit_phase", "edit_lofi", "edit_voice", "edit_trio", "edit_table", "filter", "filter_2", "voice_cap", "mod_e11", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu", "seq_mode", "seq_mode_cart",
+    "seq_mode_box", "seq_mode_cart2", "box_lane", "box_pool", "kit_pool", "cart_rat", "voice_t5", "edit_long"};
 
 /* the scenes of the UI design screens: the state the UI-redesign
  * prototype drew them from (its setup(): two pattern tracks, the drum pattern on track 4, a synthetic scope),
@@ -929,6 +931,55 @@ static void mock_state(int s)
         ui.home = 0; ui.page = (uint8_t)i; ui.hot_col = 0; ui.hot_t = 30;
         break;
     }
+    case S_SEQM_BOX: case S_SEQM_CART2: {             /* ((1.7) SEQUENCE on BOXIES: PRINT RESET its third row; on CART, */
+        uint32_t i;                                     /* SELECT on its row: TRIG OUT, X SWING, Y SWING; SWING dim) */
+        sel_set(0);
+        trk[0].p[P_GEN] = s == S_SEQM_BOX ? GEN_MARBLES : GEN_CART; gen_adopt(&trk[0]); mb_seed(&gen_rt[0]);
+        for (i = 0; i < NPAGES && !(PAGES[i].id[0] == PID_SEQM); i++)
+            ;
+        if (s == S_SEQM_CART2)
+            for (i = 0; i < NPAGES && !(PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_TRIG); i++)
+                ;
+        ui.home = 0; ui.page = (uint8_t)i; ui.hot_col = 0; ui.hot_t = 30;
+        break;
+    }
+    case S_BOX_LANE: case S_BOX_POOL: case S_KIT_POOL: {   /* ((1.7) BOXIES T MODE PATTERN: its lane; POOL ON: its page) */
+        uint32_t i, k;
+        sel_set(s == S_KIT_POOL ? 3 : 0);
+        k = song.sel;
+        TSEL->p[P_GEN] = GEN_MARBLES; gen_adopt(TSEL); mb_seed(&gen_rt[k]);
+        TSEL->p[P_ROOT] = 0; TSEL->p[P_SCALE] = 1;
+        if (s == S_KIT_POOL) {                          /* (POOL turned on: a kit's drums) */
+            for (i = 0; i < NPAGES && !str_eq(PAGES[i].title, "BOXIES 3"); i++)
+                ;
+            ui.home = 0; ui.page = (uint8_t)i;
+            edit_param(3, 1);
+        }
+        grd[k][GV_PON] = 1;
+        if (s == S_BOX_LANE) {
+            TSEL->p[P_MBT] = MBT_PATTERN;
+            grd[k][GV_LANE] = 9; grd[k][GV_LANE + 1] = 2; grd[k][GV_LANE + 2] = 5; grd[k][GV_LANE + 3] = 8;
+            song.playing = 1; gen_rt[k].pos = 6;
+        }
+        for (i = 0; i < NPAGES && !(s == S_BOX_LANE ? str_eq(PAGES[i].title, "BOXIES") : PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_POOL); i++)
+            ;
+        ui.home = 0; ui.page = (uint8_t)i; ui.hot_col = 1; ui.hot_t = 30;
+        break;
+    }
+    case S_CART_RAT: {                                /* ((1.7) CART SETTINGS: R PROB, RNDCNT under RATCHET */
+        uint32_t i;
+        sel_set(0);
+        trk[0].p[P_GEN] = GEN_CART;
+        grd[0][GV_RAT] = 4; grd[0][GV_RPROB] = 70; grd[0][GV_RPROB + 3] = 40;
+        for (i = 0; i < NPAGES && !(PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_RPROB); i++)
+            ;
+        ui.home = 0; ui.page = (uint8_t)i; ui.hot_col = 0; ui.hot_t = 30;
+        break;
+    }
+    case S_VOICE_T5:                                  /* ((1.7) T5: VOICE 8, its POLY) */
+        sel_set(4); TSEL->p[P_VOICE] = V_POLY; go_title("VOICE"); ui.hot_col = 0; ui.hot_t = 30; break;
+    case S_EDIT_LONG:                                 /* ((1.7) EDIT's footer: a long engine and sound name, shortened */
+        sel_set(0); eng(ENGI_HARM); go_title("VOICE"); break;
     default: break;
     }
 }
@@ -1493,7 +1544,7 @@ static void setup(int s)
         ui.hot_col = 2; ui.hot_t = 30;
         break;
     }
-    case S_GEN_OFF: go_title("GENERATE"); break;
+    case S_GEN_OFF: go_title("SEQUENCE"); break;     /* ((1.7) GENERATE gone: SEQUENCE's MODE) */
 #if FELUCCA_FM4                                         /* ((mutable-seq) a build with DIGITAL: no LFO B..D, 4 slots) */
     case S_LFOX_B: case S_LFOX_SHOT: case S_LFOX_RANDOM: case S_LFOX_MODES: case S_LFOX_SYNCS: case S_MOD_SLOT6:
     case S_SCL_PAGE2: case S_SCL_PAGE3: case S_DLY2_TAPE: case S_DLY2_MULTI: case S_DLY_SENDS:
@@ -1593,8 +1644,8 @@ static void setup(int s)
         if (s == S_MARBLES3) {                      /* ((ms20) MARBLES 3: RATCH 30 %, GATE RND 40; (Coracle 1.1) NOTES 3 */
             TSEL->p[P_MBPOLY] = 3;
             TSEL->p[P_MBRAT] = 38; TSEL->p[P_MBGRND] = 40; go_title("BOXIES 3");
-        } else if (s == S_GEN_PRINT) {              /* (PRINT shown, not picked: LARGE's picked keycap is gfx's own) */
-            go_title("GENERATE");
+        } else if (s == S_GEN_PRINT) {              /* (PRINT shown, not picked: LARGE's picked keycap is gfx's own; (1.7) */
+            go_title("SEQUENCE 3");                 /* SEQUENCE's third row) */
         } else {
             go_title(s == S_GEN_MARBLES ? "BOXIES" : "BOXIES 2"); ui.hot_col = s == S_GEN_MARBLES ? 3 : 2; ui.hot_t = 30;
         }

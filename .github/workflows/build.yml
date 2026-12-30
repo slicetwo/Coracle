@@ -15,6 +15,10 @@ on:
         description: "Release version (e.g. 1.0.2): draft a release. Empty: an ordinary build"   # drafted, tag made
         required: false
         default: ""
+      test_release:                             # (Coracle 1.7) a release's package to test first: built as a release
+        description: "Test build of a release (e.g. 1.7.0): its package as an artifact, no draft, no site"
+        required: false
+        default: ""
 
 permissions:
   contents: write                               # (Coracle) a tag's run drafts the release
@@ -66,7 +70,7 @@ jobs:
       - name: Build
         env:
           FELUCCA_SLICE: "0"   # (mutable-seq ms13) no SLICE engine, no BREAK / FUNK loops in flash
-          REL: ${{ github.ref_type == 'tag' && github.ref_name || inputs.release }}
+          REL: ${{ github.ref_type == 'tag' && github.ref_name || inputs.release || inputs.test_release }}
         run: |
           r="${REL#v}"
           if [ -n "$r" ]; then ./build.sh --release "$r"; else ./build.sh; fi

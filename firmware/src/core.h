@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 /* ------------------------------------------------------------ sizes --- */
+#define NVOICE_LT 8u             /* ((1.7) the light tracks T5, T6: at most 8 voices (voice.c trk_nvoice)) */
 #define NVOICE 16                /* voices per part ((2.5) 16: a chord's tails and the next chord, 8 before); the budget
                                   * shared by all parts: VOICES_1CORE, VOICES_2CORE */
 #define VOICES_1CORE 8u          /* (2.5) the shared budget with one core (NVOICE's 8 before) */
@@ -297,16 +298,24 @@ static int sound_kept(uint32_t i)
 enum { GEN_OFF, GEN_EUCLID, GEN_GRIDS, GEN_MARBLES, GEN_CART, GEN_N };   /* P_GEN (params.c N_GEN; append-only) */
 /* (Coracle 1.6) CARTESIUS's values (grid.c), a set a track, beside its parameters: every stored id is taken. X at 0, Y at 8:
  * LENGTH FILL DIV PROB (4..7, 12..15 free); then the settings, the sixteen notes, which of them are ON */
-enum { GV_TRIG = 16, GV_XSW, GV_YSW, GV_GATE = 20, GV_RAT = 24, GV_VEL = 28, GV_NOTE = 32, GV_ON = 48, GV_MODE = 64, GV_N = 65 };
+enum { GV_TRIG = 16, GV_XSW, GV_YSW, GV_GATE = 20, GV_RAT = 24, GV_VEL = 28, GV_NOTE = 32, GV_ON = 48, GV_MODE = 64,
+       GV_RPROB = 65,   /* (1.7) X R PROB, X RNDCNT, Y R PROB, Y RNDCNT: the chance a step ratchets, that its count is drawn */
+       GV_PON = 69,     /* (1.7) BOXIES' POOL on */
+       GV_LANE = 70,    /* (1.7) BOXIES' T MODE PATTERN lane: steps 1..16, four a value (bit 0 the first) */
+       GV_POOL = 74,    /* (1.7) BOXIES' POOL: 8 x NOTE, WEIGHT */
+       GV_N = 90 };
 enum { GRD_SEEK, GRD_STUTTER, GRD_SLEEP };
 #define GV_PREV 7u   /* (1.6) SEQUENCE's MODE: the generator a track had before CARTESIUS (ui_input.c seq_mode_set) */
 #define GV_GRND 13u  /* (1.6.1) SEQUENCE's GATE RND, -100..100 (YT FILL's slot, 0 in every 1.6.0 save) (seq.c seq_grnd) */
+#define PID_PRINT 0xFBu  /* (1.7) SEQUENCE 3's KNOB 1, PRINT (an action: the generator into the steps) */
+#define PID_POOL 0xFCu   /* (1.7) BOXIES 3's KNOB 4, POOL (grd[][GV_PON]) */
 #define PID_GRND 0xFDu   /* (1.6.1) SEQUENCE 2's KNOB 2, GATE RND (grd[][GV_GRND]); no parameter */
 #define PID_SEQM 0xFEu   /* (1.6) SEQUENCE's KNOB 1, MODE: STEP or CARTESIUS (P_GEN GEN_CART); no parameter (above P_COUNT) */
 static int16_t grd[NTRK][GV_N] __attribute__((section(".pool")));
 static const param_desc_t *grd_desc(uint32_t i);     /* (params.c; 0: none) */
 enum { GRST_FREE, GRST_LOOP };                                 /* P_GRST */
-enum { MBT_PATTERN, MBT_COIN, MBT_ALL, MBT_VARY };             /* MARBLES' T MODE ((ms13) VARY: the steps' own notes, varied in the scale) */
+enum { MBT_PATTERN, MBT_COIN, MBT_ALL, MBT_N };                /* MARBLES' T MODE ((1.7) PATTERN: its own lane (GV_LANE);
+                                                                 * VARY gone: POOL, a switch of its own) */
 #define P_EUHIT0 P_G0                          /* EUCLID: each lane's HITS, STEPS, ROTATE */
 #define P_EUSTP0 (P_G0 + 8)
 #define P_EUROT0 (P_G0 + 16)
@@ -772,7 +781,7 @@ typedef struct track {
     uint8_t arp_odd;             /* (Skiff) the arp step running is an odd one of the grid (SWING: seq.c arp_step) */
     uint32_t arp_off;            /* q8 sample time of its note-off */
     /* sequencer */
-    step_t step[NSTEP];
+    step_t step[NSTEP] __attribute__((aligned(4)));   /* ((1.7) words: launch.c launch_swap) */
     uint32_t seq_pos;            /* q8 samples into the current step */
     uint16_t seq_idx;
     uint8_t seq_cnt;             /* (Skiff) steps of the pass so far (0: none yet, a run starts: PLAY, a song row); seq_next */

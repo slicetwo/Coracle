@@ -433,7 +433,8 @@ static void gx_cut(track_t *t, uint32_t k, uint32_t note)   /* (the note again: 
             return;
         }
 }
-static void gx_tick(track_t *t, uint32_t k, uint32_t n)
+static __attribute__((noinline)) void gx_tick(track_t *t, uint32_t k, uint32_t n)   /* ((1.7) out of events_block's
+                                                         * loop: only while a tail rings) */
 {
     uint32_t i = 0;
     while (i < gx_n[k])
@@ -1447,7 +1448,8 @@ static __attribute__((noinline)) void keyboard_block(void)
                     perf_press(perf_key(k), 1);
                 continue;
             }
-            if (song.grid == 2u)                  /* NAME (ui_name.c): every key types, none sounds */
+            if (song.grid >= 2u)                  /* NAME (ui_name.c): every key types, none sounds; ((1.7) 3: BOXIES'
+                                                   * lane, ui_input.c mb_lane_keys) */
                 kb_note[k] = KB_SILENT;
             else if (song.grid)                   /* the DRUM grid: a lane key plays its lane, the rest are the UI's */
                 kb_note[k] = key_black(k) && key_place(k) < NLANE ? DRUM_LANE_NOTE[key_place(k)] : KB_SILENT;

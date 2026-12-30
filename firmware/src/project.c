@@ -211,9 +211,11 @@ static const proj_fmt_t PROJ_SKF3 = {PROJ_MAGIC3, PROJ_STORE3, 6u, PROJ_SCENES, 
 #define PROJ_F_DM6 4u                           /* ((ms21) bit 2: numbered without DIFFUSE; one without: 5 DIFFUSE (STEREO
                                                 * now), 6 MULTI (5) */
 #define PROJ_MAGIC4 0x534B4634u
-#define PROJ_STORE4 3456u                     /* ((Coracle 1.6) with CARTESIUS's (PROJ_GR_AT: a mark, then each track's
-                                               * + 100); 2944 before: PROJ_SKF4D, read) */
+#define PROJ_STORE4 3584u                     /* ((Coracle 1.6) with CARTESIUS's (PROJ_GR_AT: a mark, then each track's
+                                               * + 100); 2944 before: PROJ_SKF4D, read; (1.7) 3456 before BOXIES' POOL and
+                                               * lane, the ratchets' chances: PROJ_SKF4E, read, its CARTESIUS at the defaults) */
 #define PROJ_STORE4D 2944u
+#define PROJ_STORE4E 3456u
 #define PROJ_GR_SIZE (1u + NTRK * GV_N)
 #define PROJ_GR_AT (PROJ_STORE4 - 4u - PROJ_NAME_LEN - PROJ_GR_SIZE)
                                               /* ((mutable-seq) 2560 before ENV 3 and the CURVES: PROJ_SKF4A, read; (ms17)
@@ -230,7 +232,8 @@ static const proj_fmt_t PROJ_SKF4A = {PROJ_MAGIC4, PROJ_STORE4A, 6u, PROJ_SCENES
 static const proj_fmt_t PROJ_SKF4B = {PROJ_MAGIC4, PROJ_STORE4B, 6u, PROJ_SCENES, 1u};   /* ((ms17) likewise) */
 static const proj_fmt_t PROJ_SKF4C = {PROJ_MAGIC4, PROJ_STORE4C, 6u, PROJ_SCENES, 1u};   /* ((Coracle 1.2) likewise) */
 static const proj_fmt_t PROJ_SKF4D = {PROJ_MAGIC4, PROJ_STORE4D, 6u, PROJ_SCENES, 1u};   /* ((Coracle 1.6) likewise) */
-#define PROJ_IS4(f) ((f) == &PROJ_SKF4D || (f) == &PROJ_SKF4 || (f) == &PROJ_SKF4A || (f) == &PROJ_SKF4B || (f) == &PROJ_SKF4C)
+static const proj_fmt_t PROJ_SKF4E = {PROJ_MAGIC4, PROJ_STORE4E, 6u, PROJ_SCENES, 1u};   /* ((1.7) likewise) */
+#define PROJ_IS4(f) ((f) == &PROJ_SKF4E || (f) == &PROJ_SKF4D || (f) == &PROJ_SKF4 || (f) == &PROJ_SKF4A || (f) == &PROJ_SKF4B || (f) == &PROJ_SKF4C)
 _Static_assert(PROJ_ENT4 + NTRK * (NENT * 4u + 1u) + PROJ_SCENES + 2u + 1u + DV_NLANE * 11u + NTRK * FM6_PACKED +
                1u + 2u * GSID_COUNT + NTRK * (4u + SID_COUNT + SID_WIDE) + PROJ_GR_SIZE + PROJ_NAME_LEN + 4u <= PROJ_STORE4, "SKF4 holds it all ((Coracle 1.2.2) a\n"
                " track's wide values too)");
@@ -734,7 +737,8 @@ static const proj_fmt_t *proj_fmt_of(const void *b, int n)
     const proj_fmt_t *f = n < 8 ? 0 : w[0] == PROJ_MAGIC4 ? (w[1] == PROJ_STORE4A ? &PROJ_SKF4A :
                                                                      w[1] == PROJ_STORE4B ? &PROJ_SKF4B :
                                                                      w[1] == PROJ_STORE4C ? &PROJ_SKF4C :
-                                                                     w[1] == PROJ_STORE4D ? &PROJ_SKF4D : &PROJ_SKF4) : w[0] == PROJ_MAGIC3 ? &PROJ_SKF3 :
+                                                                     w[1] == PROJ_STORE4D ? &PROJ_SKF4D :
+                                                                     w[1] == PROJ_STORE4E ? &PROJ_SKF4E : &PROJ_SKF4) : w[0] == PROJ_MAGIC3 ? &PROJ_SKF3 :
                           FELUCCA_LEGACY && w[0] == PROJ_MAGIC2 ? &PROJ_SKF2 : 0;
     return f && n >= (int)f->size && w[1] == f->size ? f : 0;
 }

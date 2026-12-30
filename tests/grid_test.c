@@ -70,6 +70,11 @@ int main(void)
     plain(); g[2] = 11; g[GV_RAT] = 4; g[GV_RAT + 1] = 100; go(1800);
     ck("X RATCH x4 on 1/8: four in the step, RAMP up to the VELOCITY", seqis("00001111", S16 / 2) && ev[3].v == 100 && ev[0].v < ev[1].v && ev[1].v < ev[2].v);
     g[GV_RAT + 1] = -80; go(1800); ck("RAMP down from it", ev[0].v == 100 && ev[1].v < 100 && ev[2].v < ev[1].v && ev[3].v < ev[2].v && ev[4].v == 100);
+    plain(); g[2] = 11; g[GV_RAT] = 4; g[GV_RPROB] = 0; go(1800); ck("(1.7) X R PROB 0: never ratchets (one a step)", seqis("0123", S16 * 2));
+    plain(); g[2] = 11; g[GV_RAT] = 4; g[GV_RPROB] = 50; go(40000); { uint32_t one = 0, four = 0, steps = (uint32_t)(40000 * 44.1 / (2 * S16)); n = nev; four = (n - steps) / 3; one = steps - four;
+      ck("X R PROB 50: about half the steps ratchet", nev > steps + steps / 4 && nev < steps * 3 && one > steps / 4 && four > steps / 4); }
+    plain(); g[2] = 11; g[GV_RAT] = 6; g[GV_RPROB + 1] = 100; go(40000); { uint32_t steps = (uint32_t)(40000 * 44.1 / (2 * S16)); ck("X RNDCNT 100: a count drawn 2 .. 6 (fewer in all than x6)", nev > steps * 2 && nev < steps * 5); }
+    plain(); g[2] = 11; g[GV_RAT] = 4; g[GV_RPROB] = 100; g[GV_RPROB + 1] = 0; go(1800); ck("R PROB 100, RNDCNT 0: as before, four in the step", seqis("00001111", S16 / 2));
     plain(); trk[0].p[P_LNTRN] = 4; trk[0].p[P_LDTRN] = 1; trk[0].p[P_TRRND] = 100; trk[0].p[P_TRRNG] = 7; g[2] = 11; g[GV_RAT] = 4; go(20000); for (ok = nev > 100, i = 0; i + 4 <= nev; i += 4) ok &= ev[i].n == ev[i + 1].n && ev[i].n == ev[i + 2].n && ev[i].n == ev[i + 3].n; n = 0; for (i = 4; i < nev; i += 4) n += ev[i].n != ev[i - 4].n; ck("RATCHET with TRNSPS RND: the four are one note, the next step's its own", ok && n > 10); trk[0].p[P_LNTRN] = trk[0].p[P_TRRND] = 0;
     plain(); g[9] = 16; g[GV_RAT] = 2; g[GV_RAT + 2] = 3; g[GV_VEL] = 60; g[GV_VEL + 2] = 100; g[GV_GATE] = 20; g[GV_GATE + 2] = 60; go(700);
     ck("X and Y together: x2 and x3 make x3, velocity 80, gate 40 %", seqis("000555", S16 / 3) && ev[0].v == 80 && abs((int)ev[0].g - (int)(S16 * 0.4 / 3)) < 60);
@@ -101,15 +106,17 @@ int main(void)
     edit_param(0, -10); ck("LENGTH turned down: FILL no longer than it", g[0] < 16 && g[1] == g[0]); edit_param(1, 20); ck("FILL stops at LENGTH", g[1] == g[0]);
     for (i = 0; i < NPAGES && !(PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_NOTE); i++) ; ui.page = i; for (k = 0; k < NTRK; k++) trk[k].p[P_SCALE] = 1; k = g[GV_NOTE]; edit_param(0, 1); ck("a note's knob: the next one of the scale", g[GV_NOTE] == scale_snap(&trk[0], g[GV_NOTE]) && g[GV_NOTE] > (int)k);
     for (i = 0; i < NPAGES && !(PAGES[i].graph == GR_GRID && PAGES[i].id[0] == GV_ON); i++) ; ui.page = i; edit_param(2, -1); ck("a step's knob left: OFF", !g[GV_ON + 2]); presets_turn(1); ck("PRESETS there: STUTTER", g[GV_MODE] == GRD_STUTTER); presets_turn(-1); presets_turn(-1); ck(".. SEEK", g[GV_MODE] == GRD_SEEK);
-    /* ((1.6) CARTESIUS is SEQ > SEQUENCE's MODE; GENERATE's KNOB 1 never picks it) */
+    /* ((1.7) CARTESIUS is SEQ > SEQUENCE's MODE: STEP CART BOXIES on a melodic track) */
     for (i = 0; i < NPAGES && PAGES[i].graph != GR_GEN; i++) ; trk[0].p[P_GEN] = GEN_MARBLES; trk[0].p[P_GOWN] = 0; gen_adopt(&trk[0]); trk[0].p[P_MBSPRD] = 99;
-    ui.page = i; edit_param(0, 1); ck("GENERATE's KNOB 1, right of BOXIES: still BOXIES (CARTESIUS: SEQUENCE's MODE)", gen_mode(&trk[0]) == GEN_MARBLES);
-    for (k = 0; k < NPAGES && PAGES[k].id[0] != PID_SEQM; k++) ; ui.page = k; edit_param(0, 1);
-    { uint32_t r, xy; for (xy = 0; xy < NPAGES && !(PAGES[xy].graph == GR_GRID && PAGES[xy].id[0] == 0u); xy++) ;   /* ((1.6.2) X Y, GENERATE put by) */
-      ck("SEQUENCE's MODE right: CARTESIUS; GENERATE put by, X Y (X/Y LENGTH FILL; DIV PROB its row), no PRINT", grd_mode(&trk[0]) && !page_visible(i) && page_visible(xy) && page_rows(xy, &r) == 2 &&
+    for (k = 0; k < NPAGES && PAGES[k].id[0] != PID_SEQM; k++) ; ui.page = k; ck("BOXIES: SEQUENCE's PRINT RESET row", page_visible(i));
+    edit_param(0, -1);
+    { uint32_t r, xy; for (xy = 0; xy < NPAGES && !(PAGES[xy].graph == GR_GRID && PAGES[xy].id[0] == 0u); xy++) ;   /* ((1.6.2) X Y */
+      ck("SEQUENCE's MODE left of BOXIES: CARTESIUS; X Y (X/Y LENGTH FILL; DIV PROB its row), no PRINT row", grd_mode(&trk[0]) && !page_visible(i) && page_visible(xy) && page_rows(xy, &r) == 2 &&
          PAGES[xy].id[1] == 1u && PAGES[xy].id[2] == 8u && PAGES[xy].id[3] == 9u && PAGES[xy + 1u].id[0] == 2u && PAGES[xy + 1u].id[3] == 11u && (ui.page = (uint8_t)xy, !act_cols()));
       g = grd[0]; k = (uint32_t)g[9]; ui.page = (uint8_t)xy; edit_param(3, 1); ck("X Y's KNOB 4: Y FILL", g[9] == (int)k + 1); g[9] = (int16_t)k; }
-    for (k = 0; k < NPAGES && PAGES[k].id[0] != PID_SEQM; k++) ; ui.page = k; edit_param(0, -1); ck("MODE left: BOXIES as it was", gen_mode(&trk[0]) == GEN_MARBLES && trk[0].p[P_MBSPRD] == 99);
+    for (k = 0; k < NPAGES && PAGES[k].id[0] != PID_SEQM; k++) ; ui.page = k; edit_param(0, 1); ck("MODE right: BOXIES as it was", gen_mode(&trk[0]) == GEN_MARBLES && trk[0].p[P_MBSPRD] == 99);
+    { uint32_t sw; for (sw = 0; sw < NPAGES && !(PAGES[sw].graph == GR_GRID && PAGES[sw].id[0] == GV_TRIG); sw++) ; trk[0].p[P_GEN] = GEN_CART;
+      ck("(1.7) CART: SEQUENCE's row TRIG OUT, X SWING, Y SWING (SETTINGS from GATE)", page_visible(sw) && page_of_row(sw) == k && PAGES[sw].id[1] == GV_XSW && PAGES[sw].id[2] == GV_YSW); }
     /* ((1.6) the matrix: X LENGTH, X FILL, Y LENGTH, Y FILL (mod.c MD_CG) */
     { uint32_t fl, n0, n1, f1; plain(); g[0] = 16; g[1] = 4; n0 = grd_lf(&trk[0], g, 0, &fl); ok = n0 == 16 && fl == 4;
       trk[0].p[P_M1SRC] = MS_M1; trk[0].p[P_M1DST] = MD_CG + 1; trk[0].p[P_M1AMT] = 64; song.g[G_M1] = 63; mod_macros(); mod_live_ok = 0;

@@ -28,15 +28,16 @@ by illuminus5 or by Hügelton Instruments, so please report Coracle's behaviour
 - **EDIT 3 and EDIT 4** (1.2): four or eight more knobs on twelve engines (a second oscillator's interval and wave,
   cross and ring modulation, folding, drift, filter types, chip arpeggios, formant and rotor controls...), each 0 by
   default. See [EDIT 3, EDIT 4 and the FILTER](#edit-3-edit-4-and-the-filter-coracle-12).
-- **Voice limits** (1.2): VOICE › VOICE steps POLY, 8, 6, 4, 3, 2, MONO, LEGATO, UNISON: POLY with at most that many
-  notes on the track.
+- **Voice limits** (1.2): VOICE › VOICE steps 16, 8, 6, 4, 3, 2, MONO, LEGATO, UNISON: at most that many notes on the
+  track (1.7: shown as counts, POLY being 16). (1.7) T5 and T6 have 8 voices (VOICE 8, 6, ..: a kit uses 8, one a
+  lane); when the CPU runs short they give up voices first, unless the track is a kit or MONO, LEGATO or UNISON.
 - **Lanes** after Kria: NOTE, VEL, CHANCE, RATCH, each with its own length and clock division, and a TRANSPOSE lane of
   8 steps with random variation (RND, RANGE).
 - **Pages as rows** (1.4): a sound's related knobs on one page, two to four rows of four, the row SELECT is on
   outlined and the others dimmed (OSC, TONE, FILTER, VOICE on every engine; LFO 1–4 each with its modes; FX with
   DRIVE; ARP 2 with SOURCE; GLO's DELAY and REVERB; GENERATE with BOXIES). See [Pages as rows](#pages-as-rows-coracle-14).
-- **Sequencer pages** (1.3): eight, some with rows SELECT steps through: SEQUENCE (1.6; PATTERN's in it, 1.6.1), NOTES, FEEL (CHANCE and RATCHET
-  together), GENERATE (its generator's rows), LANES, TRNSPS, AUTOMATION, LISTS. See [the SEQ pages](#the-seq-pages-coracle-13).
+- **Sequencer pages** (1.7: by the sequence's MODE): SEQUENCE first (MODE: STEP, CART, EUC, GRILL, BOXIES), then the
+  MODE's own pages, then LANES (STEP), TRNSPS, AUTOMATION, LISTS. See [the SEQ pages](#the-seq-pages-coracle-13).
 - **Play directions:** six more (CONV, DIVG, PEND, ODEV, WALK, SHUF); trig conditions **1ST** and **!1ST**.
 - **Engines:** **TABLE** (wavetables) and **WEST** (a west-coast complex oscillator with a low-pass gate and filter
   pinging); (1.4.8) **LOGIC** and **HARMONIC**, ported from [Ravel](https://github.com/De-Pattern/Ravel_FM1). NOISE
@@ -502,8 +503,9 @@ The notes live in **patterns**, and a project says which ones each track plays:
 
 ### Generators (mutable-seq)
 
-SEQ › **GENERATE** gives a track a generator that makes its steps as they play. The pattern itself is left alone.
-Turn GENERATE to OFF and the pattern plays as it was.
+(1.7) SEQ › SEQUENCE's **MODE** gives a track a generator that makes its steps as they play: **EUC** and **GRILL**
+(a kit's), **BOXIES** (any track's), or **CART** (CARTESIUS, below). The pattern itself is left alone. Turn MODE back to
+**STEP** and the pattern plays as it was. (GENERATE, its page before 1.7, is gone.)
 
 - **EUCLID** (DRUM-X): SEQ › EUCLID. KNOB 1 picks the lane; HITS, STEPS (1–32) and ROTATE set its ring. Each
   lane runs its own ring, so lanes of different lengths drift against each other (polymeters). A lane on HITS GRID
@@ -517,21 +519,23 @@ Turn GENERATE to OFF and the pattern plays as it was.
   fill the rest. The graph shows all eight lanes; a lane you wrote is a dim line.
 - **BOXIES** (the other engines): a note each time T fires, drawn by X. SEQ › BOXIES: SPREAD, BIAS, STEPS
   (chromatic → the track's SCALE → its strongest notes), DEJA VU (new each time → a loop at the middle → the loop
-  shuffled). SEQ › BOXIES 2: LENGTH (the loop, 1–16), RANGE (octaves above the root), T MODE (PATTERN: re-pitch the
-  pattern's notes; COIN: each step by T BIAS's chance; ALL: every step; (ms15) VARY: as Marbles' X fed notes from
-  outside: the pattern's own steps play, each drawing its note from the pattern's notes, a note as likely as it is
-  common there. SPREAD how much that counts (0 all alike, middle in proportion, full the common ones far more), BIAS
-  leans to the low or the high notes (middle none), RANGE 1 keeps their octave, 2–4 lets a draw land up to 1–3
-  octaves higher; a chord keeps its shape, DEJA VU loops the draws), T BIAS.
+  shuffled). BOXIES 2 (its second row): LENGTH (the loop, 1–16), RANGE (octaves above the root), T MODE
+  (**PATTERN** (1.7): a lane of its own, 16 steps under the picture, drawn as a drum lane: on any BOXIES row the white
+  keys turn its steps on and off, and lit keys show it; COIN: each step by T BIAS's chance; ALL: every step), T BIAS.
+  (1.7) **POOL** (BOXIES 3, KNOB 4): ON draws the notes from a pool of up to eight in place of SPREAD, BIAS and STEPS
+  (dimmed then). Its page, **POOL**, after BOXIES while it is on: four rows of NOTE, WEIGHT (notes 1–2, 3–4, 5–6, 7–8);
+  a NOTE steps along the SCALE (on a kit: its drums, KICK SNARE CL HAT OP HAT .. the first time it is turned on); each
+  is as likely as its WEIGHT (0–100; 0 leaves it out, its NOTE shown as --); RANGE 2–4 lets a draw land up to 1–3
+  octaves higher. Nothing weighed: the scale's notes, as with POOL off. (VARY, the T MODE before 1.7, is gone.)
   (ms20) **BOXIES 3**: **RATCH**, each played step's chance (0–100 %) of ratcheting, 2, 3 or 4 hits at random (a
   ratchet written on the step stays); **GATE RND**, each note's GATE moved at random up to that many steps of it
   (of 127) shorter or longer, from the track's GATE (and the matrix's). (1.1) **NOTES** (1–4): a chord a step, its other
   notes drawn from the same loop as the first (so DEJA VU repeats whole chords), in the same SCALE, STEPS and RANGE,
-  none twice; on PATTERN and VARY the step's own notes and more up to NOTES. The track's VOICE must be POLY to hear
-  them all.
-- **RESET**: FREE counts from PLAY; LOOP starts the rings and Grids' bar again with each pass of the pattern.
-- **PRINT** (GENERATE, KNOB 4, then OCT+): writes what the generator plays into steps 1..LENGTH, turns GENERATE OFF,
-  and is one undo (SAVE held).
+  none twice (from the POOL when it is on). The track's VOICE must be POLY (16, or 8 on T5 and T6) to hear them all.
+- **RESET** (SEQUENCE's third row, 1.7): FREE counts from PLAY; LOOP starts the rings and Grids' bar again with each pass of the pattern.
+- **PRINT** (SEQUENCE's third row, KNOB 1, then OCT+; 1.7): writes what the generator plays into steps 1..LENGTH,
+  turns MODE to STEP, and is one undo (SAVE held). On EUC, GRILL and BOXIES SEQUENCE has this third row, its picture
+  smaller.
 
 The generator's settings are saved with the project and kept when you load a sound.
 
@@ -568,12 +572,13 @@ TIME .. CHO FDBK), the sequencer's (VEL, TIME, GATE, the generator's G1–G8), t
 whole range), the MACROs. RAND is a new value each note.
 
 **CARTESIUS** (1.6) is a sequencer of its own, picked on **SEQ › SEQUENCE**, SEQ's first page: its **MODE** knob is
-**STEP** (the pattern's steps, as always) or **CART**. LENGTH, DIV and SWING beside it are the pattern's; under them
-(1.6.1, PATTERN's page before) **GATE**, **GATE RND** and **DIR**. GATE RND (−100..+100) makes each note, at random, up
+**STEP** (the pattern's steps, as always), **CART**, or (1.7) a generator. LENGTH, DIV and SWING beside it are the
+pattern's (SWING dimmed on CART: X and Y swing on their own); under them (1.6.1, PATTERN's page before) **GATE**,
+**GATE RND** and **DIR**, or on CART (1.7) **TRIG OUT**, **X SWING**, **Y SWING**. GATE RND (−100..+100) makes each note, at random, up
 to that much of a step shorter (−) or longer (+); a note made longer than its step goes on over the next one (that
 one's notes start meanwhile), up to two steps, unless the same note plays again. In CART, SEQ shows SEQUENCE's first
-row and then CARTESIUS's pages; NOTES and FEEL are put by (the steps are kept, and come back with
-STEP), and the GENERATE knob keeps the generator STEP had (EUCLID, GRILL or BOXIES). On a drum track too: there its
+row and then CARTESIUS's pages; NOTES, FEEL and LANES are put by (the steps are kept, and come back with
+STEP). On a drum track too: there its
 notes are the kit's drums. CARTESIUS has sixteen notes in a 4 × 4 grid and one place on it. Two
 Euclidean patterns move that place, **X** along the row and **Y** down the column, each round to the start of its row or
 column.
@@ -583,12 +588,14 @@ column.
   X **DIV** (/32 to x8 of the track's), X **PROB**, Y DIV, Y PROB. A hit that PROB drops moves nothing. X and Y in the same moment are one diagonal move and one
   note, its gate, velocity and ratchet the average of the two (the ratchet rounded up). The picture shows the grid and
   both patterns.
-- **SETTINGS:** **TRIG OUT** (which moves play: X, Y or XY), X and Y **SWING**; **GATE** and its **RNDGATE** (1.6.1: RANDOM before, and both ways now: − shorter, + longer, as SEQUENCE's GATE RND) (up from
+- **SETTINGS:** **GATE** and its **RNDGATE** (1.6.1: RANDOM before, and both ways now: − shorter, + longer, as SEQUENCE's GATE RND) (up from
   GATE); **RATCH** (OFF, x2 to x8: the same note again, evenly in the step; it never moves X or Y) and **RAMP** (the
-  repeats fade up or down); **VEL** and its RANDOM.
+  repeats fade up or down); (1.7) under them **R PROB** (0–100 %, the chance a step ratchets at all) and **RNDCNT**
+  (0–100 %, the chance a step that ratchets draws its count, 2 up to RATCH), X's and Y's; **VEL** and its RANDOM.
+  (TRIG OUT and the SWINGs: SEQUENCE's row, 1.7.)
 - **NOTES:** a knob a note, along the SCALE. **STEPS:** each step ON or OFF; PRESETS picks what an OFF step does:
   **SEEK** goes on to the next that is ON, **STUTTER** plays the last note again until one is ON, **SLEEP** rests.
-- TRNSPS and LANES work on it. PRINT and RESET do not. Its values are saved with the project; they cannot be automated
+- TRNSPS works on it (LANES are STEP's, 1.7). PRINT and RESET do not. Its values are saved with the project; they cannot be automated
   or MIDI-learned, but the MOD matrix can move four of them: its DESTs **X LENGTH**, **X FILL**, **Y LENGTH** and
   **Y FILL** (after the generator's G1–G8; AMT at its most: the whole range), read at each step, so an LFO or a MACRO
   on FILL thins or fills the pattern as it plays. The picture shows them as they play.
@@ -596,10 +603,10 @@ column.
 **BOXIES and CARTESIUS on a kit** (1.6; DRUM-X): each note is one of the kit's eight drums, in the order KICK TOM SNARE
 CLAP RIM CL HAT OP HAT BELL. BOXIES' **SPREAD** is how much of the kit it uses, **BIAS** which end it leans to, **STEPS**
 past 2/3 leaves drums out, **NOTES** plays several at once, DEJA VU loops them; RANGE does nothing. T MODE **PATTERN**
-plays the written beat's steps with drums drawn from the kit, **VARY** with drums drawn from the beat itself. PRINT writes
+plays its lane's steps with drums drawn from the kit; (1.7) **POOL** draws from the drums you put in it. PRINT writes
 the result into the drum grid. On CARTESIUS each of the sixteen notes is a drum. TRNSPS moves along the same order.
 
-(ms17) **LANES** (SEQ, after GENERATE; (1.3) one page, its LENGTH row and its DIV row), after monome's Kria: the pattern's steps still give the
+(ms17) **LANES** (SEQ, STEP's (1.7: the other modes have their own ratchets, chances and velocities); (1.3) one page, its LENGTH row and its DIV row), after monome's Kria: the pattern's steps still give the
 rhythm (which steps play: LENGTH, DIR), but four lanes loop on their own through the pattern's first steps, so they
 drift against the rhythm and against each other. **NOTE** (the notes; a chord keeps its shape), **VEL** (velocity and
 ACCENT), **CHANCE** (the chance and the trig condition), **RATCH** (RATCH, FLAM, SLIDE): each one's LENGTH (OFF: the
@@ -617,15 +624,25 @@ time it plays, by 1 to **RANGE** (1–7) scale steps up or down. Its page: LENGT
 
 ### The SEQ pages (Coracle 1.3)
 
-Eight pages, in this order; the ones with rows show the row in the panel's corner (1/2) and the footer names what
-SELECT brings next:
+(1.7) By SEQUENCE's MODE: SEQUENCE first (every track, a kit too), then the MODE's own pages, then the pages that
+change what any of them plays. The ones with rows show the row in the panel's corner (1/2); the footer's SELECT hint
+says NEXT ROW or NEXT PAGE:
+
+| MODE | Its pages after SEQUENCE |
+| --- | --- |
+| STEP | NOTES (the roll; a kit: the grid), FEEL (and RATCHET), LANES |
+| CART | X Y (and its row), SETTINGS (GATE, RATCHET, R PROB, VELOCITY rows), NOTES, STEPS |
+| EUC (kits) | EUCLID |
+| GRILL (kits) | GRILL, DENSITY |
+| BOXIES | BOXIES (three rows; PATTERN's lane under the picture), POOL (while it is on) |
+
+then TRNSPS, AUTOMATION, LISTS on every MODE. A melodic track's MODE: STEP, CART, BOXIES.
 
 | Page | Rows | Knobs |
 | --- | --- | --- |
-| SEQUENCE | 2 | (1.6) SEQ's first page (a drum track's after LISTS on STEP: SEQ opens its grid): MODE (STEP, CART), LENGTH, DIV, SWING; (1.6.1) under them GATE, GATE RND (−100..+100), DIR (STEP only) |
+| SEQUENCE | 2–3 | MODE, LENGTH, DIV, SWING; under them GATE, GATE RND (−100..+100), DIR (CART: TRIG OUT, X SWING, Y SWING); (EUC GRILL BOXIES) PRINT, RESET |
 | NOTES | 1 | PITCH, START, LENGTH (whole steps), VELOCITY (a drum track: LANE, HIT, ACC (1.5.1: ON, GHOST or --), VELOCITY) |
 | FEEL | 2 | CHANCE, NUDGE, TYPE, GATE (the step's own; TRACK: SEQUENCE's GATE); then RATCHET, RHYTHM, VEL, SPEED. Both grids shown, the ratchet's hits as bars (their timing and velocity) |
-| GENERATE | 1–4 | (1.6.2: put by on CARTESIUS, whose pages are X Y (LENGTHs and FILLs; DIVs and PROBs), SETTINGS, NOTES, STEPS and the rest) GENERATE, RESET, PRINT; then the generator's own rows (EUCLID; GRILL, DENSITY; BOXIES 1–3: (1.4) all four rows on one page) |
 | LANES | 2 | NOTE, VEL, CHNC, RTCH: their LENGTH, then their DIV |
 | TRNSPS | 3 | LENGTH, DIV, RND, RANGE; steps 1–4; steps 5–8 |
 | AUTOMATION | 1 | the locks and moves |
@@ -722,8 +739,10 @@ records of before load with every CURVE at 0 and ENV 3 at its defaults), user so
 
 Knobs that belong together share one page as rows of four, one under another. SELECT steps row by row, then on to the
 next page; the page's own button (EDIT, FX, SEQ, SCL...) goes straight to the next page, at its first row (1.5.1). The row the knobs turn is outlined in the track's colour, and the other rows stay on screen dimmed. The
-panel under the rows follows the row you're on, drawn smaller. The footer names the next row, and the page count at
-the right counts whole pages.
+panel under the rows follows the row you're on, drawn smaller. The footer's SELECT hint says NEXT ROW, or NEXT PAGE
+from a page's last row (1.7), and the page count counts whole pages. (1.7) On EDIT pages the footer always names the
+engine and the sound at the right (the engine shortened where the line is short: ANLG, HARM, DRMX, ..), and the page
+count goes to the header, after the page's title.
 
 | Page | Rows |
 | --- | --- |

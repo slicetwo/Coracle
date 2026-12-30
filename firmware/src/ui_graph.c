@@ -1128,21 +1128,62 @@ static void graph_grids(const track_t *t, uint16_t c)   /* ((Coracle 1.3.1) the 
         }
     }
 }
+/* (1.7) BOXIES' T MODE PATTERN: its lane, under the bars: one lane as SEQ > NOTES draws a kit's (a hit a rounded square,
+ * an empty step a dot, the beats brighter; the step playing marked over it), the keys set it (ui_input.c mb_lane_keys) */
+static int mb_lane_shown(const page_t *pg)
+{
+    return !ui.home && !fr.on && pg->graph == GR_MARBLES && large_kind() != LK_TALL && gen_mode(TSEL) == GEN_MARBLES &&
+           TSEL->p[P_MBT] == MBT_PATTERN;
+}
+static uint32_t mb_lane_now(const track_t *t)         /* the lane's step playing, 16: none */
+{
+    return song.playing ? (uint32_t)gen_rt[trk_index(t)].pos % 16u : 16u;
+}
+static uint32_t mb_lane_sig(const track_t *t)
+{
+    const int16_t *v = &grd[trk_index(t)][GV_LANE];
+    return ((uint32_t)v[0] | (uint32_t)v[1] << 4 | (uint32_t)v[2] << 8 | (uint32_t)v[3] << 12 | mb_lane_now(t) << 16) * 2654435761u + 0x1A4Eu;
+}
+static void graph_mb_lane(const track_t *t, uint16_t c, int32_t y)
+{
+    uint32_t i, now = mb_lane_now(t);
+    cv_rrect(6, y, 228, 14, 3, T_RAISE, T_SURF);
+    cv_text_on(10, y - 1, &AF_S, "TR", T_ACCENT, T_RAISE);
+    for (i = 0; i < 16u; i++) {
+        int32_t x = 40 + (int32_t)i * 12;
+        if (mb_lane(t, i)) {
+            if (UX_CRYPT) cr_ch(x + 2, y + 11, &AF_S, '#', c);
+            else if (UX_QUARK) qk_disc(x + 5, y + 7, 4, c);
+            else if (UX_NEON) ne_tube(x, y + 2, 10, 10, c, T_RAISE);
+            else cv_rrect(x, y + 2, 10, 10, 2, c, T_RAISE);
+        } else
+            cv_rect(x + 4, y + 6, 2, 2, i % 4u == 0u ? T_MID : T_DIM);
+        if (i == now)
+            cv_rect(x, y - 2, 10, 2, T_TEXT);
+    }
+}
 static void graph_marbles(const track_t *t, uint16_t c)
 {
     const gen_rt_t *r = &gen_rt[trk_index(t)];
     uint32_t len = (uint32_t)clamp(t->p[P_MBLEN], 1, 16), j, rd = r->xs % len;
     uint32_t span = (uint32_t)clamp(t->p[P_MBRANGE], 1, 4) * 12u + 1u;
     int32_t lo = 60 + clamp(t->p[P_ROOT], 0, 11) - 12 * (clamp(t->p[P_MBRANGE], 1, 4) / 2), w = 224 / (int32_t)len;
+    int32_t base = 78, top = 4;                      /* ((1.7) PATTERN: the bars in the room above its lane) */
+    if (mb_lane_shown(cur_page())) {
+        int32_t H = (int32_t)graph_h(), hh = stk_full && stk_sh ? (int32_t)stk_sh : H;
+        base = (hh - 23) * H / hh - cv_oy;
+        top = 4 * H / hh - cv_oy;
+    }
     for (j = 0; j < len; j++) {
         uint32_t u = r->x[(r->xh + MB_LOOP - len + j) % MB_LOOP];
-        if (drum_track(t)) {                         /* ((1.6) a kit: the drum, KICK low, BELL high) */
-            int32_t q = r->seeded ? 8 + 10 * (int32_t)kit_place(t->p[P_MBT] == MBT_VARY ? mb_vary(t, 36, u) : mb_note(t, u)) : 4;
-            cv_rect(5 + w * (int32_t)j, 78 - q, w - 2, q, r->seeded && j == rd ? T_THEME : r->seeded ? c : T_RAISE);
-            continue;
+        int32_t h;
+        if (drum_track(t))                           /* ((1.6) a kit: the drum, KICK low, BELL high) */
+            h = r->seeded ? 4 + (int32_t)kit_place(mb_draw(t, u)) * (base - top - 4) / 7 : 4;
+        else {
+            int32_t n = r->seeded ? (int32_t)mb_draw(t, u) - lo : 0;
+            h = 4 + clamp(n, 0, (int32_t)span) * (base - top - 4) / (int32_t)span;
         }
-        int32_t n = r->seeded ? (int32_t)mb_note(t, u) - lo : 0, h = 4 + clamp(n, 0, (int32_t)span) * 70 / (int32_t)span;
-        cv_rect(5 + w * (int32_t)j, 78 - h, w - 2, h, r->seeded && j == rd ? T_THEME : r->seeded ? c : T_RAISE);
+        cv_rect(5 + w * (int32_t)j, base - h, w - 2, h, r->seeded && j == rd ? T_THEME : r->seeded ? c : T_RAISE);
     }
     if (t->p[P_MBT] == MBT_COIN)                     /* T BIAS: the share of steps that play */
         cv_rect(5, 88, 224 * clamp(t->p[P_MBTBIAS], 0, 127) / 127, 4, c);
@@ -3174,8 +3215,8 @@ static void draw_graph(void)
     uint32_t sr, sn = stk_rows(&sr), sh = graph_h(); /* ((Coracle 1.4) stacked rows: drawn full size, squashed to sh */
     int cart = sn && sh && grd_mode(t) && !fr.on && (PAGES[page_of_row(ui.page)].graph == GR_GEN ||   /* (1.6) drawn for its room */
                (PAGES[page_of_row(ui.page)].graph == GR_GRID && PAGES[page_of_row(ui.page)].id[0] == 0u));   /* ((1.6.2) X Y */
-    if (cart)                                        /* (whichever of its rows SELECT is on) */
-        pg = &PAGES[page_of_row(ui.page)];
+    if (cart || PAGES[page_of_row(ui.page)].id[0] == PID_SEQM)   /* (whichever of its rows SELECT is on; (1.7) SEQUENCE's */
+        pg = &PAGES[page_of_row(ui.page)];                         /* rows: its picture) */
     if (sn && !sh)                                   /* (four rows: none) */
         return;
     if (!ui.home && pg->graph == GR_TRK && !fr.on) {
@@ -3185,7 +3226,8 @@ static void draw_graph(void)
     if (!ui.home && (pg->scope == SC_ENGINE || pg->graph == GR_SMIX) && ENGINES[t->eng_req % NENGINES] == &ENG_SAMPLE)
         sample_wave_tick(t);
     sig = fr.on ? steps_hash(t) + (uint32_t)t->p[P_SLEN] * 7u + (song.playing ? t->seq_idx + 1u : 0u) * 977u + 0xF7EEu
-                : graph_signature() + (cart || seq_cart_page(pg) ? cart_sig(t) : 0u) + (ui.take_t ? take_box.gen * 2654435761u + 0x7A6Bu : 0u);   /* (Skiff: the TAKE box) */
+                : graph_signature() + (cart || seq_cart_page(pg) ? cart_sig(t) : 0u) + (ui.take_t ? take_box.gen * 2654435761u + 0x7A6Bu : 0u)   /* (Skiff: the TAKE box) */
+                  + (mb_lane_shown(pg) ? mb_lane_sig(t) : 0u);   /* ((1.7) BOXIES' lane) */
     if (!ui.force && sig == ui.graph_sig)
         return;
     ui.graph_sig = sig;
@@ -3434,6 +3476,8 @@ static void draw_graph(void)
         stk_full = 0;
         cv_squash(sh);
     }
+    if (mb_lane_shown(pg))                           /* ((1.7) BOXIES' PATTERN: its lane at the bottom, full size) */
+        graph_mb_lane(t, c, (int32_t)cv_h - 19);
     if (!ui.home && !fr.on && strip_kind() == SK_NONE) {   /* ((Coracle 1.3) a page with rows: the row, "1/2", top right */
         uint32_t r, n = page_rows(ui.page, &r);
         if (n > 1u && pg->graph != GR_DELAY && !sn) {   /* ((1.4) DELAY's: its PRESETS dial there; the rows' outline

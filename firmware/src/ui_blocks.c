@@ -84,7 +84,15 @@ static int head_mark_short(char *b)
 /* the title at the header's right: SHIFT's map; (2.5) a FREE TAKE's picker; HOME: the project's name (pn); the page's */
 static const char *head_title(const char *pn)
 {
-    return ui.shift ? "SHIFT" : fr.on ? "FREE TAKE" : ui.home ? pn : page_head();
+    static char h[24];
+    const char *s = ui.shift ? "SHIFT" : fr.on ? "FREE TAKE" : ui.home ? pn : page_head();
+    if (s == pn || ui.shift || fr.on || !foot_edit(cur_page()))
+        return s;
+    str_cpy(h, s, 12);                                 /* ((1.7) EDIT: the page's n/m after its title (the footer: the */
+    page_pos(h + str_len(h) + 1u);                     /* engine and the sound) */
+    if (h[str_len(h) + 1u])
+        h[str_len(h)] = ' ';
+    return h;
 }
 static void draw_head_blocks(void)
 {
@@ -171,7 +179,7 @@ static void draw_head_blocks(void)
         head_msg(x, 236 - x);
     } else {                                           /* the page's title at the right, as the mockup's (HOME: the */
         int32_t r = HEAD_BAT_X - 4;                     /* project's name); the battery after it, at every level (#5), */
-        char h[16];                                     /* the octave or the song row before it while they matter */
+        char h[24];                                     /* the octave or the song row before it while they matter */
         draw_battery(HEAD_BAT_X);
         str_cpy(h, head_title(pn), sizeof h);   /* ((U5) SHIFT's map) */
         x = r;

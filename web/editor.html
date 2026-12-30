@@ -2380,7 +2380,7 @@ function makeMockDevice(opt = {}) {
     D("ROOT", F.NOTE, 0, 11, 0), E("SCALE", ["CHR", "MAJ", "MIN", "DOR", "MIX", "PEN", "MPEN", "HARM", "PHRY", "LYD", "LOC", "MEL", "BLUES", "WHOLE", "DIMHW", "DIMWH", "HMAJ", "PHDOM", "LYDOM", "ALT", "HUNG", "DBHRM", "NEAP", "BEBOP", "MBLUE", "HIRA", "INSEN", "IWATO", "YO", "PELOG", "EGYPT", "PROM", "MAJ3", "MIN3", "MAJ7", "MIN7", "DOM7", "5TH"], 0), E("QUANTIZE", ["OFF", "SNAP", "WHITE", "SEQ", "SEQ+T", "SOLO"], 0), D("TRANSP", F.SEMI, -24, 24, 0),
     D("LENGTH", F.STEPS, 1, 64, 16), E("DIV", NDIV, 2), D("SWING", F.PCT, 0, 100, 0), D("GATE", F.PCT, 1, 127, 127),   /* ((2.0) 1 STEP) */
     D("DIST", F.PCT, 0, 127, 0), D("CHORUS", F.PCT, 0, 127, 0), D("DELAY", F.PCT, 0, 127, 0), D("REVERB", F.PCT, 0, 127, 0),
-    E("VOICE", ["POLY", "MONO", "LEG", "UNI", "8", "6", "4", "3", "2"], 0), D("GLIDE", F.TIME, 0, 127, 0), D("PAN", F.BIPCT, -64, 63, 0), E("MUTE", NONOFF, 0),
+    E("VOICE", ["16", "MONO", "LEG", "UNI", "8", "6", "4", "3", "2"], 0), D("GLIDE", F.TIME, 0, 127, 0), D("PAN", F.BIPCT, -64, 63, 0), E("MUTE", NONOFF, 0),
     E("GL MODE", ["RATE", "TIME", "SPAN"], 0), E("PRIORITY", ["LAST", "LOW", "HIGH"], 0), E("ALLOC", ["ROT", "REUSE"], 0), D("DETUNE", F.INT, 0, 127, 40),
     E("SLICER", ["OFF", "GATE", "STUT"], 0), D("PATTERN", F.INT, 1, 16, 1), E("RATE", ["1/8", "1/16", "1/32", "8T", "16T", "32T"], 1), D("DEPTH", F.PCT, 0, 127, 127),
     ...[1, 2, 3, 4].flatMap((k) => [E("SRC" + k, MSRC, 0), E("DEST" + k, MDST, 0), D("AMT" + k, F.BIPCT, -64, 63, 0)]),   /* the matrix */
@@ -3599,8 +3599,8 @@ function divLength(n) {
 }
 function enumShown(d) {
   const vals = [];
-  if (d.fmt === F.ENUM && d.names && d.names.join() === "POLY,MONO,LEG,UNI,8,6,4,3,2")   /* ((Coracle 1.2) VOICE: POLY, its */
-    return [0, 4, 5, 6, 7, 8, 1, 2, 3];                                               /* caps, MONO LEG UNI (params.c VOICE_ORDER) */
+  if (d.fmt === F.ENUM && d.names && /^(POLY|16),MONO,LEG,UNI,8,6,4,3,2$/.test(d.names.join()))   /* ((Coracle 1.2) VOICE: */
+    return [0, 4, 5, 6, 7, 8, 1, 2, 3];   /* POLY ((1.7) shown as its count, 16), its caps, MONO LEG UNI (params.c VOICE_ORDER) */
   for (let v = d.min; v <= d.max; v++) vals.push(v);
   const len = d.fmt === F.ENUM && d.names ? d.names.map(divLength) : [null];
   return len.includes(null) ? vals : vals.sort((a, b) => len[b - d.min] - len[a - d.min] || a - b);

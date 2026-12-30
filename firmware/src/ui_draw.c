@@ -258,6 +258,7 @@ static uint32_t span_face(uint32_t c, const card_span_t *sp, uint32_t (*face)(co
     }
     return got[c];
 }
+static int foot_edit(const page_t *pg);
 #include "ui_blocks.c"                                 /* Skiff: STYLE BLOCKS' header and card (draw_head_blocks, draw_column_blocks) */
 
 static void draw_head(void) { draw_head_blocks(); }   /* (U2: BLOCKS, the only look: ui_blocks.c) */
@@ -599,6 +600,11 @@ static int card_dead(const page_t *pg, uint32_t c)
         return 1;
     if (id == P_MBRANGE && pg->graph == GR_MARBLES && drum_track(t))   /* ((1.6) octaves: a kit has none) */
         return 1;
+    if (id == P_SSWING && pg->id[0] == PID_SEQM && grd_mode(t))   /* ((1.7) CARTESIUS: X, Y their own SWING) */
+        return 1;
+    if ((id == P_MBSPRD || id == P_MBBIAS || id == P_MBSTEPS) && pg->graph == GR_MARBLES &&   /* ((1.7) POOL on: its notes, */
+        grd[song.sel % NTRK][GV_PON])                                                         /* not the scale's */
+        return 1;
     if (id == P_SDIR && !t->p[P_STRUM])                 /* ((2.5) STRUM OFF: its DIR does nothing) */
         return 1;
     return pg->scope == SC_ENGINE && IS_DRUM(t->eng_req % NENGINES) && id == P_E6 &&
@@ -650,6 +656,22 @@ static void ret_hints(uint32_t ret, int32_t y)
     khint_t kh[2] = {{KC_LETGO, RET_SAY[(ret - 1u) % 3u]}, {KC_OCTUP, "KEEP"}};
     cv_key_row(8, 8 + kh_w(KC_LETGO, kh[0].act) + 14 + kh_w(KC_OCTUP, "KEEP"), y - KC_TY, kh, 2, 3u, T_BG);
 }
+/* ((1.7) EDIT's footer: the engine and the sound always (the page's n/m in the header, ui_blocks.c head_text) */
+static int foot_edit(const page_t *pg)
+{
+    return !ui.home && !fr.on && pg->fam == FAM_EDIT && !act_cols() && !ui.ml.on && strip_kind() == SK_NONE;
+}
+static const char *eng_short(const char *n)           /* an engine's name in four or so, where the line is short */
+{
+    static const char *const L[][2] = {{"ANALOG", "ANLG"}, {"HARMONIC", "HARM"}, {"DRUM-X", "DRMX"}, {"SAMPLE", "SMPL"},
+                                       {"PHASE", "PHS"}, {"WHEEL", "WHL"}, {"GRAIN", "GRN"}, {"TABLE", "TBL"},
+                                       {"LOGIC", "LGC"}, {"VOICE", "VOX"}, {"SLICE", "SLC"}, {"DIGITAL", "DIGI"}};
+    uint32_t i;
+    for (i = 0; i < sizeof L / sizeof L[0]; i++)
+        if (str_eq(n, L[i][0]))
+            return L[i][1];
+    return n;
+}
 static void draw_foot(void)
 {
     char s[48], pn[16], ti[20];
@@ -658,13 +680,13 @@ static void draw_foot(void)
     const page_t *pg = cur_page();
     const engine_t *e = ENGINES[TSEL->eng_req % NENGINES];
     const char *ename = e->name;
-    int32_t x, ly = foot_line_y();                     /* (BLOCKS: the one line) */
+    int32_t x, ly = foot_line_y(), hx = 8;             /* (BLOCKS: the one line; hx: where SELECT's hint ends) */
     int tiles = !ui.home && !grid_on() &&              /* ((Skiff 2.0) NOTES, FEEL, PATTERN: their hints; (issue #3) not */
                 (pg->graph == GR_ROLL || pg->graph == GR_FEEL || pg->graph == GR_STEPS ||   /* under HOME's; (2.5) */
                  pg->graph == GR_DELAY);                                                    /* GLO > DELAY's MODE */
     char rh[16];                                       /* ((Coracle 1.3) a page with rows: SELECT's, row_hint */
     int rows = !ui_hints_off && !act_cols() && !grid_on() && !ui.home && row_hint(rh, sizeof rh);
-    int gdm = !ui.home && !grid_on() && !fr.on && pg->graph == GR_GRID && pg->id[0] >= GV_ON;   /* (1.6) CARTESIUS's STEPS */
+    int gdm = !ui.home && !grid_on() && !fr.on && pg->graph == GR_GRID && pg->id[0] >= GV_ON && pg->id[0] < GV_MODE;   /* (1.6) CARTESIUS's STEPS */
     int hints = gdm || act_cols() || ((grid_on() || tiles || rows) && !ui_hints_off);   /* (the line says them, not the
                                                        * sound; (Skiff U4) MENU > HINTS OFF: the sound) */
     uint32_t ret = mom_down() && mom_held(0) ? 1u + ret_mode() : 0u;   /* ((2.0, D 2A) MOMENTARY: how its values */
@@ -810,7 +832,7 @@ static void draw_foot(void)
         for (x = 8, i = 0; i < 3u; i++)
             x = cv_text(x, ly, &AF_S, N_GSEEK[i], i == (uint32_t)grd[song.sel % NTRK][GV_MODE] ? T_TRK(song.sel) : T_DIM) + 14;
     } else if (rows && !tiles) {                       /* ((Coracle 1.3) a page with rows: SELECT's next one */
-        (void)cv_key_hint(8, ly - KC_TY, KC_SELECT, rh, 1, T_BG);
+        hx = cv_key_hint(8, ly - KC_TY, KC_SELECT, rh, 1, T_BG);
     } else if (tiles && !ui_hints_off) {               /* (Skiff 2.0) NOTES, FEEL: PRESETS the cursor (SHIFT + PRESETS, the
                                                         * selection: SHIFT's map); NOTES' keys (REC off: they pick, on:
                                                         * they write); PATTERN's PRESETS */
@@ -842,6 +864,23 @@ static void draw_foot(void)
 #else
             cv_free_hint(8, ly, "HOLD [HOME] SHIFT", T_MID, T_BG, 160);
 #endif
+        if (foot_edit(pg) && (!hints || (rows && !tiles))) {   /* ((1.7) EDIT: SELECT's hint left, the engine and the
+                                                       * sound right, whole or shortened (the page's n/m: the header) */
+            const char *en = ename;
+            int32_t x0 = hx > 8 ? hx + 12 : 8, room = r - x0, sw = text_w(&AF_S, " ");
+            if (text_w(&AF_S, en) + sw + text_w(&AF_S, pn) > room)
+                en = eng_short(ename);
+            ew = text_w(&AF_S, en);
+            need = text_w(&AF_S, pn);
+            if (ew + sw + need > room)
+                need = room - ew - sw;
+            x = r - need - sw - ew;
+            x = cv_text(x, ly, &AF_S, en, T_THEME) + sw;
+            if (need > 0)
+                cv_text_fit(x, ly, &AF_S, pn, T_TEXT, T_BG, need);
+            cv_blit(0, foot_y());
+            return;
+        }
         if ((home_lanes() && !ui_hints_off) || hints) {   /* (an action page's or a grid's hints: the title) */
             if (pi != ICON_NONE) {
                 GFX_HOOK_ALIGN(0, ly + AF_S_CAP_Y, 0, ly + AF_S_CAP_Y + AF_S_CAP_H, AL_V, "footer icons on the names' line");
@@ -908,13 +947,26 @@ static uint32_t stk_sig[4][4];
 static int32_t grd_shown(const page_t *pg, uint32_t c, int32_t v)
 {
     uint32_t i = pg->id[c];
-    return pg->graph == GR_GRID && i >= GV_NOTE && i < GV_ON ? (int32_t)grd_note(TSEL, i - GV_NOTE) : v;
+    return pg->graph == GR_GRID && i >= GV_NOTE && i < GV_ON ? (int32_t)grd_note(TSEL, i - GV_NOTE) :
+           pg->graph == GR_GRID && i >= GV_POOL && i < GV_N && !((i - GV_POOL) & 1u) ? (int32_t)mb_pnote(TSEL, (i - GV_POOL) / 2u) : v;
 }
-static void grd_name(const page_t *pg, uint32_t c, char *val)   /* .. a note's with its octave */
+static void grd_name(const page_t *pg, uint32_t c, char *val)   /* .. a note's with its octave ((1.7) the POOL's too; a
+                                                                 * WEIGHT 0's: "--", left out) */
 {
-    if (pg->graph == GR_GRID && pg->id[c] >= GV_NOTE && pg->id[c] < GV_ON)
-        drum_track(TSEL) ? str_cpy(val, drum_lane_name(TSEL, KIT_ORD[kit_place(grd_note(TSEL, pg->id[c] - GV_NOTE))]), 8) :
-                           note_name(val, grd_note(TSEL, pg->id[c] - GV_NOTE));
+    uint32_t i = pg->id[c], n;
+    if (pg->graph != GR_GRID)
+        return;
+    if (i >= GV_POOL && i < GV_N && ((i - GV_POOL) & 1u) == 0u && grd[song.sel % NTRK][i + 1u] <= 0) {
+        str_cpy(val, "--", 8);
+        return;
+    }
+    if (i >= GV_NOTE && i < GV_ON)
+        n = grd_note(TSEL, i - GV_NOTE);
+    else if (i >= GV_POOL && i < GV_N && !((i - GV_POOL) & 1u))
+        n = mb_pnote(TSEL, (i - GV_POOL) / 2u);
+    else
+        return;
+    drum_track(TSEL) ? str_cpy(val, drum_lane_name(TSEL, KIT_ORD[kit_place(n)]), 8) : note_name(val, n);
 }
 static int grd_lit(const page_t *pg, uint32_t c)
 {
@@ -941,8 +993,7 @@ static void stk_cards(void)
                 int32_t ratio = -1;
                 uint32_t sig, icon = ICON_NONE;
                 val[0] = 0;
-                if (PAGES[j].graph == GR_GEN && c == 3u && grd_mode(TSEL)) {   /* (CARTESIUS: no PRINT) */
-                } else if (PAGES[j].graph == GR_GEN && c == 3u) {   /* (GENERATE's PRINT) */
+                if (PAGES[j].graph == GR_GEN && c == 0u) {   /* (SEQUENCE 3's PRINT) */
                     label = "PRINT";
                     str_cpy(val, "--", sizeof val);
                 } else if (d && d->label && d->label[0] != '-') {

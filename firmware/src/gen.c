@@ -237,62 +237,43 @@ static uint32_t mb_note(const track_t *t, uint32_t u)
         }
     return (uint32_t)clamp(n, 0, 127);
 }
-/* ((ms13, ms15) T MODE VARY) as Marbles' X fed its notes from outside: every step that plays draws its note from
- * the pattern's own, each as likely as it is common there (the root of each NOTE step within LEN; a chord keeps its
- * shape, moved to the note drawn). SPREAD how much commonness counts: 0 all the pattern's notes alike, 64 in
- * proportion to how often each plays, 127 the common ones far more (as the square). BIAS leans the draw to the low
- * notes (0) or the high (127); 64 none. RANGE: 1 the notes where they are, 2..4 a drawn note may land up to 1..3
- * octaves higher. DEJA VU loops the draws as it loops X (u: X's value). n: the step's own (an empty pattern: kept) */
-static uint32_t mb_vary(const track_t *t, uint32_t n, uint32_t u)
+/* (1.7) POOL on: X's value u draws one of the pool's notes (GV_POOL: NOTE, WEIGHT; WEIGHT 0 left out), each as likely
+ * as its WEIGHT; RANGE 2..4: up to 1..3 octaves higher; a kit: the drum the NOTE names, no octaves. None weighed: the
+ * scale's (mb_note) */
+static int mb_pool_on(const track_t *t) { return grd[trk_index(t)][GV_PON] != 0; }
+static uint32_t mb_pnote(const track_t *t, uint32_t j)   /* the POOL's NOTE j as it plays: in the scale, or a kit's drum */
 {
-    uint8_t nt[NSTEP];
-    uint16_t ct[NSTEP];
-    uint32_t len = (uint32_t)clamp(t->p[P_SLEN], 1, NSTEP), nn = 0, i, j, tot = 0, w[NSTEP], pick;
-    int32_t spr = mod_gen(t, P_MBSPRD, 0, 127), bias = mod_gen(t, P_MBBIAS, 0, 127) - 64;
-    uint32_t oct = (((u >> 8) & 0xFFu) * (uint32_t)mod_gen(t, P_MBRANGE, 1, 4)) >> 8;
-    if (drum_track(t)) {                                  /* (1.6) a kit: the drums written, low to high; no octaves */
-        for (oct = 0, j = 0; j < NLANE; j++) {
-            for (ct[nn] = 0, i = 0; i < len; i++)
-                ct[nn] = (uint16_t)(ct[nn] + ((kit_lanes(&t->step[i]) >> j) & 1u));
-            if (ct[nn])
-                nt[nn++] = (uint8_t)kit_note(j);
-        }
-        len = 0;
-    }
-    for (i = 0; i < len; i++) {                 /* the pattern's notes, low to high, how often each */
-        const step_t *s = &t->step[i];
-        uint32_t x;
-        if (s->time != ST_NOTE || !s->n)
-            continue;
-        x = s->note[0];
-        for (j = 0; j < nn && nt[j] < x; j++)
-            ;
-        if (j < nn && nt[j] == x) {
-            ct[j]++;
-            continue;
-        }
-        for (uint32_t k = nn; k > j; k--) {
-            nt[k] = nt[k - 1];
-            ct[k] = ct[k - 1];
-        }
-        nt[j] = (uint8_t)x;
-        ct[j] = 1;
-        nn++;
-    }
-    if (!nn)
-        return n;
-    for (i = 0; i < nn; i++) {                  /* its weight, x64 */
-        uint32_t c = ct[i], x = spr <= 64 ? (uint32_t)(64 - spr) + c * (uint32_t)spr :
-                                            c * 64u + (c * c - c) * (uint32_t)(spr - 64) * 64u / 63u;
-        int32_t tilt = nn > 1u ? 64 + bias * (2 * (int32_t)i - (int32_t)(nn - 1u)) / (int32_t)(nn - 1u) : 64;
-        w[i] = x * (uint32_t)(tilt < 1 ? 1 : tilt);
-        tot += w[i];
-    }
-    pick = (uint32_t)(((uint64_t)(u >> 16) * tot) >> 16);
-    for (i = 0; i + 1u < nn && pick >= w[i]; i++)
-        pick -= w[i];
-    return (uint32_t)clamp((int32_t)nt[i] + 12 * (int32_t)oct, 0, 127);
+    int32_t n = clamp(grd[trk_index(t)][GV_POOL + 2u * (j & 7u)], 0, 127);
+    return drum_track(t) ? kit_note(kit_place((uint32_t)n)) : (uint32_t)clamp(scale_snap(t, n), 0, 127);
 }
+static uint32_t mb_pool(const track_t *t, uint32_t u)
+{
+    const int16_t *v = &grd[trk_index(t)][GV_POOL];
+    uint32_t i, tot = 0, pick, oct;
+    for (i = 0; i < 8u; i++)
+        tot += (uint32_t)clamp(v[2u * i + 1u], 0, 100);
+    if (!tot)
+        return mb_note(t, u);
+    pick = (uint32_t)(((u >> 16) * tot) >> 16);
+    for (i = 0; i < 8u; i++) {
+        uint32_t w = (uint32_t)clamp(v[2u * i + 1u], 0, 100);
+        if (w && pick < w)
+            break;
+        pick -= w;
+    }
+    i = i < 8u ? i : 7u;
+    if (drum_track(t))
+        return mb_pnote(t, i);
+    oct = (((u >> 8) & 0xFFu) * (uint32_t)mod_gen(t, P_MBRANGE, 1, 4)) >> 8;
+    return (uint32_t)clamp((int32_t)mb_pnote(t, i) + 12 * (int32_t)oct, 0, 127);
+}
+/* (1.7) T MODE PATTERN's lane: step pos's hit (16 steps, round) */
+static int mb_lane(const track_t *t, uint32_t pos)
+{
+    uint32_t q = pos % 16u;
+    return (grd[trk_index(t)][GV_LANE + q / 4u] >> (q & 3u)) & 1;
+}
+static uint32_t mb_draw(const track_t *t, uint32_t u) { return mb_pool_on(t) ? mb_pool(t, u) : mb_note(t, u); }
 static uint32_t mb_set(const track_t *t, uint32_t st)
 {
     uint32_t set = (uint32_t)scale_mask(t) & 0xFFFu, i;   /* (pitch classes above the root) */
@@ -312,9 +293,9 @@ static uint32_t mb_set(const track_t *t, uint32_t st)
     return set;
 }
 /* (Coracle 1.1) NOTES: X's value u gives the step's other notes too (Marbles' X2, X3: each its own, from u, so DEJA VU
- * loops the chords whole), each placed as the first (mb_note; VARY: mb_vary), one the step has already left out; at
- * most 4 in all. g's notes (n of them: the drawn one, a pattern step's chord) gain them up to NOTES */
-static void mb_chord(const track_t *t, step_t *g, uint32_t u, uint32_t vary)
+ * loops the chords whole), each placed as the first (mb_draw: the scale's or the POOL's), one the step has already left
+ * out; at most 4 in all. g's notes (the drawn one) gain them up to NOTES */
+static void mb_chord(const track_t *t, step_t *g, uint32_t u)
 {
     uint32_t want = (uint32_t)mod_gen(t, P_MBPOLY, 1, 4), j, x, k, nn;
     for (j = 1; j < 8u && g->n < want && g->n < 4u; j++) {
@@ -322,7 +303,7 @@ static void mb_chord(const track_t *t, step_t *g, uint32_t u, uint32_t vary)
         x ^= x >> 15;
         x *= 0x2C1B3C6Du;
         x ^= x >> 12;
-        nn = vary ? mb_vary(t, g->note[0], x) : mb_note(t, x);
+        nn = mb_draw(t, x);
         for (k = 0; k < g->n && g->note[k] != nn; k++)
             ;
         if (k == g->n)
@@ -349,13 +330,13 @@ static __attribute__((noinline)) const step_t *gen_make(const track_t *t, gen_rt
         return s;
     gen_adopt((track_t *)t);                    /* (GENERATE set from the editor or MIDI: its values) */
     if (m == GEN_MARBLES) {
-        uint32_t mode = (uint32_t)mod_gen(t, P_MBT, 0, MBT_VARY), fire, note, k, kit = drum_track(t);
+        uint32_t mode = (uint32_t)mod_gen(t, P_MBT, 0, MBT_N - 1), fire, note, k;
         if (!r->seeded)
             mb_seed(r);
         len = (uint32_t)mod_gen(t, P_MBLEN, 1, 16);
         d = (uint32_t)mod_gen(t, P_MBDEJA, 0, 127);
-        if (mode == MBT_PATTERN || mode == MBT_VARY)
-            fire = kit ? kit_lanes(s) != 0u : s->time == ST_NOTE && s->n && !step_ties(s);
+        if (mode == MBT_PATTERN)                    /* ((1.7) its own lane, not the written steps) */
+            fire = (uint32_t)mb_lane(t, pos);
         else if (mode == MBT_COIN)
             fire = mb_t(r, len, t->p[P_MBTLOCK] ? 64u : d) * 127u <
                    (uint32_t)mod_gen(t, P_MBTBIAS, 0, 127) * 65536u;
@@ -363,30 +344,15 @@ static __attribute__((noinline)) const step_t *gen_make(const track_t *t, gen_rt
             fire = 1;
         r->fired = (uint8_t)fire;
         if (!fire)
-            return mode == MBT_PATTERN || mode == MBT_VARY ? s : (*g = GEN_STEP0, g->time = ST_REST, g);
+            return (*g = GEN_STEP0, g->time = ST_REST, g);
         k = mb_x(r, len, t->p[P_MBXLOCK] ? 64u : d);
-        note = mode == MBT_VARY ? mb_vary(t, s->note[0], k) : mb_note(t, k);
+        note = mb_draw(t, k);
         r->note = (uint8_t)note;
-        if (mode == MBT_PATTERN || mode == MBT_VARY) {              /* the step re-pitched: its chord's shape kept */
-            int32_t sh = (int32_t)note - s->note[0];
-            uint32_t u = k;
-            *g = *s;
-            if (kit) {                              /* ((1.6) a kit: one of its drums for the step's hits) */
-                g->hit = g->acc = g->gst = 0;
-                g->n = 1;
-                g->note[0] = (uint8_t)note;
-                sh = 0;
-            }
-            for (k = 0; k < g->n && k < 4u; k++)
-                g->note[k] = (uint8_t)clamp((int32_t)g->note[k] + sh, 0, 127);
-            mb_chord(t, g, u, mode == MBT_VARY);   /* ((Coracle 1.1) NOTES: more, up to that many */
-            return g;
-        }
         *g = GEN_STEP0;
         g->time = ST_NOTE;
         g->n = 1;
         g->note[0] = (uint8_t)note;
-        mb_chord(t, g, k, 0);                   /* ((Coracle 1.1) NOTES) */
+        mb_chord(t, g, k);                      /* ((Coracle 1.1) NOTES) */
         return g;
     }
     if (m == GEN_EUCLID) {

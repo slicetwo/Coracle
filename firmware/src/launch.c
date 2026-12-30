@@ -32,7 +32,8 @@ typedef struct {
                                                     * the swap leaves the track its own steps, timing and automation,
                                                     * edited since this copy was made; the entry's sound and a new pass */
     uint32_t at;                                   /* BAR / BEAT: the launch_steps (a beat's, a bar's) it comes in on */
-    step_t step[NSTEP];                            /* the pattern (after the swap: the one it replaced) */
+    step_t step[NSTEP] __attribute__((aligned(4)));   /* the pattern (after the swap: the one it replaced); ((1.7)
+                                                   * words, as track_t's: launch_swap) */
     int16_t time[5];                               /* .. its LEN DIV SWING GATE DIR */
     motion_store_t motion;                         /* .. its automation and locks (place: the track's), its on bit */
 } launch_t;
@@ -124,6 +125,7 @@ static const step_t *launch_next(const track_t *t, uint32_t len, const step_t *o
     return q->armed && !q->same && launch_carry(t, q) && launch_ahead(t, len) ? &q->step[0] : own;
 }
 /* the swap (the audio ISR): the track's steps, timing and motion for the staged ones, the staged ones for them */
+_Static_assert(sizeof(step_t) % 4u == 0u, "a step: whole words (launch_swap)");
 static __attribute__((noinline)) void launch_swap(track_t *t)
 {
     uint32_t k = trk_index(t), i, n;
@@ -149,10 +151,13 @@ static __attribute__((noinline)) void launch_swap(track_t *t)
         memset(motion.event + n, 0, (MOTION_MAX - n) * sizeof motion.event[0]);
         motion.count = (uint8_t)n;
         motion.on = (uint8_t)((motion.on & ~(1u << k)) | (on & (1u << k)));
-        for (i = 0; i < NSTEP; i++) {
-            step_t s = t->step[i];
-            t->step[i] = q->step[i];
-            q->step[i] = s;
+        {                                          /* ((1.7) the steps swapped a word at a time: 16 bytes a step) */
+            uint32_t *a = (uint32_t *)(void *)t->step, *b = (uint32_t *)(void *)q->step, w;
+            for (i = 0; i < NSTEP * sizeof(step_t) / 4u; i++) {
+                w = a[i];
+                a[i] = b[i];
+                b[i] = w;
+            }
         }
         for (i = 0; i < 5u; i++) {
             int16_t v = t->p[LAUNCH_TIME[i]];

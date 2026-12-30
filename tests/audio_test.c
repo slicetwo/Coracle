@@ -127,6 +127,28 @@ static void overload(void)
     shed_voice();
     check("released voices shed the quieter tail first", extra->stage == 4u && lead->stage != 4u);
 
+    fresh();                                            /* ((1.7) T5, T6 first, unless a kit or MONO / LEGATO / UNISON */
+    trk[0].p[P_VOICE] = V_POLY; trk[4].p[P_VOICE] = V_POLY;
+    trk_note_on(&trk[0], 60, 100); trk_note_on(&trk[4], 64, 100);
+    lead = held(&trk[0], 60); extra = held(&trk[4], 64);
+    trk_note_off(&trk[0], 60); trk_note_off(&trk[4], 64);
+    lead->env = 10; extra->env = 10000;                 /* (T5's the louder) */
+    shed_voice();
+    check("(1.7) the load shed: T5's released voice first, though louder", extra->stage == 4u && lead->stage != 4u);
+    fresh();
+    trk[0].p[P_VOICE] = V_POLY; trk[4].p[P_VOICE] = V_MONO;
+    trk_note_on(&trk[0], 60, 100); trk_note_on(&trk[4], 64, 100);
+    lead = held(&trk[0], 60); extra = held(&trk[4], 64);
+    trk_note_off(&trk[0], 60); trk_note_off(&trk[4], 64);
+    lead->env = 10; extra->env = 10000;
+    shed_voice();
+    check("  T5 on MONO not first: the quietest anywhere (T1's)", lead->stage == 4u && extra->stage != 4u);
+    fresh();
+    trk[4].p[P_VOICE] = V_POLY;
+    for (i = 0; i < 12u; i++) trk_note_on(&trk[4], 48u + i, 100);
+    for (mode = 0, i = 0; i < NVOICE; i++) mode += trk[4].v[i].active && trk[4].v[i].stage != 4u;
+    check("(1.7) T5: at most 8 voices (12 notes in, 8 sound)", mode == 8u && trk_nvoice(&trk[4]) == 8u);
+
     fresh();                                            /* (2.5) the budget's steal takes the quietest tail too */
     trk[0].p[P_VOICE] = V_POLY;
     for (i = 0; i < VOICE_BUDGET; i++) trk_note_on(&trk[0], 48u + 2u * i, 100);

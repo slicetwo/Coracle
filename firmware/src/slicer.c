@@ -70,9 +70,15 @@ static sl_t sl[NTRK];
 static uint8_t sl_lent;          /* perform.c has borrowed sl_buf: STUT plays live, records nothing */
 
 /* ((Coracle 1.5.1) the recordings to the tracks on STUT (mix_block, before the tracks: one core at a time) */
-static void slicer_assign(void)
+static __attribute__((noinline)) void slicer_assign(void)   /* ((1.7) out of the block's code: once a block) */
 {
     uint32_t k, used = 0, wait = 0;
+    for (k = 0; k < NTRK && !sl_rec[k] && trk[k].p[P_SLCR] != SL_STUT; k++)
+        ;
+    if (k == NTRK) {                                    /* ((1.7) no track on STUT, none holding one: nothing to do) */
+        sl_wait = 0;
+        return;
+    }
     for (k = 0; k < NTRK; k++) {
         const sl_t *s = &sl[k];
         if (sl_rec[k] && trk[k].p[P_SLCR] != SL_STUT && !s->rec_on && !s->loop && !s->w)
