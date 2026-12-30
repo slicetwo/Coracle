@@ -137,7 +137,11 @@ The user: "The order of sequencer pages is still whacky." The plan (settled 2026
   shared pages: LANES, TRNSPS, AUTOMATION, LISTS.
 - **BOXIES** (its rows BOXIES, BOXIES 2, BOXIES 3; GENERATE's row gone frees row 4):
   - **T MODE PATTERN:** row 4 becomes a simple 16-step drum lane, its own rhythm to make the pattern from (the
-    written steps before). To settle: how its steps are set (the keys, as the grid's?); saved where (no parameter ids
-    left: a block like CARTESIUS's).
-  - **T MODE VARY:** a way to enter up to 8 notes of the scale, each with a weight. To settle: the page (like
-    CARTESIUS's NOTES: a note and its weight a knob pair?); saved where.
+    written steps before), set with the keys like the DRUM grid (settled 2026-12-29). Saved in a block like
+    CARTESIUS's (no parameter ids left).
+  - **VARY is no T MODE any more** (the user: "it's a melodic mode"). T MODE keeps the rhythm (PATTERN, COIN, ALL);
+    a new **NOTES** setting is the pitch: **SCALE** (as now: SPREAD, BIAS, STEPS) or **VARY**: up to 8 notes of the
+    scale, each with a weight (0: left out), on **a page of their own** after BOXIES', shown while NOTES is VARY: four
+    rows NOTE, WEIGHT, NOTE, WEIGHT (1-2, 3-4, 5-6, 7-8). On a kit the notes are its drums (as CARTESIUS's). A project
+    on T MODE VARY before loads as PATTERN + VARY (its pool from the written notes, so it sounds the same). The NOTES
+    setting and the pool are saved in the block too (not automatable, not MIDI-learnable).
