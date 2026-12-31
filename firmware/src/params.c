@@ -873,9 +873,10 @@ static const page_t PAGES[] = {
                                                                           * (2.5) PRESETS: its MIX (INSERT 2 before) */
     {"SLICER", FAM_FX, SC_TRACK, GR_SLCR, {P_SLCR, P_SLPAT, P_SLRATE, P_SLDEPTH}},
     {"DUCK", FAM_FX, SC_TRACK, GR_DUCK, {P_DKSRC, P_DKAMT, P_DKREL, 0xFF}},   /* (Skiff) ducking (duck.c) */
-    {"SCALE", FAM_SCL, SC_TRACK, GR_SCALE, {P_ROOT, P_SCALE, P_QUANT, P_TRANS}},   /* ((#8) was SCL) */
-    {"SCALE 2", FAM_SCL, SC_TRACK, GR_SCALE, {P_OCT, P_TLOCK, 0xFF, 0xFF}, 2},   /* ((Coracle 1.4.6) SCALE's second row:
-                                                                          * OCTAVE, TRANSP's LOCK */
+    {"SCALE", FAM_SCL, SC_TRACK, GR_SCALE, {P_ROOT, P_SCALE, P_QUANT, P_TLOCK}},   /* ((#8) was SCL; (1.8) the project's
+                                                                          * scale, every melodic track's (ui.c scl_link_poll) */
+    {"SCALE 2", FAM_SCL, SC_TRACK, GR_SCALE, {P_TRANS, P_OCT, 0xFF, 0xFF}, 2},   /* ((Coracle 1.4.6) SCALE's second row;
+                                                                          * (1.8) the track's own: TRANSP, OCTAVE */
     {"CHORD", FAM_SCL, SC_TRACK, GR_CHORD, {P_CHRD, P_VOIC, P_STRUM, P_SDIR}},   /* SEL again: the chord keys (chord.c);
                                                                           * (2.5) STRUM, its DIR (voice.c) */
     {"FOLLOW", FAM_SCL, SC_TRACK, GR_FOLLOW, {P_FOLLOW, P_FMODE, P_FNOTE, 0xFF}},   /* (2.1) again: the chord follow */
