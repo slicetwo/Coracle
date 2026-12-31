@@ -1755,6 +1755,7 @@ static int project_restore_runtime(const project_t *input)
     snd_marked_all();                                   /* ((Coracle 1.1) its sounds as loaded: ui.c snd_guard) */
     ui_message("LOADED");
     memset(snd_said, 0, sizeof snd_said);               /* a missing sample is said again, after LOADED */
+    scl_relink();                                       /* ((1.8) one scale: the first melodic track's, now (ui_draw.c) */
     return 0;
 }
 static void project_load(uint32_t slot)
@@ -2101,6 +2102,7 @@ static void project_new(void)
     ui.force = 1;
     ui_message("NEW PROJECT");
     memset(snd_said, 0, sizeof snd_said);
+    scl_relink();                                       /* ((1.8) one scale, from the first melodic track (ui_draw.c) */
 }
 
 /* nothing going on that an erase (the audio stopped ~40 ms) would be heard in, or would race */

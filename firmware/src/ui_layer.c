@@ -55,8 +55,8 @@ static const layer_t LAYERS[LAYER_N] = {
     {B_FX, LK_HOLD, FAM_HOME, "[FX] HOLD", {{KC_WHITE, "EFFECTS"}, {KC_BLACK, "MUTE"}, {KC_K14, "MACROS"}}},   /* (LET GO: the
                                                      * header's HOLD; (2.0, D 1A) BLACK: GLO's MUTE) */
     {B_GLO, LK_SET, FAM_HOME, "[GLO] SET", {{KC_PLAY, "RESTART"}, {KC_OCTDN, "UNDO"}, {KC_GLO, "DONE"}}},
-    {B_SCL, LK_SET, FAM_SCL, "[SEL] SET", {{KC_KEYS, "ROOT"}, {KC_OCTUP, "ALL"}, {KC_OCTDN, "UNDO"}}},   /* ((mutable-seq)
-                                                     * OCT+: the scale to every track, layer_oct) */
+    {B_SCL, LK_SET, FAM_SCL, "[SEL] SET", {{KC_KEYS, "ROOT"}, {KC_OCTDN, "UNDO"}, {0, 0}}},   /* ((1.8) OCT+ ALL gone:
+                                                     * one scale for the melodic tracks, ui_draw.c scl_link_poll) */
     {B_EDIT, LK_SET, FAM_HOME, "[EDIT] SET", {{KC_KEYS, "ENGINE"}, {KC_OCTDN, "UNDO"}, {KC_EDIT, "DONE"}}},
     {B_SEQ, LK_SET, FAM_SEQ, "[SEQ] TOOLS", {{KC_KEYS, "TOOLS"}, {KC_OCTDN, "UNDO"}, {KC_SEQ, "DONE"}}},
     {B_REC, LK_SET, FAM_HOME, "[REC] SET", {{KC_KEYS, "RECORDING"}, {KC_OCTDN, "UNDO"}, {KC_REC, "DONE"}}},
@@ -747,18 +747,6 @@ static uint32_t layer_oct(uint32_t pressed, uint32_t oct)
         ui_message(mine & 2u ? "EUCLID APPLIED" : "EUCLID CANCELLED");
         ui.force = 1;
         mine = 0;
-    }
-    if ((mine & 2u) && lys.l == LAYER_SCL) {            /* ((mutable-seq) OCT+: this track's ROOT and SCALE ((1.8) QNT, LOCK) to every
-                                                         * other's, a kit's apart; OCT- puts them all back) */
-        for (k = 0; k < NTRK; k++)
-            if (k != song.sel && !drum_track(&trk[k])) {
-                trk[k].p[P_ROOT] = TSEL->p[P_ROOT];
-                trk[k].p[P_SCALE] = TSEL->p[P_SCALE];
-                trk[k].p[P_QUANT] = TSEL->p[P_QUANT];   /* ((1.8) its QNT and LOCK too; TRANSP each track's own) */
-                trk[k].p[P_TLOCK] = TSEL->p[P_TLOCK];
-            }
-        ui_message("SCALE TO ALL TRACKS");
-        ui.force = 1;
     }
     if ((mine & 2u) && lys.l == LAYER_EDIT && drum_track(TSEL)) {   /* ((2.0.1, #54) OCT+: every lane on at once, as a */
         drum_mute[song.sel] = 0;                        /* build-up's release (the black keys mute them one by one) */

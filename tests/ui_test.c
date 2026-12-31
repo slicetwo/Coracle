@@ -158,6 +158,7 @@ static void ui_power_on(void)
     memset(fol_src, 0, sizeof fol_src);           /* ((2.1) .pool at power-on: no chords, nothing followed) */
     memset(fol_map, 0, sizeof fol_map);
     memset(&mn, 0, sizeof mn);                    /* ((2.2) .bss at power-on: no note out, nothing owed) */
+    scl_set = 0, scl_mel = 0;                     /* ((1.8) .bss: one scale not yet taken (ui_draw.c scl_link_poll) */
     memset(&edg, 0, sizeof edg);                  /* ((Coracle 1.1) .pool at power-on: no warning, nothing loaded yet) */
     memset(snd_mark, 0, sizeof snd_mark);
     memset(&fr, 0, sizeof fr);                    /* ((2.5) .. no FREE TAKE's picker open) */
@@ -4033,43 +4034,44 @@ static int test_quick_layers(void)
     oct_back();
     btn_up(B_SCL); frame();
     bad += check("  OCT- in SCL: ROOT and SCL as the layer opened", ok && TSEL->p[P_ROOT] == 7 && TSEL->p[P_SCALE] == 2);
-    {   /* (mutable-seq) OCT+ ALL: this track's ROOT and SCALE ((1.8) QNT, LOCK) to every other (a kit's apart), OCT-
-         * them all back; TRANSP each track's own */
-        uint32_t k, kit = NTRK;
-        int16_t r0[NTRK], s0[NTRK], q0[NTRK], l0[NTRK], t0[NTRK];
+    {   /* ((1.8) one scale: ROOT, SCALE, QNT, LOCK turned on one melodic track are every melodic track's; a kit keeps
+         * its own; TRANSP each track's; a kit made melodic takes the project's; a project in: the first melodic
+         * track's for all */
+        uint32_t k, kit = NTRK, mel = NTRK;
+        int16_t kr, ks, kq;
+        frame();
         for (k = 0; k < NTRK; k++) {
-            if (k != song.sel && kit == NTRK && drum_track(&trk[k]))
+            if (kit == NTRK && drum_track(&trk[k]))
                 kit = k;
-            if (k != song.sel)
-                trk[k].p[P_TRANS] = (int16_t)k;
-            r0[k] = trk[k].p[P_ROOT];
-            s0[k] = trk[k].p[P_SCALE];
-            q0[k] = trk[k].p[P_QUANT];
-            l0[k] = trk[k].p[P_TLOCK];
-            t0[k] = trk[k].p[P_TRANS];
+            if (mel == NTRK && k != song.sel && !drum_track(&trk[k]))
+                mel = k;
+            trk[k].p[P_TRANS] = (int16_t)k;
         }
-        TSEL->p[P_QUANT] = QN_SEQ;
-        TSEL->p[P_TLOCK] = 1;
-        btn_down(B_SCL); frame(); key_down(white(3)); key_up(white(3)); frame(); turn(EN_K2, 20);   /* (B HUNG-ish) */
-        oct_up_tap();
-        ok = 1;
+        kr = trk[kit % NTRK].p[P_ROOT], ks = trk[kit % NTRK].p[P_SCALE], kq = trk[kit % NTRK].p[P_QUANT];
+        go_title("SCALE"); frame();
+        TSEL->p[P_ROOT] = 9; TSEL->p[P_SCALE] = 4; TSEL->p[P_QUANT] = QN_SEQ; TSEL->p[P_TLOCK] = 1;   /* (as a knob) */
+        frame();
+        ok = kit < NTRK && mel < NTRK;
         for (k = 0; k < NTRK; k++)
-            ok &= (drum_track(&trk[k]) ? trk[k].p[P_ROOT] == r0[k] && trk[k].p[P_SCALE] == s0[k] && trk[k].p[P_QUANT] == q0[k]
-                           : trk[k].p[P_ROOT] == TSEL->p[P_ROOT] && trk[k].p[P_SCALE] == TSEL->p[P_SCALE] &&
-                             trk[k].p[P_QUANT] == QN_SEQ && trk[k].p[P_TLOCK] == 1) &&
-                  (k == song.sel || trk[k].p[P_TRANS] == t0[k]);
-        ok &= TSEL->p[P_SCALE] == 22 && msg_is("SCALE TO ALL TRACKS");
-        oct_back();
-        btn_up(B_SCL); frame();
+            ok &= (drum_track(&trk[k]) ? trk[k].p[P_ROOT] == kr && trk[k].p[P_SCALE] == ks && trk[k].p[P_QUANT] == kq
+                                       : trk[k].p[P_ROOT] == 9 && trk[k].p[P_SCALE] == 4 && trk[k].p[P_QUANT] == QN_SEQ &&
+                                             trk[k].p[P_TLOCK] == 1) &&
+                  trk[k].p[P_TRANS] == (int16_t)k;
+        trk[mel].p[P_ROOT] = 2; frame();                  /* (another melodic track's turn: every one's) */
+        ok &= TSEL->p[P_ROOT] == 2 && trk[kit % NTRK].p[P_ROOT] == kr;
+        bad += check("  (1.8) one scale: ROOT SCALE QNT LOCK every melodic track's (a kit its own; TRANSP each track's)", ok);
+        trk[kit % NTRK].p[P_ROOT] = 7;                    /* (the kit's own, then an engine off the kit) */
+        set_engine_of(&trk[kit % NTRK], 0); frame();   /* (ANALOG) */
+        ok = trk[kit % NTRK].p[P_ROOT] == 2 && trk[kit % NTRK].p[P_SCALE] == 4;
+        trk[0].p[P_ROOT] = 3; trk[1].p[P_ROOT] = 5; scl_relink(); frame();   /* (a project in, two roots) */
         for (k = 0; k < NTRK; k++)
-            ok &= k == song.sel || (trk[k].p[P_ROOT] == r0[k] && trk[k].p[P_SCALE] == s0[k] && trk[k].p[P_QUANT] == q0[k] &&
-                                    trk[k].p[P_TLOCK] == l0[k]);
-        bad += check("  (1.8) OCT+ in SCL: ROOT, SCALE, QNT, LOCK to every track (a kit apart; TRANSP stays); OCT- back",
-                     ok && kit < NTRK);
+            ok &= drum_track(&trk[k]) || trk[k].p[P_ROOT] == trk[0].p[P_ROOT] || drum_track(&trk[0]);
+        bad += check("  (1.8) a kit made melodic takes the project's scale; a project in: the first melodic track's", ok);
         for (k = 0; k < NTRK; k++)
-            trk[k].p[P_TRANS] = 0;
-        TSEL->p[P_QUANT] = q0[song.sel];
-        TSEL->p[P_TLOCK] = l0[song.sel];
+            trk[k].p[P_TRANS] = 0, trk[k].p[P_ROOT] = 0, trk[k].p[P_SCALE] = 0, trk[k].p[P_QUANT] = 0, trk[k].p[P_TLOCK] = 0;
+        set_engine_of(&trk[kit % NTRK], ENGI_DRUM);
+        frame();
+        go_home(); frame();
     }
     {   /* ((1.8) GLO > DELAY in TAPE: five rows (DELAY 2 shown), four stacked: they scroll with the row on */
         uint32_t r, n, k;
@@ -6104,7 +6106,8 @@ static int lk_same(uint32_t l)                      /* nothing changed but the l
     for (i = 0; i < NTRK; i++)
         for (j = 0; j < P_COUNT; j++) {
             int own = (l == LAYER_GLO && j == P_LEVEL) ||
-                      (l == LAYER_SCL && i == 0u && (j == P_ROOT || j == P_SCALE || j == P_CHRD || j == P_VOIC)) ||
+                      (l == LAYER_SCL && i == 0u && (j == P_CHRD || j == P_VOIC)) ||
+                      (l == LAYER_SCL && (j == P_ROOT || j == P_SCALE)) ||   /* ((1.8) one scale: every melodic track's */
                       (l == LAYER_EDIT && i == 0u && (j < P_AMODE || j > P_AORDER));   /* (a load keeps the ARP) */
             if (lk_p[i][j] != trk[i].p[j] && !own)
                 return 0;
