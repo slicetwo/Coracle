@@ -225,3 +225,27 @@ restores QNT and LOCK too). Update the ui_test that covers it.
 1.7's page_order (ui.c) reversed these pages' rows, so turning SELECT right climbs the grid (1-4 up to 13-16): the
 other way from every page. Drop the reversal: right goes down the screen (13-16 .. 1-4), left goes up. The pages still
 open on the bottom row, 1-4 (open_family). Update grid_test's row-order tests and the ui_render scenes that step them.
+
+## 19. To investigate: microtonal scales (asked 2026-12-31; after 1.8.0's testing)
+
+Now: a SCALE is a 12-bit mask of the semitones allowed; every engine is given semitone notes (12-EDO).
+- Cheap: a TUNING beside SCALE (the project's scale, one for the melodic tracks): 12 cents offsets, one a pitch class,
+  added to the pitch before the engine (12 bytes a tuning, a few hundred of code). Just intonation, maqam (Rast,
+  Bayati ..: quarter tones), Persian and raga tunings, meantone, Werckmeister, gamelan-like. The keys, steps, SCALE,
+  CHORD, FOLLOW, LANES unchanged: the notes land a little sharp or flat.
+- Big: more than 12 to the octave (19, 24, 31-EDO, Bohlen-Pierce): note numbering, the keys' layout, the roll, chords,
+  FOLLOW, LANES, MIDI. Needs real flash freed first.
+- To settle: MIDI out (other gear hears plain semitones unless pitch bend is sent per track); the project's or a
+  track's; a curated list (8 - 12) the user picks. Flash: 1.8.0 has ~1.3 KB left.
+
+## 20. To investigate: other time signatures (asked 2026-12-31; after 1.8.0's testing)
+
+Now: a bar is 16 steps and a beat 4 (the status line's bar.beat, ui_blocks.c; the click's accent; where a launch or a
+pattern change waits). LENGTH (1 - 64 steps) already makes odd lengths (a 7/8 as 14 sixteenths), but the clock and
+the screen still count in 4/4.
+- A METER (the project's, GLO or SEQ): beats a bar (2 - 15) and the beat's value (/4, /8: a beat 4 or 2 steps). It
+  would set bar.beat, the click's accent, launch and PERFORM quantize, LISTS' bars, FREE TAKE's bar guess, the bars
+  of LFO and delay SYNC (a bar's note values), REC's count-in, MIDI clock's song position.
+- A track's own length stays as it is (polymeters: a 5-step track against a 4/4 project).
+- To settle: one meter for the project or a list entry's own (meter changes through a song); what counts as a bar
+  for SYNC values (1/1 = a bar, or 4 beats). Flash as 19.
