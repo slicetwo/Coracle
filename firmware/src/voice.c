@@ -75,21 +75,26 @@ static uint32_t lfo_sync_inc(const track_t *t) { return lfo_sync_v(t, (uint32_t)
  * back at noon it comes back onto it, an eighth of the speed at most (no jump). A reset phase (PLAY, a note's TRIG)
  * starts it again at 0 */
 static int32_t lfo_dr[NTRK][4];                         /* (LFO 1, LFO 2 .. 4) */
-static __attribute__((noinline)) uint32_t lfo_bend(uint32_t inc, int32_t rate, int32_t *dr)
+static inline uint32_t lfo_bend(uint32_t inc, int32_t rate, int32_t *dr)   /* (no divide, no call: the audio ISR's) */
 {
     int32_t d = rate - 64, a = d < 0 ? -d : d, e, m;
     uint32_t u;
     if (a <= 4) {
-        int32_t lim = (int32_t)(inc >> 3), c = clamp(-*dr, -lim, lim);
+        int32_t lim = (int32_t)(inc >> 3), c;
+        if (!*dr)
+            return inc;
+        c = clamp(-*dr, -lim, lim);
         *dr += c;
         return inc + (uint32_t)c;
     }
-    e = ((a - 4) << 15) / (d < 0 ? 60 : 59);
+    e = (a - 4) * (d < 0 ? 546 : 555);                  /* (Q15: / 60, / 59) */
     e = (e * e) >> 15;                                  /* (the curve: the square, Q15 0 .. 1) */
     if (d < 0)
         e = 32768 - e;                                  /* (2^-x as 2^(1 - x) / 2) */
     m = 32768 + ((e * (21512 + ((e * 11256) >> 15))) >> 15);   /* 2^e, Q15 (within 0.3 %) */
-    u = (uint32_t)(((uint64_t)inc * (uint32_t)(d < 0 ? m >> 1 : m)) >> 15);
+    m = d < 0 ? m >> 1 : m;
+    inc &= 0x0FFFFFFFu;                                 /* (a cycle of 1/32 at 300 BPM: under 2^27) */
+    u = (inc >> 15) * (uint32_t)m + (((inc & 32767u) * (uint32_t)m) >> 15);
     *dr += (int32_t)(u - inc);
     return u;
 }
@@ -106,7 +111,7 @@ static void track_lfo_adv(track_t *t)
     uint32_t old = t->lfo_ph;
     if (t->lfo_t != 0xFFFFFFFFu)
         t->lfo_t++;
-    t->lfo_ph += t->p[P_LSYNC] ? AUDIO_FAR(lfo_bend)(AUDIO_FAR(lfo_inc)(t), t->p[P_LRATE], &lfo_dr[(t - trk) % NTRK][0])
+    t->lfo_ph += t->p[P_LSYNC] ? lfo_bend(AUDIO_FAR(lfo_inc)(t), t->p[P_LRATE], &lfo_dr[(t - trk) % NTRK][0])
                                : AUDIO_FAR(lfo_inc)(t);   /* ((2.5) XIP: the LFO graph's too, ui_graph.c; (1.8) bent) */
     t->lfo_wrap = t->lfo_ph < old;
 }
@@ -131,7 +136,7 @@ static void track_lfo_tick(track_t *t)                  /* (one core: the whole 
     uint32_t old = t->lfo_ph;
     if (t->lfo_t != 0xFFFFFFFFu)
         t->lfo_t++;
-    t->lfo_ph += t->p[P_LSYNC] ? AUDIO_FAR(lfo_bend)(lfo_inc(t), t->p[P_LRATE], &lfo_dr[(t - trk) % NTRK][0]) : lfo_inc(t);
+    t->lfo_ph += t->p[P_LSYNC] ? lfo_bend(lfo_inc(t), t->p[P_LRATE], &lfo_dr[(t - trk) % NTRK][0]) : lfo_inc(t);
     if (t->lfo_ph < old) {
         t->lfo_prev = (int16_t)mod_sh(t);               /* ((1.3) mod.c SLEW: it glides on from there) */
         t->lfo_rnd = lfo_rand(t);

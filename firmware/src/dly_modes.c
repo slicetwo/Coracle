@@ -17,6 +17,7 @@ static struct {
     uint32_t rc;                         /* REVERSE: where in its TIME */
     uint32_t rw0;                        /* REVERSE: where the line was as this TIME began */
     uint32_t rcp;                        /* ((1.8) REVERSE: the TIME before's length (OFFSET's late side reads on in it) */
+    uint32_t rr, rrp;                    /* ((1.8) .. this TIME's fade's reciprocal (rv_gain), the one before's */
 } dm;
 
 static void dly_modes_reset(void)
@@ -137,10 +138,11 @@ static __attribute__((noinline)) void dly_tape(const int32_t *in, int32_t *wet, 
     fx.dly_w = w;
 }
 
-/* ((1.8) a TIME's fade in and out at its sample j, of c, fade fd) */
-static int32_t rv_gain(uint32_t j, uint32_t c, uint32_t fd)
+/* ((1.8) OFFSET's late side: a TIME's fade in and out at its sample j, of c, by fd's reciprocal r (32767 / fd, Q15):
+ * no divide a sample */
+static inline int32_t rv_gain(uint32_t j, uint32_t c, uint32_t fd, uint32_t r)
 {
-    return j < fd ? (int32_t)(j * 32767u / fd) : c - j < fd ? (int32_t)((c - j) * 32767u / fd) : 32767;
+    return j < fd ? (int32_t)((j * r) >> 15) : c - j < fd ? (int32_t)(((c - j) * r) >> 15) : 32767;
 }
 static __attribute__((noinline)) void dly_reverse(const int32_t *in, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
                                                   int32_t col, int32_t dmix)
@@ -157,21 +159,23 @@ static __attribute__((noinline)) void dly_reverse(const int32_t *in, int32_t *we
             dm.rc = 0;
             dm.rw0 = w;
             dm.rcp = ch;
+            dm.rrp = dm.rr;
             ch = held = nx;
             fd = ch / 4u > 512u ? 512u : ch / 4u + 1u;
+            dm.rr = (32767u << 15) / fd;                /* ((1.8) once a TIME) */
         }
         x = dly_buf[dwrap((int32_t)dm.rw0 - 1 - (int32_t)dm.rc, L)];
-        g = rv_gain(dm.rc, ch, fd);
+        g = dm.rc < fd ? (int32_t)(dm.rc * 32767u / fd) : ch - dm.rc < fd ? (int32_t)((ch - dm.rc) * 32767u / fd) : 32767;
         x = mulq15(x, g);
         if (dlo) {                                      /* ((1.8) OFFSET: the late side where this was dlo ago: in this
                                                          * TIME, or the one before (gone: nothing) */
             uint32_t p = dm.rcp;
             int32_t y = 0;
             if (dm.rc >= dlo)
-                y = mulq15(dly_buf[dwrap((int32_t)dm.rw0 - 1 - (int32_t)(dm.rc - dlo), L)], rv_gain(dm.rc - dlo, ch, fd));
+                y = mulq15(dly_buf[dwrap((int32_t)dm.rw0 - 1 - (int32_t)(dm.rc - dlo), L)], rv_gain(dm.rc - dlo, ch, fd, dm.rr));
             else if (dlo - dm.rc <= p && dm.rc + 2u * p + 2u < L) {
                 uint32_t j = p - (dlo - dm.rc), pf = p / 4u > 512u ? 512u : p / 4u + 1u;
-                y = mulq15(dly_buf[dwrap((int32_t)dm.rw0 - (int32_t)p - 1 - (int32_t)j, L)], rv_gain(j, p, pf));
+                y = mulq15(dly_buf[dwrap((int32_t)dm.rw0 - (int32_t)p - 1 - (int32_t)j, L)], rv_gain(j, p, pf, dm.rrp));
             }
             dly_late(&wet[i], &sd[i], mulq15(x << 1, dmix), mulq15(y << 1, dmix));
         }

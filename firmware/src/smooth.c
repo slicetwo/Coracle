@@ -72,9 +72,11 @@ static __attribute__((noinline)) void sm_join(const track_t *t, int32_t *b, uint
         for (i = 0; i < n; i++)
             b[i] = (b[i] >> 5) * (int32_t)(f * 32u + (i < 32u ? i : 31u)) / 3;
     }
-    if (smt[k].dn)                                      /* ((1.8) the last blocks: down to 0, dn/4 .. (dn-1)/4 */
-        for (i = 0; i < n; i++)
-            b[i] = (int32_t)(((int64_t)b[i] * (int32_t)((((uint32_t)smt[k].dn - 1u) * n + n - i) * 8192u / n)) >> 15);
+    if (smt[k].dn) {                                    /* ((1.8) the last blocks: down to 0, dn/4 .. (dn-1)/4 (64ths) */
+        int32_t g = smt[k].dn * (16 << 10), st = (16 << 10) / (int32_t)n;   /* (Q10 64ths) */
+        for (i = 0; i < n; i++, g -= st)
+            b[i] = (b[i] >> 6) * (g >> 10);
+    }
     if (o)
         for (i = 0; i < n && o; i++) {
             b[i] += o;
