@@ -71,7 +71,7 @@ NOTE = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#":
 BREAK_BPM, BREAK_STEPS = 120, 16          # SLICE's BREAK: one bar of 16ths (assets/breaks/break.wav)
 RCHUNK = 56                               # (Coracle 1.4.9) SAMPLE's REVERSE: samples a chunk (eng_sample.c smp_rv_t: 16
                                           # voices' chunks fit a light track's engine area, eng_lite_t)
-SLC_PIANO_NOTE = 60                          # SLICE's SRC PIANO: the PIANO zone of this root (middle C)
+SLC_PIANO_NOTE = 55                          # SLICE's SRC PIANO: the PIANO zone of this root ((1.8) G3, slicetwo's piano: no C)
 SLC_GRID, SLC_AUTO, SLC_HOP = 128, 32, 32   # eng_slice.c slc_src_t, its AUTO detector's hop
 
 ENV = {"wave":(5, 80, 100, 50), "kit": (0, 127, 127, 60), "multi": (0, 85, 0, 75),
