@@ -235,7 +235,7 @@ static __attribute__((noinline)) int32_t sample_next(const smp_zone_t *z, voice_
 {
     uint32_t pos = v->ph[0];
     adpcm_next(z, &pos, v->s);
-    if (pos > z->le && z->looped && loop) {
+    if (pos >= z->le && z->looped && loop) {           /* ((1.8) at le, not past it: its last sample once (no tick a turn)) */
         pos = z->ls;
         v->s[0] = z->pred;
         v->s[1] = z->idx;
