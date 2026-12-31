@@ -192,3 +192,10 @@ When it goes in:
 - A stereo offset per MODE (MONO, STEREO, PING, TAPE, REVERSE, MULTI): the right side's time a little off the left's
   (e.g. 0 .. +-50 ms, or a fraction of the time), for width. Design first: which knob row (DLY MORE has room?), the
   range, saved with the project (GLO values, G_COUNT), and the cost against the ~2.2 KB flash left after item 13.
+
+## 15. Synced LFOs: RATE an offset (asked 2026-12-30, for the next build)
+
+With SYNC on (LFO 1, LFO 2..4), RATE bends the synced speed: noon exactly in sync; a curve, fine near noon, out to
+half speed (full left) and double (full right). Automatable, so speed changes glide. Back at noon it re-locks to the
+beat (catches up quietly). Factory sounds with SYNC on and RATE off noon: set RATE to noon in their presets, so they
+sound as before.
