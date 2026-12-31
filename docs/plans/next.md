@@ -213,3 +213,15 @@ The room items 13 - 15 need (about 2.2 KB is left after 13). tools/gen_samples.p
 - The loop is half as long: listen for a more static or buzzy sustain on a unit; if it shows, start the loop later
   (0.24 s) and keep it 0.10 s.
 - Changes only SAMPLE sounds on FLUTE: regenerate their sound-regression goldens.
+
+## 17. SCALE to all tracks: QNT and LOCK too (asked 2026-12-30, for the next build)
+
+Held SCL + OCT+ (ui_layer.c layer_oct, "SCALE TO ALL TRACKS") copies this track's ROOT and SCALE to every other track
+(kits apart). Copy P_QUANT and P_TLOCK as well; TRANSP stays each track's own. OCT- still puts them all back (check it
+restores QNT and LOCK too). Update the ui_test that covers it.
+
+## 18. CART NOTES, CART STEPS: SELECT the usual way round (asked 2026-12-30, for the next build)
+
+1.7's page_order (ui.c) reversed these pages' rows, so turning SELECT right climbs the grid (1-4 up to 13-16): the
+other way from every page. Drop the reversal: right goes down the screen (13-16 .. 1-4), left goes up. The pages still
+open on the bottom row, 1-4 (open_family). Update grid_test's row-order tests and the ui_render scenes that step them.
