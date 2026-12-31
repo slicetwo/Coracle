@@ -185,3 +185,10 @@ When it goes in:
 - Not fixed, by its notes: an insert type changed by a key or knob can leave a value out of the new type's range
   (FLANGER FDBK 123 of 96, SYNC −2: its random seeds 20, 42).
 - Not tried on a unit. The version stays v1.7.0 in it: set the next number.
+
+## 14. Delay: a PAN for the line, and a stereo offset for each MODE (asked 2026-12-30, for the next build)
+
+- PAN: where the delay's repeats sit (the bus's return, L .. R), on GLO > DELAY.
+- A stereo offset per MODE (MONO, STEREO, PING, TAPE, REVERSE, MULTI): the right side's time a little off the left's
+  (e.g. 0 .. +-50 ms, or a fraction of the time), for width. Design first: which knob row (DLY MORE has room?), the
+  range, saved with the project (GLO values, G_COUNT), and the cost against the ~2.2 KB flash left after item 13.
