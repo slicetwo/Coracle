@@ -134,7 +134,7 @@ static __attribute__((noinline)) void lfox_tick(track_t *t)
         int32_t rate = clamp(p[P_LX(j, LXF_RATE)] + off[3u * j], 0, 127);
         int32_t shape = clamp(p[P_LX(j, LXF_SHAPE)] + off[3u * j + 1u], 0, 127);
         int32_t slope = clamp(p[P_LX(j, LXF_SLOPE)] + off[3u * j + 2u], 0, 127), sm = p[P_LX(j, LXF_SMOOTH)], x;
-        inc = sync ? lfo_bend(lfo_sync_v(t, sync), rate, &lfo_dr[i][1u + j]) : LFO_INC[rate];   /* ((1.8) RATE bends it) */
+        inc = sync ? AUDIO_FAR(lfo_bend)(lfo_sync_v(t, sync), rate, &lfo_dr[i][1u + j]) : LFO_INC[rate];   /* ((1.8) RATE bends it) */
         if (mode != LXM_SHOT || l->run) {
             l->ph += inc;
             if (l->ph < old) {                          /* a cycle ended */
