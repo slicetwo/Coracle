@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments */
 /* Skiff 1.3: the features taken from Felucca 1.2 .. 1.6.1, on the real sources (with the stubs of tests/ui_test.c):
  *   LFO 2 (#16)  SYNC: a cycle per note value of the tempo; TRIG FREE: a note leaves the phase; POLARITY UNI: one
- *                side; PLAY puts a FREE + SYNC LFO on the bar; the page, RATE dim while SYNC is on
+ *                side; PLAY puts a FREE + SYNC LFO on the bar; the page, ((1.8) RATE lit while SYNC is on: it bends the speed)
  *   SEQ TOOLS    F4 EUCLID (hits / steps / rotation, DRUM lane or notes, OCT+ applies, OCT- cancels, one undo),
  *                D5 DOUBLE, E5 HALF (LEN x2 / half, ties, locks and the steps' own fields with them, one undo)
  *   FOLLOW       the step pages show the playhead's bank on a melodic pattern over 16 steps while it plays; held on
@@ -57,7 +57,8 @@ static int lfo2(void)
     t = &trk[0];
     song.g[G_BPM] = 120;
     t->p[P_LSYNC] = 5;                                  /* 1/4: a beat, 22056 samples at 120 BPM (2.5) */
-    t->p[P_LRATE] = 0;                                  /* (RATE's slowest: nothing it does would wrap here) */
+    t->p[P_LRATE] = 64;                                 /* ((1.8) RATE at noon: in time exactly (off noon it bends the
+                                                         * speed: audio_test lfo_bend_test) */
     t->lfo_ph = 0;
     cyc = bpm_quarter(120u);                            /* ((2.5) the quarter, core.h) */
     for (n = 0; n < 8u * cyc / CTL; n++) {             /* eight beats */
@@ -73,7 +74,7 @@ static int lfo2(void)
         wraps += t->lfo_ph < old;
     }
     ok &= wraps >= 5u && wraps <= 6u;
-    bad += check("LFO 2 SYNC: one cycle per note value of the tempo (1/4: 8 in 8 beats; 16T: 6 a beat), RATE aside", ok);
+    bad += check("LFO 2 SYNC: one cycle per note value of the tempo (1/4: 8 in 8 beats; 16T: 6 a beat), RATE at noon", ok);
     t->p[P_LSYNC] = 0;
     t->p[P_LTRIG] = 1;                                  /* FREE */
     t->p[P_LPHASE] = 64;
@@ -139,9 +140,9 @@ static int lfo2(void)
     go_title("LFO 1"); frame();
     ok &= !card_dead(cur_page(), 0);
     TSEL->p[P_LSYNC] = 3;
-    ok &= card_dead(cur_page(), 0);
+    ok &= !card_dead(cur_page(), 0);                    /* ((1.8) RATE bends a synced LFO: lit */
     TSEL->p[P_LSYNC] = 0;
-    bad += check("  the LFO 2 page (OFF NOTE BI: as before); RATE dim while SYNC is on", ok);
+    bad += check("  the LFO 2 page (OFF NOTE BI: as before); (1.8) RATE lit while SYNC is on (it bends the speed)", ok);
     return bad;
 }
 
@@ -827,6 +828,7 @@ static void sp_phrase(int32_t sprd, int32_t mode, int64_t *l1, int64_t *r1, int6
     t->p[P_SPRD] = (int16_t)sprd;
     t->sp_alt = 0;
     memset(t->v, 0, sizeof t->v);                       /* (no release left from the phrase before, nor its */
+    memset(smt, 0, sizeof smt);                         /* ((1.8) nor the smoothing's place: smooth.c) */
     lc_l1 = lc_l2 = lc_r1 = lc_r2 = dc_l = dc_r = dce_l = dce_r = 0;   /* trace in the master's filters) */
     trk_note_on(t, 48, 100);
     sp_run(40, l1, r1, &h);
@@ -870,6 +872,7 @@ static void lp_hit(uint32_t eng, uint32_t lane, int32_t kick, int32_t snare, int
     t->p[P_LPAN0 + 1u] = (int16_t)snare;
     t->p[P_PAN] = (int16_t)pan;
     memset(t->v, 0, sizeof t->v);
+    memset(smt, 0, sizeof smt);                         /* ((1.8) the smoothing's place too: smooth.c) */
     lc_l1 = lc_l2 = lc_r1 = lc_r2 = dc_l = dc_r = dce_l = dce_r = 0;
     trk_note_on(t, DRUM_LANE_NOTE[lane], 100);
     sp_run(40, l, r, &h);

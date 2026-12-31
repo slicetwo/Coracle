@@ -236,7 +236,7 @@ static __attribute__((noinline)) void dly_multi(const int32_t *in, int32_t *wet,
 static void dly_mode(const int32_t *in, const int32_t *inr, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
                      int32_t col, int32_t dmix);
 static int32_t dly_pw[CTL], dly_ps[CTL];                /* ((1.8) PAN: the return apart (.bss) */
-static void dly_run(const int32_t *in, const int32_t *inr, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
+static __attribute__((noinline)) void dly_run(const int32_t *in, const int32_t *inr, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
                     int32_t col, int32_t dmix)
 {
     int32_t pan = sd ? clamp(FXG(G_DPAN), -64, 63) : 0, off = sd ? dly_os : 0;

@@ -14,7 +14,7 @@ static __attribute__((noinline)) int32_t sm_set(const track_t *t, int32_t *q)
     uint32_t k = (uint32_t)(t - trk) % NTRK, j;
     int32_t *v = smt[k].v, d;
     q[SM_PAN] = t->p[P_PAN] * 64, q[SM_CHO] = t->p[P_CHOR] * 258, q[SM_DLY] = t->p[P_DLY] * 258;
-    q[SM_REV] = t->p[P_REV] * 258, q[SM_SPR] = t->p[P_SPRD] * 32;
+    q[SM_REV] = t->p[P_REV] * 258, q[SM_SPR] = ((t->p[P_SPRD] + 1) >> 1) * 64;   /* ((1.8) as 1.7: 127 hard apart */
     q[SM_LVL] = LEVEL_Q12[t->p[P_LEVEL] & 127] * 16;
     for (j = 0; j < 6u; j++) {
         d = q[j] - v[j];
@@ -54,7 +54,9 @@ static __attribute__((noinline)) void sm_join(const track_t *t, int32_t *b, uint
 {
     uint32_t k = (uint32_t)(t - trk) % NTRK, i, s = sm_sig(t) | 1u;
     int32_t *z = smt[k].j[side].z, o = smt[k].j[side].o;
-    if (s != smt[k].j[side].sig && (smt[k].on & 0x80u)) {
+    int fresh = !smt[k].j[side].sig;                    /* ((1.8) a side's first block: nothing to join, nor to fade in
+                                                         * (SPREAD's side alone faded: its middle and sides apart) */
+    if (s != smt[k].j[side].sig && !fresh && (smt[k].on & 0x80u)) {
         int32_t e = 2 * z[0] - z[1] - b[0], a = z[0] - 2 * z[1] + z[2], c = z[1] - 2 * z[2] + z[3], q = e < 0 ? -e : e;
         a = a < 0 ? -a : a, c = c < 0 ? -c : c;
         if (q > 3 * (a > c ? a : c) + 48)             /* (the wave's own bends: left alone) */
@@ -62,7 +64,7 @@ static __attribute__((noinline)) void sm_join(const track_t *t, int32_t *b, uint
     }
     smt[k].j[side].sig = s;
     s = t->engine | (uint32_t)t->preset << 8 | (uint32_t)t->user << 16;   /* (another sound: its wave may go off anywhere */
-    if (s != smt[k].j[side].snd && (smt[k].on & 0x80u)) {                 /* from there: in over 3 blocks, the old one's */
+    if (s != smt[k].j[side].snd && !fresh && (smt[k].on & 0x80u)) {                 /* from there: in over 3 blocks, the old one's */
         smt[k].j[side].f = 3;                                             /* place let go under it) */
         o = z[0];
     }
