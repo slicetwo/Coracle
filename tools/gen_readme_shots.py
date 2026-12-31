@@ -9,27 +9,16 @@ OPERATOR in CRYPT, NEON and QUARK) and docs/skiff.png (the README's first pictur
 ((Coracle) the pictures show the unit as it is: render them from a ui_render built as the unit builds, with no SONG,
 no DRUM engine and no user sample slots (DRUM-X the kit, LISTS without a SONG knob):
   cc -O1 -w -DSKIFF_SONG=0 -DSKIFF_DRUM=0 -DSKIFF_USMP=0 ... -o build/host/ui_render_unit tests/ui_render.c -lm)
-gen_euclid and gen_grids are scripted on a DRUM track, so those two come from the default render (build/ui_new/ppm).
 """
 import sys
 from pathlib import Path
 
 from PIL import Image
 
-SHOTS = ["step_tiles", "roll_chords", "drum", "auto_list", "layer_seq_tools",
-         "song_playing", "pool", "layer_perform_scenes", "layer_glo_active",
-         "env", "mod_grid", "dly", "reverb_spring", "global_swing", "voice_glide", "edit_analog", "edit_fm6",
-         "dx_sound", "edit_sample", "edit_phys", "chord", "fx_duck", "menu",
-         "fm_op_tone", "fm_op_env", "fm_op_keys", "fm_all_lfo",
-         "presets_bass", "drive_fold", "env_2", "edit_wheel", "chorus_flanger", "six_fx", "perform_held",   # (phase 9)
-         "insert_flanger", "lfo_2", "menu_midi", "learn_cc",   # (1.3)
-         "notes_overlap", "song_chains", "song_rest_pick", "lane_mix", "six_mixer",   # (2.0's; LISTS, the MIXER)
-         # ((Coracle 1.3) its own pages: ANALOG's four, WEST's, FILTER's two, the SEQ pages' rows, the generators, LFO
-         # MODES, the matrix)
-         "edit3_analog", "edit4_analog", "edit3_west", "filter", "filter_2", "ratchet",
-         "gen_euclid", "gen_grids", "gen_marbles", "lanes_kria", "lanes_transp", "lfox_modes"]
+SHOTS = ["roll_chords", "drum", "step_tiles", "box_pool", "lfox_modes", "mod_grid", "edit_fm6", "presets_bass",
+         "layer_perform"]   # ((Coracle 1.8) the short README's: its tour, nine screens)
 THEMES = ["SKIFF", "HI-CON", "PAPER", "CRYPT", "NEON", "QUARK"]
-HERO = ["home", "step_tiles", "layer_perform", "six_mixer", "dly", "shift_env"]   # docs/skiff.png, as 1.0's
+HERO = ["home", "seq_mode_cart", "cart_notes", "box_lane", "dly", "six_mixer"]   # docs/skiff.png ((1.8) the README's top)
 
 
 def main(ppm):
