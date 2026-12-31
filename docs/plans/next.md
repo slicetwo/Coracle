@@ -204,3 +204,12 @@ With SYNC on (LFO 1, LFO 2..4), RATE bends the synced speed: noon exactly in syn
 half speed (full left) and double (full right). Automatable, so speed changes glide. Back at noon it re-locks to the
 beat (catches up quietly). Factory sounds with SYNC on and RATE off noon: set RATE to noon in their presets, so they
 sound as before.
+
+## 16. Flash: FLUTE's samples halved (asked 2026-12-30, for the next build)
+
+The room items 13 - 15 need (about 2.2 KB is left after 13). tools/gen_samples.py: FLUTE's notes 0.68 s -> 0.34 s
+(SET_KEEP), the sustain loop from 0.20 s instead of 0.40 s (the 0.06 s crossfade kept), so the loop is 0.14 s.
+- Frees about 11 KB (FLUTE's three zones are ~22.5 KB of SMP_DATA). PIANO untouched; FLUTE PAD and FLUTE keep working.
+- The loop is half as long: listen for a more static or buzzy sustain on a unit; if it shows, start the loop later
+  (0.24 s) and keep it 0.10 s.
+- Changes only SAMPLE sounds on FLUTE: regenerate their sound-regression goldens.
