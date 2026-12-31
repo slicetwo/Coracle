@@ -160,6 +160,8 @@ static run_t run(int16_t set, uint32_t note, int16_t rev, int16_t dly, int16_t l
     t->p[P_DEC] = 127;
     t->p[P_SUS] = 127;
     t->p[P_REL] = 10;
+    memset(smt, 0, sizeof smt);                          /* ((1.8) the sends where they are set, no glide from the run
+                                                          * before: smooth.c) */
     {
         int32_t o[2 * CTL];
         mix_block(o, CTL);                               /* (the engine in) */

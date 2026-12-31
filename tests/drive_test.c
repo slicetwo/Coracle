@@ -35,6 +35,8 @@ static void run(int32_t type, int32_t drive, int32_t tone)
     t->p[P_DIST] = (int16_t)drive;
     t->p[P_DTYPE] = (int16_t)type;
     t->p[P_DTONE] = (int16_t)tone;
+    dist_f[0].f = drive ? 11u : 0u, dist_f[0].d = (uint8_t)drive;   /* ((1.8) the smooth patch's fade in from 0: done, as
+                                                         * a DRIVE left on (the morph itself: smooth_test) */
     memcpy(out, in, sizeof out);
     for (i = 0; i < N; i += CTL)
         track_dist(t, out + i, CTL);

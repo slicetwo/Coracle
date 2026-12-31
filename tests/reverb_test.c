@@ -131,7 +131,8 @@ static void test_room_identical(void)
         if (b % 700u == 0u) {                                   /* the settings move now and then */
             song.g[G_RSIZE] = (int16_t)((uint32_t)noise(1 << 30) % 128u);
             song.g[G_RDAMP] = (int16_t)((uint32_t)noise(1 << 30) % 128u);
-            song.g[G_DTIME] = (int16_t)((uint32_t)noise(1 << 30) % 6u);
+            song.g[G_DTIME] = (int16_t)((uint32_t)noise(1 << 30) % 6u), fx.dt_cur = 0;   /* ((1.8) at once: the
+                                                         * smooth patch's 23 ms fade between taps is stdelay_test's) */
             song.g[G_DFDBK] = (int16_t)((uint32_t)noise(1 << 30) % 121u);
             song.g[G_CDEPTH] = (int16_t)((uint32_t)noise(1 << 30) % 128u);
         }
