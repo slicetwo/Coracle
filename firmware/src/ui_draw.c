@@ -1695,6 +1695,7 @@ static void ui_draw(void)
     static uint8_t counting;
     ui.frame++;
     ins_fit_all();                                      /* ((1.8) the INSERT's A B C in its TYPE's ranges) */
+    dly_off_poll();                                     /* ((1.8) DLY SPACE's OFFSET in samples, for the audio */
     if (ui.take_t)                                      /* (Skiff: the TAKE box, ui_take.c) */
         ui.take_t--;
     if (ui.undo_w)                                      /* (Skiff: the undo window, ui.c undo_step) */

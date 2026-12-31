@@ -421,6 +421,7 @@ static uint32_t delay_samples(void)
 }
 /* ((Coracle 1.8) DLY SPACE's OFFSET, samples (- the left later): OFF UNIT MS, -50 .. 50 ms; SYNC, a note value
  * (params.c N_DOFN: 96ths of the quarter) */
+static int32_t dly_os;                                  /* (dly_off_poll's: what the audio reads) */
 static int32_t dly_off(void)
 {
     static const uint8_t DOFN_96[11] = {4, 6, 8, 9, 12, 16, 18, 24, 32, 36, 48};
@@ -432,6 +433,8 @@ static int32_t dly_off(void)
     }
     return clamp(song.g[G_DOFF], -50, 50) * 441 / 10;
 }
+/* ((1.8) .. worked out outside the audio (its divides): each UI pass (ui_draw), a test after setting it */
+static void dly_off_poll(void) { dly_os = dly_off(); }
 
 /* ROOM (G_RTYPE 0): 4 damped combs + 2 allpasses (Freeverb-like, mono), added to out */
 /* ((Coracle 1.4) x g in Q15 rounded towards zero: ROOM's loops end in exact silence (floors held -1 in the combs' and
@@ -1320,7 +1323,7 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
     int32_t fb, col, dmix, depth, gc, gr;
     uint32_t cinc;
     int st = fx.dmode != DM_MONO;                       /* ((2.5) a stereo MODE running) */
-    int32_t *sd = st || FXG(G_DPAN) || dly_off() ? fx_sd : 0;   /* (the sides; (1.8) MONO's too with DLY SPACE on) */
+    int32_t *sd = st || FXG(G_DPAN) || dly_os ? fx_sd : 0;   /* (the sides; (1.8) MONO's too with DLY SPACE on) */
     int32_t duck, rduck, rlo, rhi;
     fx_mod();                                           /* ((mutable-seq) the matrix's: fxg) */
     dx_begin();                                         /* ((mutable-seq, ms12) DLY TONE, DRIFT, DUCK, REV TONE */

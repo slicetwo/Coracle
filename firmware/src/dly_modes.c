@@ -239,7 +239,7 @@ static int32_t dly_pw[CTL], dly_ps[CTL];                /* ((1.8) PAN: the retur
 static void dly_run(const int32_t *in, const int32_t *inr, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
                     int32_t col, int32_t dmix)
 {
-    int32_t pan = sd ? clamp(FXG(G_DPAN), -64, 63) : 0, off = sd ? dly_off() : 0;
+    int32_t pan = sd ? clamp(FXG(G_DPAN), -64, 63) : 0, off = sd ? dly_os : 0;
     if (fx.dlen != DLY_LEN && fx.dlen != DLY_PLATE)     /* (a state zeroed outside: the full line) */
         fx.dlen = DLY_LEN;
     dlo = (uint32_t)(off < 0 ? -off : off), dlo_r = off > 0;   /* ((Coracle 1.8) DLY SPACE: OFFSET, every MODE's */

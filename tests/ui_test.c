@@ -2452,7 +2452,7 @@ static int test_presets_knob(void)
         mode_ok &= str_eq(kb, "PRESETS: MODE");
     }
     bad += check("(2.5) PRESETS on GLO > DELAY and FX > DELAY: the delay's MODE (MONO STEREO PING, to its ends); the sound "
-                 "and the steps stay ((mutable-seq) .. MULTI; DLY SENDS too)", mode_ok && n_mode == 4u);
+                 "and the steps stay ((mutable-seq) .. MULTI; DLY SENDS too)", mode_ok && n_mode == 5u);   /* ((1.8) DLY SPACE) */
     bad += check("(2.5) PRESETS on FX > INSERT: its MIX (INSERT 2's page gone), no sound loaded", mix_ok && n_mix == 1u);
     bad += check("#94 PRESETS on USER, PATTERNS, PROJECT, AUTOMATION, SONG: the selection (KNOB 1's); nothing loaded", sel_ok);
     bad += check("#94 PRESETS elsewhere (EDIT, ENV, LFO, FX, SCL, ARP, MIXER, GLOBAL, ...): the next sound, the steps stay",
@@ -9173,10 +9173,10 @@ static int test_u3(void)
     ui_power_on();                                      /* N6: GLO's count */
     press(B_GLO); frame();
     page_title(ti);
-    ok = str_eq(ti, "MIXER 1/10");                     /* (page_title counts the rows too; (1.7) GLOBAL second) */
+    ok = str_eq(ti, "MIXER 1/11");                     /* (page_title counts the rows too; (1.7) GLOBAL second; (1.8) DLY SPACE) */
     press(B_GLO); frame();
     page_title(ti);
-    bad += check("U3 N6: GLO's pages counted as one: MIXER 1/10, (1.7) GLOBAL 2/10", ok && str_eq(ti, "GLOBAL 2/10"));
+    bad += check("U3 N6: GLO's pages counted as one: MIXER 1/11, (1.7) GLOBAL 2/11", ok && str_eq(ti, "GLOBAL 2/11"));
     ui_power_on();                                      /* R8: the unit's TUNE */
     song.g[G_TUNE] = 7;
     project_save(1);

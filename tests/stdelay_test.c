@@ -573,6 +573,7 @@ static void test_space(void)
             song.g[G_DOUNIT] = sg == 2u;
             song.g[G_DOFF] = sg == 0u ? 20 : -20;
             song.g[G_DOFN] = 19;                         /* (+1/16) */
+            dly_off_poll();                              /* (the UI pass's) */
             D = delay_samples();
             W = MD[m] == DM_PING || MD[m] == DM_REVERSE ? 3u * D + 4000u : D + 9000u;
             run(0, burst, burst, BURST, W);
@@ -609,6 +610,7 @@ static void test_space(void)
     }
     check("  PAN hard right, every MODE: the left 25 dB under the right", ok);
     song.g[G_DPAN] = 0, song.g[G_DOFF] = 0, song.g[G_DOUNIT] = 0, song.g[G_DOFN] = 11;
+    dly_off_poll();
     (void)what;
 }
 
