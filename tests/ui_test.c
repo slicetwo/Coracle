@@ -4071,6 +4071,25 @@ static int test_quick_layers(void)
         TSEL->p[P_QUANT] = q0[song.sel];
         TSEL->p[P_TLOCK] = l0[song.sel];
     }
+    {   /* ((1.8) GLO > DELAY in TAPE: five rows (DELAY 2 shown), four stacked: they scroll with the row on */
+        uint32_t r, n, k;
+        int ok2;
+        song.g[G_DMODE] = DM_TAPE;
+        go_title("DLY SPACE"); frame();
+        n = stk_rows(&r);
+        ok2 = n == 4u && r == 3u && stk_skip == 1u;
+        for (k = 0; k < 4u; k++)
+            page_step(-1);
+        n = stk_rows(&r);
+        ok2 &= str_eq(cur_page()->title, "DELAY") && n == 4u && r == 0u && stk_skip == 0u;
+        song.g[G_DMODE] = DM_MONO;
+        go_title("DLY SPACE"); frame();
+        n = stk_rows(&r);
+        ok2 &= n == 4u && r == 3u && stk_skip == 0u;   /* (MONO: four rows, none past) */
+        song.g[G_DMODE] = DM_STEREO;
+        bad += check("  (1.8) GLO > DELAY in TAPE: 5 rows, 4 shown, scrolled to DLY SPACE and back up to DELAY", ok2);
+        go_home(); frame();
+    }
 
     /* EDIT: the engines from F3 (NENGINES of them), sound loads with UNDO, INIT with the dialog */
     ui_power_on();

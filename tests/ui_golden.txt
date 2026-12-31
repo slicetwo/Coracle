@@ -64,6 +64,7 @@ fac6f26e98d676b4 CRYPT_dly2_multi
 4c43ea60169b25a4 CRYPT_dly_mono
 3ea81f89fe7be011 CRYPT_dly_ping
 a84a5411ef8284b6 CRYPT_dly_sends
+44abb9212938149b CRYPT_dly_space_tape
 c195f0a32b847ead CRYPT_drive_crush
 203f1a44eb4fa169 CRYPT_drive_fold
 470822b1f470429c CRYPT_drive_fuzz
@@ -403,6 +404,7 @@ ce9500458d9f9b7d CUSTOM_CRYPT_dly2_tape
 28970638810c42ea CUSTOM_CRYPT_dly_mono
 2dc141270969a07c CUSTOM_CRYPT_dly_ping
 a206094372cfffad CUSTOM_CRYPT_dly_sends
+6ad0147f08cfc9cb CUSTOM_CRYPT_dly_space_tape
 fe8744d1eb1ed6e9 CUSTOM_CRYPT_drive_crush
 2fd7c974cf9fb0ac CUSTOM_CRYPT_drive_fold
 2bb9bc8c902ab3ca CUSTOM_CRYPT_drive_fuzz
@@ -742,6 +744,7 @@ ce9500458d9f9b7d CUSTOM_NEON_dly2_tape
 28970638810c42ea CUSTOM_NEON_dly_mono
 2dc141270969a07c CUSTOM_NEON_dly_ping
 a206094372cfffad CUSTOM_NEON_dly_sends
+6ad0147f08cfc9cb CUSTOM_NEON_dly_space_tape
 fe8744d1eb1ed6e9 CUSTOM_NEON_drive_crush
 2fd7c974cf9fb0ac CUSTOM_NEON_drive_fold
 2bb9bc8c902ab3ca CUSTOM_NEON_drive_fuzz
@@ -1081,6 +1084,7 @@ ce9500458d9f9b7d CUSTOM_QUARK_dly2_tape
 28970638810c42ea CUSTOM_QUARK_dly_mono
 2dc141270969a07c CUSTOM_QUARK_dly_ping
 a206094372cfffad CUSTOM_QUARK_dly_sends
+6ad0147f08cfc9cb CUSTOM_QUARK_dly_space_tape
 fe8744d1eb1ed6e9 CUSTOM_QUARK_drive_crush
 2fd7c974cf9fb0ac CUSTOM_QUARK_drive_fold
 2bb9bc8c902ab3ca CUSTOM_QUARK_drive_fuzz
@@ -1420,6 +1424,7 @@ ce9500458d9f9b7d CUSTOM_SKIFF_dly2_tape
 28970638810c42ea CUSTOM_SKIFF_dly_mono
 2dc141270969a07c CUSTOM_SKIFF_dly_ping
 a206094372cfffad CUSTOM_SKIFF_dly_sends
+6ad0147f08cfc9cb CUSTOM_SKIFF_dly_space_tape
 fe8744d1eb1ed6e9 CUSTOM_SKIFF_drive_crush
 2fd7c974cf9fb0ac CUSTOM_SKIFF_drive_fold
 2bb9bc8c902ab3ca CUSTOM_SKIFF_drive_fuzz
@@ -1759,6 +1764,7 @@ daceffe34ac4d7fb HI-CON_curves
 fe6e2cd8ac04967f HI-CON_dly_mono
 64afd2d65e275c43 HI-CON_dly_ping
 57754eac75eb7453 HI-CON_dly_sends
+547f4a645a8de42b HI-CON_dly_space_tape
 706698da59571b51 HI-CON_drive_crush
 3f8a8ef362e2f339 HI-CON_drive_fold
 bdd7ecea3188d234 HI-CON_drive_fuzz
@@ -2098,6 +2104,7 @@ c9e2f2e8835ead28 LARGE_CRYPT_curves
 4562125c87afa2a6 LARGE_CRYPT_dly_mono
 4562125c87afa2a6 LARGE_CRYPT_dly_ping
 7d67fe2c1a9c860b LARGE_CRYPT_dly_sends
+d435f62889ece8fa LARGE_CRYPT_dly_space_tape
 f90d3c932d504762 LARGE_CRYPT_drive_crush
 bee8980cd0943ce9 LARGE_CRYPT_drive_fold
 8e284038a62b29ab LARGE_CRYPT_drive_fuzz
@@ -2437,6 +2444,7 @@ b5a4610e1f59fa18 LARGE_NEON_dly2_multi
 07e0f38122ecc9d9 LARGE_NEON_dly_mono
 07e0f38122ecc9d9 LARGE_NEON_dly_ping
 e13f1ac1e49933b7 LARGE_NEON_dly_sends
+14cfaac69c965b09 LARGE_NEON_dly_space_tape
 b92d7c3f57073bf4 LARGE_NEON_drive_crush
 fdaf0766d7d718a3 LARGE_NEON_drive_fold
 709323207f35b8be LARGE_NEON_drive_fuzz
@@ -2776,6 +2784,7 @@ e1b8b0a488758f3e LARGE_QUARK_dly2_multi
 fa065dd102412d9f LARGE_QUARK_dly_mono
 fa065dd102412d9f LARGE_QUARK_dly_ping
 ec082a35099ab8d6 LARGE_QUARK_dly_sends
+d30ad3dc07ddf3e6 LARGE_QUARK_dly_space_tape
 85e69cbe45c490e0 LARGE_QUARK_drive_crush
 64b661a3196cd987 LARGE_QUARK_drive_fold
 43a5afa8bd0fe4f8 LARGE_QUARK_drive_fuzz
@@ -3115,6 +3124,7 @@ ef60c6da790e3007 LARGE_SKIFF_dly2_multi
 d76a8b69e6058344 LARGE_SKIFF_dly_mono
 d76a8b69e6058344 LARGE_SKIFF_dly_ping
 0f8ad3e8290c9062 LARGE_SKIFF_dly_sends
+7cb88eb914385514 LARGE_SKIFF_dly_space_tape
 1b68b2c3e91a05a3 LARGE_SKIFF_drive_crush
 dc7f63a43e5f8cb1 LARGE_SKIFF_drive_fold
 9dc903f44a895ad4 LARGE_SKIFF_drive_fuzz
@@ -3456,6 +3466,7 @@ c811d0ed20d62ce2 NEON_dly2_multi
 fbbbd6dae0d50471 NEON_dly_mono
 f807ca1b9a5d4f35 NEON_dly_ping
 59f4d4c9c8fa1cf9 NEON_dly_sends
+650145639cdd10dc NEON_dly_space_tape
 55ad2227cc853cb3 NEON_drive_crush
 0d166c7a1710d2a6 NEON_drive_fold
 a91d57d324c3140c NEON_drive_fuzz
@@ -3795,6 +3806,7 @@ f09bc4ea926e08cf PAPER_countin
 cf53144d7a094f27 PAPER_dly_mono
 9cb7267f6dc0c833 PAPER_dly_ping
 a97c8ece3e4b8a9f PAPER_dly_sends
+94c20dc3c856ccc5 PAPER_dly_space_tape
 ff39d8421632576c PAPER_drive_crush
 7c9feff28c765501 PAPER_drive_fold
 44bfc806bb8ad3cf PAPER_drive_fuzz
@@ -4142,6 +4154,7 @@ a89528b0d0d915c8 QUARK_dly2_tape
 ead48a8d62a0a041 QUARK_dly_mono
 dca10d1cd9b9a1ee QUARK_dly_ping
 039847b85f9da067 QUARK_dly_sends
+65aa69448f699ff3 QUARK_dly_space_tape
 616c5c0bcea986dd QUARK_drive_crush
 67072f73b1302d6d QUARK_drive_fold
 bcc21e04c981c916 QUARK_drive_fuzz
@@ -4483,6 +4496,7 @@ c5f9c653649a7873 SKIFF_countin
 f4c1dd0cc94bf38e SKIFF_dly_mono
 3b9daff95c893e68 SKIFF_dly_ping
 fa8674f6f5c1a361 SKIFF_dly_sends
+7c0fadf5177e73c7 SKIFF_dly_space_tape
 dc23ebdedfd9fcf6 SKIFF_drive_crush
 e48ded3ea4d5b1a7 SKIFF_drive_fold
 70a477051921fc39 SKIFF_drive_fuzz

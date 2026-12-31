@@ -828,7 +828,7 @@ enum { S_HOME, S_HOME_IDLE, S_MESSAGE, S_MESSAGE_KEY, S_MESSAGE_NOFILE, S_PRESET
        S_RATCHET, S_RATCHET_RHY,   /* (Coracle 1.1) */
        S_EDIT3, S_EDIT4, S_EDIT3_WEST, S_EDIT_LOGIC, S_EDIT_HARM, S_EDIT_DXKIT, S_EDIT_SMPREV, S_EDIT_PHASE, S_EDIT_LOFI, S_EDIT_VOICE, S_EDIT_TRIO, S_EDIT_TABLE, S_FILTER, S_FILTER2, S_VOICE_CAP, S_MOD_E11,   /* (Coracle 1.2) */
        S_MOCK_HOME, S_MOCK_PRESETS, S_MOCK_SEQ, S_MOCK_DRUM, S_MOCK_MIXER, S_MOCK_DIALOG, S_MOCK_MENU, S_SEQM, S_SEQM_CART,
-       S_SEQM_BOX, S_SEQM_CART2, S_BOX_LANE, S_BOX_POOL, S_KIT_POOL, S_CART_RAT, S_VOICE_T5, S_EDIT_LONG,   /* (1.7) */ S_COUNT };
+       S_SEQM_BOX, S_SEQM_CART2, S_BOX_LANE, S_BOX_POOL, S_KIT_POOL, S_CART_RAT, S_VOICE_T5, S_EDIT_LONG,   /* (1.7) */ S_DLY_SPACE_TAPE,   /* (1.8) */ S_COUNT };
 static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "message_key", "message_nofile", "presets", "presets_nofav", "user",
     "project", "lanes", "step", "pattern", "chance", "motion", "drum",
     "drum_hand", "drum_cym", "mixer", "mixer_pan", "env", "mod_env", "lfo", "mod", "fx", "slicer", "dly", "scl", "chord", "chord_wide", "chord_off", "chord_kit", "arp",
@@ -867,7 +867,7 @@ static const char *const S_NAME[S_COUNT] = {"home", "home_idle", "message", "mes
     "gen_marbles_coin", "gen_print", "gen_tools_lock", "cart_gen", "cart_pat", "cart_set", "cart_notes", "cart_steps", "cart_home", "kit_box", "kit_notes", "lfox_b", "lfox_shot", "lfox_random", "lfox_modes", "lfox_syncs",
     "mod_slot6", "scl_page2", "scl_page3", "dly2_tape", "dly2_multi", "dly_sends", "plate", "mod_fx", "macro_a", "mod_mac", "curves", "env_curve", "env3", "insert_comb", "lanes_kria", "sh_page", "lanes_transp", "gen_marbles3", "ratchet", "ratchet_rhythm",
     "edit3_analog", "edit4_analog", "edit3_west", "edit_logic", "edit_harm", "edit_dxkit", "edit_sample_rev", "edit_phase", "edit_lofi", "edit_voice", "edit_trio", "edit_table", "filter", "filter_2", "voice_cap", "mod_e11", "mock_home", "mock_presets", "mock_seq", "mock_drum", "mock_mixer", "mock_dialog", "mock_menu", "seq_mode", "seq_mode_cart",
-    "seq_mode_box", "seq_mode_cart2", "box_lane", "box_pool", "kit_pool", "cart_rat", "voice_t5", "edit_long"};
+    "seq_mode_box", "seq_mode_cart2", "box_lane", "box_pool", "kit_pool", "cart_rat", "voice_t5", "edit_long", "dly_space_tape"};
 
 /* the scenes of the UI design screens: the state the UI-redesign
  * prototype drew them from (its setup(): two pattern tracks, the drum pattern on track 4, a synthetic scope),
@@ -980,6 +980,8 @@ static void mock_state(int s)
         sel_set(4); TSEL->p[P_VOICE] = V_POLY; go_title("VOICE"); ui.hot_col = 0; ui.hot_t = 30; break;
     case S_EDIT_LONG:                                 /* ((1.7) EDIT's footer: a long engine and sound name, shortened */
         sel_set(0); eng(ENGI_HARM); go_title("VOICE"); break;
+    case S_DLY_SPACE_TAPE:                              /* ((1.8) TAPE's five rows: DLY SPACE, the four scrolled to it */
+        song.g[G_DMODE] = DM_TAPE; song.g[G_DPAN] = 20; song.g[G_DOFF] = 12; go_title("DLY SPACE"); break;
     default: break;
     }
 }

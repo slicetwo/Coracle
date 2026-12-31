@@ -594,6 +594,7 @@ static uint8_t stk_full, col_dim;
 static uint32_t stk_sh;                          /* ((Coracle 1.5.0) the room a squashed panel goes into (stk_full) */                /* (col_dim: a row SELECT is not on: its labels DIM) */
 static uint32_t col_dy;                          /* (the cards drawn: their row's offset) */
 static uint32_t stk_rows(uint32_t *r);
+static uint32_t stk_skip;                               /* ((1.8) stk_rows: the rows scrolled past, above the four shown */
 static uint32_t card_h(void) { return large_kind() == LK_TALL ? LG_CARD_H : CARD_H; }
 static uint32_t graph_y(void)
 {
@@ -1974,6 +1975,8 @@ static uint32_t stk_rows(uint32_t *r)
     if (!on || large_kind() == LK_TALL)
         return 0;
     n = page_rows(ui.page, r);
+    stk_skip = *r > 3u ? *r - 3u : 0u;                  /* ((1.8) more than 4 rows (GLO > DELAY in TAPE, MULTI: 5): the */
+    *r -= stk_skip;                                     /* four shown scroll with the row on, it the last of them) */
     return n >= 2u ? (n > 4u ? 4u : n) : 0u;
 }
 

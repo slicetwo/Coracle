@@ -977,14 +977,18 @@ static int grd_lit(const page_t *pg, uint32_t c)
 }
 static void stk_cards(void)
 {
-    uint32_t r, n = stk_rows(&r), h, j, k = 0, c;
+    uint32_t r, n = stk_rows(&r), h, j, k = 0, c, sk;
     col_dy = n ? r * STK_P : 0u;
     if (!n)
         return;
     h = page_of_row(ui.page);
-    for (j = h; j < NPAGES && (j == h || page_row(j)) && k < 4u; j++) {
+    for (j = h, sk = stk_skip; j < NPAGES && (j == h || page_row(j)) && k < 4u; j++) {
         if (!page_visible(j))
             continue;
+        if (sk) {                                       /* ((1.8) scrolled past: stk_rows) */
+            sk--;
+            continue;
+        }
         if (j != ui.page)
             for (c = 0; c < 4u; c++) {
                 int16_t *vp;
@@ -1778,7 +1782,7 @@ static void ui_draw_page(uint32_t counting)
     lfox_view = (uint8_t)(!ui.home && !ui.layer && ui.page < NPAGES && cur_page()->graph == GR_LFOX ? song.sel + 1u : 0u);
     {   /* ((Coracle 1.4) stacked rows: another layout (rows shown, the row on, the track's outline): all drawn again */
         static uint32_t stk_key;
-        uint32_t r, n = stk_rows(&r), k = n ? (n | r << 3 | song.sel << 6 | page_of_row(ui.page) << 10) + 1u : 0u;
+        uint32_t r, n = stk_rows(&r), k = n ? (n | r << 3 | song.sel << 6 | page_of_row(ui.page) << 10 | stk_skip << 18) + 1u : 0u;
         if (k != stk_key) {
             stk_key = k;
             ui.force = 1;
