@@ -329,12 +329,40 @@ static void boot_keys(void)
           ref > 100.0 && fabs(quiet - ref) < 1e-9 && silent == 0.0);
 }
 
+/* ((Coracle 1.8) voice.c lfo_bend: SYNC's RATE. Noon (60 .. 68) the synced speed exactly; full left half, full right
+ * double, a curve (fine near noon); back at noon the phase comes back onto the beat's, an eighth faster at most */
+static void lfo_bend_test(void)
+{
+    const uint32_t inc = 3000000u;
+    int32_t dr = 0, r;
+    uint32_t i, ph = 0, ref = 0, top = 0;
+    int ok = lfo_bend(inc, 64, &dr) == inc && lfo_bend(inc, 60, &dr) == inc && lfo_bend(inc, 68, &dr) == inc && !dr;
+    check("(1.8) LFO SYNC: RATE at noon (60 .. 68) the synced speed exactly", ok);
+    r = (int32_t)lfo_bend(inc, 0, &dr); dr = 0;
+    ok = abs(r - (int32_t)inc / 2) < (int32_t)inc / 200;
+    r = (int32_t)lfo_bend(inc, 127, &dr); dr = 0;
+    ok &= abs(r - 2 * (int32_t)inc) < (int32_t)inc / 100;
+    r = (int32_t)lfo_bend(inc, 72, &dr); dr = 0;
+    ok &= r > (int32_t)inc && r < (int32_t)(inc + inc / 100);   /* (near noon: fine) */
+    check("  full left half the speed, full right double, 8 past noon under 1 % faster", ok);
+    for (i = 0; i < 400u; i++) {                       /* bent right a while, then back at noon */
+        uint32_t u = lfo_bend(inc, i < 100u ? 100 : 64, &dr);
+        ph += u;
+        ref += inc;
+        if (i >= 100u && u > top)
+            top = u;
+    }
+    check("  bent, then back at noon: on the beat's phase again (no jump: an eighth faster at most)",
+          ph == ref && dr == 0 && top <= inc + inc / 8u);
+}
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
     usb_level();
     boot_keys();
     overload(); dma();
+    lfo_bend_test();
     printf(bad ? "audio: %d FAILED\n" : "audio: all passed\n", bad);
     return bad != 0;
 }

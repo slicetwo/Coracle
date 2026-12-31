@@ -16,6 +16,7 @@ static struct {
     uint32_t rs;                         /* the hiss's own generator (never the shared rng: renders) */
     uint32_t rc;                         /* REVERSE: where in its TIME */
     uint32_t rw0;                        /* REVERSE: where the line was as this TIME began */
+    uint32_t rcp;                        /* ((1.8) REVERSE: the TIME before's length (OFFSET's late side reads on in it) */
 } dm;
 
 static void dly_modes_reset(void)
@@ -70,15 +71,18 @@ static inline int32_t dly_step(int32_t t)
 }
 
 /* MONO with DLY TIME modulated: as dly_mono, the line read between samples as its length glides */
-static __attribute__((noinline)) void dly_mono_mod(const int32_t *in, int32_t *wet, uint32_t n, int32_t fb, int32_t col,
-                                                   int32_t dmix, uint32_t dl)
+static __attribute__((noinline)) void dly_mono_mod(const int32_t *in, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
+                                                   int32_t col, int32_t dmix, uint32_t dl)
 {
     uint32_t i, L = fx.dlen, w = fx.dly_w % L;
-    int32_t t = dly_target(dl);
+    int32_t t = dly_target(dl), o;
     if (!fx.dlq)
         fx.dlq = (int32_t)dl << 8;
+    o = dlo && (uint32_t)(t >> 8) + dlo + 4u < L ? (int32_t)dlo << 8 : 0;   /* ((1.8) OFFSET's late side) */
     for (i = 0; i < n; i++) {
-        int32_t x = dget(w, dly_step(t), L), f = dly_fbf(x, col);   /* ((ms12) DLY TONE's, or COLOR's as before) */
+        int32_t q = dly_step(t), x = dget(w, q, L), f = dly_fbf(x, col);   /* ((ms12) DLY TONE's, or COLOR's as before) */
+        if (o)
+            dly_late(&wet[i], &sd[i], mulq15(x << 1, dmix), mulq15(dget(w, q + o, L) << 1, dmix));
         dly_buf[w] = (int16_t)clamp((in[i] >> 1) + rm_mulz(f, fb), -32768, 32767);   /* ((Coracle 1.4) towards 0 */
         w = w + 1u == L ? 0u : w + 1u;
         wet[i] += mulq15(x << 1, dmix);
@@ -96,23 +100,26 @@ static inline int32_t dm_sat(int32_t x, int32_t g, int32_t kc)
     return mulq15z((3 * v - v3) >> 1, kc);   /* ((ms12.1) towards 0: no offset held round the loop) */
 }
 
-static __attribute__((noinline)) void dly_tape(const int32_t *in, int32_t *wet, uint32_t n, int32_t fb, int32_t col,
-                                               int32_t dmix)
+static __attribute__((noinline)) void dly_tape(const int32_t *in, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
+                                               int32_t col, int32_t dmix)
 {
     uint32_t i, L = fx.dlen, w = fx.dly_w % L;
     int32_t wow = clamp(FXG(G_DA), 0, 127), flut = clamp(FXG(G_DB), 0, 127);
     int32_t g = 4096 + clamp(FXG(G_DC), 0, 127) * 96, age = clamp(FXG(G_DD), 0, 127);
     int32_t kc = (int32_t)((2u << 27) / (3u * (uint32_t)g));   /* (Q15: 2 / (3 g / 4096)) */
-    int32_t ka = 32767 - age * 200, t = dly_target(delay_samples());
+    int32_t ka = 32767 - age * 200, t = dly_target(delay_samples()), o;
     t = clamp(t, 40 << 8, ((int32_t)L - 48) << 8);      /* (room for the wow either way) */
     if (!fx.dlq)
         fx.dlq = t;
+    o = dlo && (uint32_t)(t >> 8) + dlo + 100u < L ? (int32_t)dlo << 8 : 0;   /* ((1.8) OFFSET's late side) */
     for (i = 0; i < n; i++) {
         int32_t q, x, y, f;
         dm.ph[0] += 48695u;                             /* WOW 0.5 Hz, FLUTTER 6.3 Hz */
         dm.ph[1] += 613566u;
         q = dly_step(t) + ((osc_sine(dm.ph[0]) * wow) >> 9) + ((osc_sine(dm.ph[1]) * flut) >> 12) + (34 << 8);
         x = dget(w, q, L);
+        if (o)
+            dly_late(&wet[i], &sd[i], mulq15(x << 1, dmix), mulq15(dget(w, q + o, L) << 1, dmix));
         f = dx.on ? dly_fbf(x, col) : (fx.dly_lp = x + rm_mulz(fx.dly_lp - x, 32767 - col));   /* ((ms12.1) COLOR towards 0 */
         dm.lp2 = f + rm_mulz(dm.lp2 - f, 32767 - ka);   /* (AGE: darker each time round; (Coracle 1.4) towards f, to
                                                          * exact silence: a step rounded towards 0 stopped at -1) */
@@ -130,8 +137,13 @@ static __attribute__((noinline)) void dly_tape(const int32_t *in, int32_t *wet, 
     fx.dly_w = w;
 }
 
-static __attribute__((noinline)) void dly_reverse(const int32_t *in, int32_t *wet, uint32_t n, int32_t fb, int32_t col,
-                                                  int32_t dmix)
+/* ((1.8) a TIME's fade in and out at its sample j, of c, fade fd) */
+static int32_t rv_gain(uint32_t j, uint32_t c, uint32_t fd)
+{
+    return j < fd ? (int32_t)(j * 32767u / fd) : c - j < fd ? (int32_t)((c - j) * 32767u / fd) : 32767;
+}
+static __attribute__((noinline)) void dly_reverse(const int32_t *in, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
+                                                  int32_t col, int32_t dmix)
 {
     static uint32_t held;                            /* (0.5.8) a TIME ends as long as it began: another length from the next */
     uint32_t i, L = fx.dlen, w = fx.dly_w, nx = delay_samples(), ch, fd;
@@ -144,12 +156,25 @@ static __attribute__((noinline)) void dly_reverse(const int32_t *in, int32_t *we
         if (dm.rc >= ch) {                              /* a TIME begins: the one before it, backwards */
             dm.rc = 0;
             dm.rw0 = w;
+            dm.rcp = ch;
             ch = held = nx;
             fd = ch / 4u > 512u ? 512u : ch / 4u + 1u;
         }
         x = dly_buf[dwrap((int32_t)dm.rw0 - 1 - (int32_t)dm.rc, L)];
-        g = dm.rc < fd ? (int32_t)(dm.rc * 32767u / fd) : ch - dm.rc < fd ? (int32_t)((ch - dm.rc) * 32767u / fd) : 32767;
+        g = rv_gain(dm.rc, ch, fd);
         x = mulq15(x, g);
+        if (dlo) {                                      /* ((1.8) OFFSET: the late side where this was dlo ago: in this
+                                                         * TIME, or the one before (gone: nothing) */
+            uint32_t p = dm.rcp;
+            int32_t y = 0;
+            if (dm.rc >= dlo)
+                y = mulq15(dly_buf[dwrap((int32_t)dm.rw0 - 1 - (int32_t)(dm.rc - dlo), L)], rv_gain(dm.rc - dlo, ch, fd));
+            else if (dlo - dm.rc <= p && dm.rc + 2u * p + 2u < L) {
+                uint32_t j = p - (dlo - dm.rc), pf = p / 4u > 512u ? 512u : p / 4u + 1u;
+                y = mulq15(dly_buf[dwrap((int32_t)dm.rw0 - (int32_t)p - 1 - (int32_t)j, L)], rv_gain(j, p, pf));
+            }
+            dly_late(&wet[i], &sd[i], mulq15(x << 1, dmix), mulq15(y << 1, dmix));
+        }
         dm.rc++;
         dly_buf[w] = (int16_t)clamp((in[i] >> 1) + rm_mulz(dly_fbf(x, col), fb), -32768, 32767);
         w = w + 1u == L ? 0u : w + 1u;
@@ -168,6 +193,25 @@ static __attribute__((noinline)) void dly_multi(const int32_t *in, int32_t *wet,
     int32_t spr = clamp(FXG(G_DB), 0, 127) * 258, t = dly_target(delay_samples());
     if (!fx.dlq)
         fx.dlq = t;
+    if (dlo && (uint32_t)(t >> 8) + dlo + 4u < L) {     /* ((1.8) OFFSET: the late side's taps further back */
+        int32_t o = (int32_t)dlo << 8;
+        for (i = 0; i < n; i++) {
+            int32_t q = dly_step(t), l = 0, r = 0, x = 0;
+            for (k = 0; k < 4u; k++) {
+                int32_t at = (int32_t)(((uint32_t)q * (MT_AT[pat][k] + 1u)) >> 8), y = dget(w, at, L), y2 = dget(w, at + o, L);
+                int32_t pk = mulq15(MT_PAN[k], spr), e = mulq15(dlo_r ? y : y2, MT_G[k]), f = mulq15(dlo_r ? y2 : y, MT_G[k]);
+                l += e + mulq15(e, pk);
+                r += f - mulq15(f, pk);
+                x = y;
+            }
+            dly_buf[w] = (int16_t)clamp((in[i] >> 1) + rm_mulz(dly_fbf(x, col), fb), -32768, 32767);
+            w = w + 1u == L ? 0u : w + 1u;
+            wet[i] += mulq15((l + r) >> 1, dmix);
+            sd[i] += mulq15((l - r) >> 1, dmix);
+        }
+        fx.dly_w = w;
+        return;
+    }
     for (i = 0; i < n; i++) {
         int32_t q = dly_step(t), m = 0, s = 0, x = 0;
         for (k = 0; k < 4u; k++) {
@@ -185,24 +229,47 @@ static __attribute__((noinline)) void dly_multi(const int32_t *in, int32_t *wet,
 }
 
 /* the MODE running, its block (its return added to wet, a stereo one's difference to sd) */
+static void dly_mode(const int32_t *in, const int32_t *inr, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
+                     int32_t col, int32_t dmix);
+static int32_t dly_pw[CTL], dly_ps[CTL];                /* ((1.8) PAN: the return apart (.bss) */
 static void dly_run(const int32_t *in, const int32_t *inr, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
                     int32_t col, int32_t dmix)
 {
+    int32_t pan = sd ? clamp(FXG(G_DPAN), -64, 63) : 0, off = sd ? dly_off() : 0;
     if (fx.dlen != DLY_LEN && fx.dlen != DLY_PLATE)     /* (a state zeroed outside: the full line) */
         fx.dlen = DLY_LEN;
+    dlo = (uint32_t)(off < 0 ? -off : off), dlo_r = off > 0;   /* ((Coracle 1.8) DLY SPACE: OFFSET, every MODE's */
+    if (pan) {                                          /* PAN: the return's balance, its left and right apart */
+        int32_t gl = pan > 0 ? 32767 - pan * 512 : 32767, gr = pan < 0 ? 32767 + pan * 512 : 32767;
+        int32_t a = (gl + gr) >> 1, b = (gl - gr) >> 1;
+        uint32_t i;
+        for (i = 0; i < n; i++)
+            dly_pw[i] = dly_ps[i] = 0;
+        dly_mode(in, inr, dly_pw, dly_ps, n, fb, col, dmix);
+        for (i = 0; i < n; i++) {
+            wet[i] += mulq15(dly_pw[i], a) + mulq15(dly_ps[i], b);
+            sd[i] += mulq15(dly_pw[i], b) + mulq15(dly_ps[i], a);
+        }
+        return;
+    }
+    dly_mode(in, inr, wet, sd, n, fb, col, dmix);
+}
+static void dly_mode(const int32_t *in, const int32_t *inr, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
+                     int32_t col, int32_t dmix)
+{
     switch (fx.dmode) {
     case DM_MONO:
-        dly_mono(in, wet, n, fb, col, dmix);
+        dly_mono(in, wet, sd, n, fb, col, dmix);
         break;
     case DM_STEREO:
     case DM_PING:
         dly_stereo(in, inr, wet, sd, fb, col, dmix);
         break;
     case DM_TAPE:
-        dly_tape(in, wet, n, fb, col, dmix);
+        dly_tape(in, wet, sd, n, fb, col, dmix);
         break;
     case DM_REVERSE:
-        dly_reverse(in, wet, n, fb, col, dmix);
+        dly_reverse(in, wet, sd, n, fb, col, dmix);
         break;
     default:
         dly_multi(in, wet, sd, n, fb, col, dmix);

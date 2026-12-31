@@ -6,7 +6,7 @@
  *   - sm_join: a sound that changes at once (another preset, a WAVE, the FILTER's MODE ..) leaves its wave somewhere else from
  *     one sample to the next. The difference is taken in at that sample and let go over the next 5 ms: the wave goes on
  *     from where it was. Only when what the sound is made of changed, and only a step larger than the wave itself makes */
-static struct { int32_t v[6]; struct { int32_t z[4], o; uint32_t sig, snd; uint8_t f; } j[2]; uint8_t on; } smt[NTRK];   /* (j: the track, SPREAD's side) */
+static struct { int32_t v[6]; struct { int32_t z[4], o; uint32_t sig, snd; uint8_t f; } j[2]; uint8_t on, dn; } smt[NTRK];   /* (j: the track, SPREAD's side) */
 enum { SM_PAN, SM_CHO, SM_DLY, SM_REV, SM_SPR, SM_LVL };
 /* a track's six for this block, on their way to where they are set: q[]; its PAN back */
 static __attribute__((noinline)) int32_t sm_set(const track_t *t, int32_t *q)
@@ -30,11 +30,17 @@ static __attribute__((noinline)) void sm_rest(uint32_t k)   /* the part silent: 
     memset(&smt[k], 0, sizeof smt[k]);
 }
 /* no voice left, but the wave was not at 0 (a sound changed under it): one more block and more, till it is there */
+/* ((Coracle 1.8) no longer than 4 blocks (3 ms): the part faded to 0 over them (sm_join), then silent. A DIST or INSERT
+ * that leaves a DC kept it running for ever, never silent) */
 static __attribute__((noinline)) int sm_left(uint32_t k)
 {
     int32_t z = smt[k].j[0].z[0];
+    if (smt[k].dn)
+        return --smt[k].dn != 0;
     smt[k].j[0].sig = smt[k].j[1].sig = 0;
-    return smt[k].j[0].o || z > 8 || z < -8;
+    if (smt[k].j[0].o || z > 8 || z < -8)
+        return smt[k].dn = 4;
+    return 0;
 }
 static uint32_t sm_sig(const track_t *t)             /* what the sound is made of */
 {
@@ -66,6 +72,9 @@ static __attribute__((noinline)) void sm_join(const track_t *t, int32_t *b, uint
         for (i = 0; i < n; i++)
             b[i] = (b[i] >> 5) * (int32_t)(f * 32u + (i < 32u ? i : 31u)) / 3;
     }
+    if (smt[k].dn)                                      /* ((1.8) the last blocks: down to 0, dn/4 .. (dn-1)/4 */
+        for (i = 0; i < n; i++)
+            b[i] = (int32_t)(((int64_t)b[i] * (int32_t)((((uint32_t)smt[k].dn - 1u) * n + n - i) * 8192u / n)) >> 15);
     if (o)
         for (i = 0; i < n && o; i++) {
             b[i] += o;

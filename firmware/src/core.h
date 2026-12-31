@@ -214,6 +214,8 @@ enum {                          /* global parameters */
     G_DFILT, G_DRES, G_DXRSV,   /* .. DLY TONE: the feedback's FILTER (LP BP HP at COLOR), its RES; (ms21) G_DXRSV was DIFFUSE:
                                  * gone, its GSID kept (a record's read and passed over) */
     G_RLOW, G_RHIGH, G_RDUCK,   /* .. REV TONE: the reverb's LOW CUT, HIGH CUT (its send), DUCK */
+    G_DPAN, G_DOFF, G_DOFN, G_DOUNIT,   /* ((Coracle 1.8) DLY SPACE: the return's PAN; OFFSET, one side's repeats later
+                                 * (+ the right, - the left): in ms (G_DOFF) or a note value (G_DOFN), by OFF UNIT */
     G_M1, G_M8 = G_M1 + 7,      /* (mutable-seq) the 8 MACROs (mod.c: sources M1..M8, destinations MACRO 1..8); not by
                                  * GSID: SKF4 is full, a project keeps them in its REPS bytes' spare bits (project.c) */
     G_COUNT

@@ -43,7 +43,19 @@ static fxs_t fxs_rev, fxs_dly, fxs_cho;
 static int16_t fxg[G_COUNT];
 static uint8_t fxg_on;                   /* (some slot on the FX: fxg; none: song.g as it is) */
 #define FXG(id) (fxg_on ? fxg[id] : song.g[id])
-static void dly_mono_mod(const int32_t *in, int32_t *wet, uint32_t n, int32_t fb, int32_t col, int32_t dmix, uint32_t dl);
+static void dly_mono_mod(const int32_t *in, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb, int32_t col, int32_t dmix,
+                         uint32_t dl);
+/* ((Coracle 1.8) DLY SPACE's OFFSET this block: how much later the late side's repeats are (samples at 44.1 kHz), and
+ * which side (dlo_r: the right; else the left). 0: none, every MODE as before */
+static uint32_t dlo;
+static uint32_t dlo_r;
+/* the late side's echo l and the early one's e (both as added to wet already, e): the sides apart */
+static inline void dly_late(int32_t *wet, int32_t *sd, int32_t e, int32_t l)
+{
+    int32_t d = (l - e) >> 1;
+    *wet += d;
+    *sd += dlo_r ? -d : d;
+}
 static uint32_t dly_glide(uint32_t dl);
 static void dly_modes_reset(void);
 static void dly_run(const int32_t *in, const int32_t *inr, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
@@ -406,6 +418,19 @@ static uint32_t delay_samples(void)
                  d - 10u < 3u ? (beat_samples() * 3u) >> DIV_DOT[d - 10u] : div_samples(d);
     uint32_t L = fx.dlen == DLY_PLATE ? DLY_PLATE : DLY_LEN;   /* ((mutable-seq) PLATE's layout: its line) */
     return s < 16u ? 16u : s >= L ? L - 1u : s;
+}
+/* ((Coracle 1.8) DLY SPACE's OFFSET, samples (- the left later): OFF UNIT MS, -50 .. 50 ms; SYNC, a note value
+ * (params.c N_DOFN: 96ths of the quarter) */
+static int32_t dly_off(void)
+{
+    static const uint8_t DOFN_96[11] = {4, 6, 8, 9, 12, 16, 18, 24, 32, 36, 48};
+    int32_t k, v;
+    if (song.g[G_DOUNIT]) {
+        k = clamp(song.g[G_DOFN], 0, 22) - 11;
+        v = k ? (int32_t)(beat_samples() * DOFN_96[(k < 0 ? -k : k) - 1] / 96u) : 0;
+        return k < 0 ? -v : v;
+    }
+    return clamp(song.g[G_DOFF], -50, 50) * 441 / 10;
 }
 
 /* ROOM (G_RTYPE 0): 4 damped combs + 2 allpasses (Freeverb-like, mono), added to out */
@@ -900,22 +925,31 @@ static uint32_t dly_tap(uint32_t dl, uint32_t len)    /* (samples of its line, l
         fx.dt_old = fx.dt_cur, fx.dt_cur = dl, fx.dt_g = DFD_ON;
     return fx.dt_cur;
 }
-static __attribute__((noinline)) void dly_mono(const int32_t *in, int32_t *wet, uint32_t n, int32_t fb, int32_t col,
-                                               int32_t dmix)
+static __attribute__((noinline)) void dly_mono(const int32_t *in, int32_t *wet, int32_t *sd, uint32_t n, int32_t fb,
+                                               int32_t col, int32_t dmix)
 {
-    uint32_t i, dl = delay_samples(), L = fx.dlen, w = fx.dly_w % L;   /* ((mutable-seq) L: 65536 (the masks of before, the
-                                                         * same samples) or PLATE's DLY_PLATE) */
+    uint32_t i, dl = delay_samples(), L = fx.dlen, w = fx.dly_w % L, o;   /* ((mutable-seq) L: 65536 (the masks of before,
+                                                         * the same samples) or PLATE's DLY_PLATE) */
     if (fx.tmod || fx.dlq) {                            /* ((mutable-seq) DLY TIME modulated, or gliding back: */
         fx.dt_g = 0;
-        dly_mono_mod(in, wet, n, fb, col, dmix, dl);
+        dly_mono_mod(in, wet, sd, n, fb, col, dmix, dl);
         fx.dt_cur = fx.dlq ? (uint32_t)fx.dlq >> 8 : dl;
         return;
     }
     dl = dly_tap(dl, L);
+    o = dlo && dl + dlo + 2u < L && fx.dt_old + dlo + 2u < L ? dlo : 0u;   /* ((1.8) OFFSET: the late side a read
+                                                         * further back, in the line's room) */
     if (fx.dt_g) {
         for (i = 0; i < n; i++) {
-            int32_t x = dly_buf[w >= dl ? w - dl : w + L - dl], o = dly_buf[w >= fx.dt_old ? w - fx.dt_old : w + L - fx.dt_old], f;
-            x += ((o - x) * (fx.dt_g >> 1)) >> 14;
+            int32_t x = dly_buf[w >= dl ? w - dl : w + L - dl], o2 = dly_buf[w >= fx.dt_old ? w - fx.dt_old : w + L - fx.dt_old], f;
+            int32_t g = fx.dt_g >> 1;
+            x += ((o2 - x) * g) >> 14;
+            if (o) {
+                uint32_t a = dl + o, b = fx.dt_old + o;
+                int32_t y = dly_buf[w >= a ? w - a : w + L - a], yo = dly_buf[w >= b ? w - b : w + L - b];
+                y += ((yo - y) * g) >> 14;
+                dly_late(&wet[i], &sd[i], mulq15(x << 1, dmix), mulq15(y << 1, dmix));
+            }
             fx.dt_g = fx.dt_g > 32 ? fx.dt_g - 32 : 0;
             f = dly_fbf(x, col);
             dly_buf[w] = (int16_t)clamp((in[i] >> 1) + rm_mulz(f, fb), -32768, 32767);
@@ -927,6 +961,10 @@ static __attribute__((noinline)) void dly_mono(const int32_t *in, int32_t *wet, 
     }
     for (i = 0; i < n; i++) {
         int32_t x = dly_buf[w >= dl ? w - dl : w + L - dl], f = dly_fbf(x, col);
+        if (o) {
+            uint32_t a = dl + o;
+            dly_late(&wet[i], &sd[i], mulq15(x << 1, dmix), mulq15(dly_buf[w >= a ? w - a : w + L - a] << 1, dmix));
+        }
         dly_buf[w] = (int16_t)clamp((in[i] >> 1) + rm_mulz(f, fb), -32768, 32767);   /* ((1.4) towards 0) */
         w = w + 1u == L ? 0u : w + 1u;
         wet[i] += mulq15(x << 1, dmix);
@@ -957,16 +995,22 @@ static __attribute__((noinline)) void dly_stereo(const int32_t *inl, const int32
     int32_t kd = 32768 - (2 * col - ((col * col) >> 15));   /* the low-pass for two samples: (1 - c)^2 of the step left */
     int32_t pl = fx.dpl, pr = fx.dpr, mp = fx.dmp, sp = fx.dsp;
     int16_t *bl = dly_buf, *br = dly_buf + H;
+    uint32_t ol, orr, oh;
     fx.dly_w %= H;
     dl = dly_tap(dl, H);
+    oh = dlo / 2u;                                      /* ((1.8) OFFSET: the lines at half the rate) */
+    oh = dl + oh + 2u < H && fx.dt_old + oh + 2u < H ? oh : 0u;
+    ol = dlo_r ? 0u : oh, orr = dlo_r ? oh : 0u;
     for (i = 0; i < HL_NC; i++) {
         int32_t xl = (pl + 2 * inl[2u * i] + inl[2u * i + 1u]) >> 2, xr = (pr + 2 * inr[2u * i] + inr[2u * i + 1u]) >> 2;
-        uint32_t w = fx.dly_w, r = w >= dl ? w - dl : w + H - dl;
-        int32_t yl = bl[r], yr = br[r], m, s;
-        if (fx.dt_g) {
+        uint32_t w = fx.dly_w, r = w >= dl ? w - dl : w + H - dl, a = dl + ol, b = dl + orr;
+        int32_t yl = bl[ol ? (w >= a ? w - a : w + H - a) : r], yr = br[orr ? (w >= b ? w - b : w + H - b) : r], m, s;
+        if (fx.dt_g) {                                  /* ((1.8) OFFSET: the late line read further back, ol / orr */
             uint32_t q = w >= fx.dt_old ? w - fx.dt_old : w + H - fx.dt_old;
-            yl += ((bl[q] - yl) * (fx.dt_g >> 1)) >> 14;
-            yr += ((br[q] - yr) * (fx.dt_g >> 1)) >> 14;
+            uint32_t ql = ol ? (w >= fx.dt_old + ol ? w - fx.dt_old - ol : w + H - fx.dt_old - ol) : q;
+            uint32_t qr = orr ? (w >= fx.dt_old + orr ? w - fx.dt_old - orr : w + H - fx.dt_old - orr) : q;
+            yl += ((bl[ql] - yl) * (fx.dt_g >> 1)) >> 14;
+            yr += ((br[qr] - yr) * (fx.dt_g >> 1)) >> 14;
             fx.dt_g = fx.dt_g > 64 ? fx.dt_g - 64 : 0;
         }
         pl = inl[2u * i + 1u];
@@ -1275,7 +1319,8 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
     uint32_t i, want, plate, rt;
     int32_t fb, col, dmix, depth, gc, gr;
     uint32_t cinc;
-    int32_t *sd = fx.dmode != DM_MONO ? fx_sd : 0;      /* ((2.5) a stereo MODE running: the sides) */
+    int st = fx.dmode != DM_MONO;                       /* ((2.5) a stereo MODE running) */
+    int32_t *sd = st || FXG(G_DPAN) || dly_off() ? fx_sd : 0;   /* (the sides; (1.8) MONO's too with DLY SPACE on) */
     int32_t duck, rduck, rlo, rhi;
     fx_mod();                                           /* ((mutable-seq) the matrix's: fxg) */
     dx_begin();                                         /* ((mutable-seq, ms12) DLY TONE, DRIFT, DUCK, REV TONE */
@@ -1301,7 +1346,7 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
             fx_dret[i] = 0;
         dly_block(dly_in, dly_inr, fx_dret, sd, n, fb, col, 32767, want, plate);
         if (duck)                                       /* ((ms12) DUCK: the echoes down while the send plays) */
-            dx_duck(dly_in, sd ? dly_inr : 0, &dx.denv, &dx.dgain, duck, fx_dret, sd, n);
+            dx_duck(dly_in, st ? dly_inr : 0, &dx.denv, &dx.dgain, duck, fx_dret, sd, n);
         if (sd)
             for (i = 0; i < n; i++)
                 sd[i] = mulq15(sd[i], dmix);
@@ -1315,11 +1360,11 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
         }
     }
     if (fxs_sleep(&fxs_cho, fxs_z32(cho_in, n), n, cho_zero,
-                  (sd && song.g[G_CMODE] != 2) || song.g[G_CMODE] || FXG(G_CFDBK) ? 1u | (song.g[G_CMODE] == 2) << 1 : 0u)) {   /* ((Coracle 1.4) asleep: zeros, its sweep on */
+                  (st && song.g[G_CMODE] != 2) || song.g[G_CMODE] || FXG(G_CFDBK) ? 1u | (song.g[G_CMODE] == 2) << 1 : 0u)) {   /* ((Coracle 1.4) asleep: zeros, its sweep on */
         for (i = 0; i < n; i++)
             wet[i] = 0;
         fx.cho_ph += cinc * n;
-    } else if (sd && song.g[G_CMODE] != 2)              /* ((2.5) a stereo MODE: CHORUS, FLANGER in stereo) */
+    } else if (st && song.g[G_CMODE] != 2)              /* ((2.5) a stereo MODE: CHORUS, FLANGER in stereo) */
         cho_st(cho_in, wet, sd, n, cinc);
     else if (song.g[G_CMODE] || FXG(G_CFDBK))           /* (Skiff phase 9) another MODE, FEEDBACK: cho_mode */
         cho_mode(cho_in, wet, n, cinc);
@@ -1873,7 +1918,7 @@ static void mix_part(track_t *t, uint32_t n SM_DECL)
 #else
     if (track_render(t, b, n))
 #endif
-        t->tail = t->p[P_ITYPE] ? 64 : 16;              /* blocks of DIST / INSERT state to run out after the last
+        t->tail = t->p[P_ITYPE] ? 64 : 16, smt[t - trk].dn = 0;   /* blocks of DIST / INSERT state to run out after the last
                                                          * voice ((1.3) the INSERT's: 46 ms, a flanger's feedback) */
     else if ((!t->tail || !(t->p[P_DIST] | t->p[P_ITYPE]) || !--t->tail) && !slicer_busy(t) && !AUDIO_FAR(sm_left)((uint32_t)(t - trk))) {
         slicer_track(t, 0, n);                          /* (the SLICER's step clock runs on) */

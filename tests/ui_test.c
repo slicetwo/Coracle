@@ -4033,28 +4033,43 @@ static int test_quick_layers(void)
     oct_back();
     btn_up(B_SCL); frame();
     bad += check("  OCT- in SCL: ROOT and SCL as the layer opened", ok && TSEL->p[P_ROOT] == 7 && TSEL->p[P_SCALE] == 2);
-    {   /* (mutable-seq) OCT+ ALL: this track's ROOT and SCALE to every other (a kit's apart), OCT- them all back */
+    {   /* (mutable-seq) OCT+ ALL: this track's ROOT and SCALE ((1.8) QNT, LOCK) to every other (a kit's apart), OCT-
+         * them all back; TRANSP each track's own */
         uint32_t k, kit = NTRK;
-        int16_t r0[NTRK], s0[NTRK];
+        int16_t r0[NTRK], s0[NTRK], q0[NTRK], l0[NTRK], t0[NTRK];
         for (k = 0; k < NTRK; k++) {
             if (k != song.sel && kit == NTRK && drum_track(&trk[k]))
                 kit = k;
+            if (k != song.sel)
+                trk[k].p[P_TRANS] = (int16_t)k;
             r0[k] = trk[k].p[P_ROOT];
             s0[k] = trk[k].p[P_SCALE];
+            q0[k] = trk[k].p[P_QUANT];
+            l0[k] = trk[k].p[P_TLOCK];
+            t0[k] = trk[k].p[P_TRANS];
         }
+        TSEL->p[P_QUANT] = QN_SEQ;
+        TSEL->p[P_TLOCK] = 1;
         btn_down(B_SCL); frame(); key_down(white(3)); key_up(white(3)); frame(); turn(EN_K2, 20);   /* (B HUNG-ish) */
         oct_up_tap();
         ok = 1;
         for (k = 0; k < NTRK; k++)
-            ok &= drum_track(&trk[k]) ? trk[k].p[P_ROOT] == r0[k] && trk[k].p[P_SCALE] == s0[k]
-                           : trk[k].p[P_ROOT] == TSEL->p[P_ROOT] && trk[k].p[P_SCALE] == TSEL->p[P_SCALE];
+            ok &= (drum_track(&trk[k]) ? trk[k].p[P_ROOT] == r0[k] && trk[k].p[P_SCALE] == s0[k] && trk[k].p[P_QUANT] == q0[k]
+                           : trk[k].p[P_ROOT] == TSEL->p[P_ROOT] && trk[k].p[P_SCALE] == TSEL->p[P_SCALE] &&
+                             trk[k].p[P_QUANT] == QN_SEQ && trk[k].p[P_TLOCK] == 1) &&
+                  (k == song.sel || trk[k].p[P_TRANS] == t0[k]);
         ok &= TSEL->p[P_SCALE] == 22 && msg_is("SCALE TO ALL TRACKS");
         oct_back();
         btn_up(B_SCL); frame();
         for (k = 0; k < NTRK; k++)
-            ok &= trk[k].p[P_ROOT] == r0[k] && trk[k].p[P_SCALE] == s0[k];
-        bad += check("  (mutable-seq) OCT+ in SCL: ROOT and SCALE to every track (a kit apart); OCT- every track back",
+            ok &= k == song.sel || (trk[k].p[P_ROOT] == r0[k] && trk[k].p[P_SCALE] == s0[k] && trk[k].p[P_QUANT] == q0[k] &&
+                                    trk[k].p[P_TLOCK] == l0[k]);
+        bad += check("  (1.8) OCT+ in SCL: ROOT, SCALE, QNT, LOCK to every track (a kit apart; TRANSP stays); OCT- back",
                      ok && kit < NTRK);
+        for (k = 0; k < NTRK; k++)
+            trk[k].p[P_TRANS] = 0;
+        TSEL->p[P_QUANT] = q0[song.sel];
+        TSEL->p[P_TLOCK] = l0[song.sel];
     }
 
     /* EDIT: the engines from F3 (NENGINES of them), sound loads with UNDO, INIT with the dialog */

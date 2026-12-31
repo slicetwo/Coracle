@@ -1513,7 +1513,7 @@ static void seq_start(void)
         t->rat_left = t->rat_ties = 0;
         sq[i].alt = 0;                             /* ((2.5) STRUM ALT: DOWN first, every time from PLAY) */
         if (t->p[P_LSYNC] && (t->p[P_LTRIG] || ENGINES[t->engine]->oneshot))   /* (#16) LFO 2 FREE + SYNC: in time */
-            t->lfo_ph = (uint32_t)t->p[P_LPHASE] << 25;   /* with the bars from PLAY ((2.2, #94) a kit's too: its LFO
+            t->lfo_ph = (uint32_t)t->p[P_LPHASE] << 25, lfo_dr[i][0] = 0;   /* with the bars from PLAY ((2.2, #94) a kit's too: its LFO
                                                            * runs free, no note restarts it) */
     }
     song.tick = 0;

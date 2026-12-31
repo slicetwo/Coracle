@@ -98,7 +98,8 @@ static struct {
     uint32_t quiet_t;                  /* LY_QUIET_MS (fm1_ms) */
     uint32_t clr_t;                    /* (Skiff U2) REC's CLEAR key pressed (fm1_ms | 1; 0: none): it clears when held */
     uint8_t mute[NTRK];                /* ((1.3) EDIT: the DRUM lanes' mutes when it opened (eng_drum.c drum_mute; OCT-) */
-    int16_t sall[NTRK][2];             /* ((mutable-seq) SCL: every track's ROOT, SCALE when it opened (OCT+ ALL, OCT-) */
+    int16_t sall[NTRK][4];             /* ((mutable-seq) SCL: every track's ROOT, SCALE ((1.8) QNT, LOCK) when it opened
+                                        * (OCT+ ALL, OCT-) */
 } lys;
 #define LY_BPM (2u * NTRK)             /* lys.v: the BPM's */
 #define LY_QUIET_MS 250u
@@ -272,6 +273,8 @@ static void layer_opened(uint32_t l)
     for (k = 0; l == LAYER_SCL && k < NTRK; k++) {     /* ((mutable-seq) OCT+ ALL's undo) */
         lys.sall[k][0] = trk[k].p[P_ROOT];
         lys.sall[k][1] = trk[k].p[P_SCALE];
+        lys.sall[k][2] = trk[k].p[P_QUANT];
+        lys.sall[k][3] = trk[k].p[P_TLOCK];
     }
     for (k = 0; l == LAYER_GLO && k < NTRK; k++) {
         lys.v[k] = trk[k].p[P_MUTE];
@@ -745,12 +748,14 @@ static uint32_t layer_oct(uint32_t pressed, uint32_t oct)
         ui.force = 1;
         mine = 0;
     }
-    if ((mine & 2u) && lys.l == LAYER_SCL) {            /* ((mutable-seq) OCT+: this track's ROOT and SCALE to every
+    if ((mine & 2u) && lys.l == LAYER_SCL) {            /* ((mutable-seq) OCT+: this track's ROOT and SCALE ((1.8) QNT, LOCK) to every
                                                          * other's, a kit's apart; OCT- puts them all back) */
         for (k = 0; k < NTRK; k++)
             if (k != song.sel && !drum_track(&trk[k])) {
                 trk[k].p[P_ROOT] = TSEL->p[P_ROOT];
                 trk[k].p[P_SCALE] = TSEL->p[P_SCALE];
+                trk[k].p[P_QUANT] = TSEL->p[P_QUANT];   /* ((1.8) its QNT and LOCK too; TRANSP each track's own) */
+                trk[k].p[P_TLOCK] = TSEL->p[P_TLOCK];
             }
         ui_message("SCALE TO ALL TRACKS");
         ui.force = 1;
@@ -799,6 +804,8 @@ static uint32_t layer_oct(uint32_t pressed, uint32_t oct)
             for (k = 0; k < NTRK; k++) {                /* ((mutable-seq) every track's, OCT+ ALL's too) */
                 trk[k].p[P_ROOT] = lys.sall[k][0];
                 trk[k].p[P_SCALE] = lys.sall[k][1];
+                trk[k].p[P_QUANT] = lys.sall[k][2];
+                trk[k].p[P_TLOCK] = lys.sall[k][3];
             }
             for (k = 0; k < 4u; k++)
                 trk[lys.trk % NTRK].p[P_ROOT + k] = lys.v[k];

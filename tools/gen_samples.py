@@ -86,8 +86,9 @@ SET_VARIANTS = [   # (Skiff phase 9) SAMPLE's presets after PERC's slot: (name, 
 
 # PIANO's notes cut to 0.75 s (saves flash), faded out over the last SET_FADE s; (Skiff 1.3) FLUTE's and SAX's to 0.68 s:
 # their sustain loops (from 0.40 s) half as long, 0.28 s (18 KB of flash for 1.3's features)
-SET_KEEP = {"PIANO": 0.75, "FLUTE": 0.68, "SAX": 0.68}
+SET_KEEP = {"PIANO": 0.75, "FLUTE": 0.34, "SAX": 0.68}   # ((Coracle 1.8) FLUTE halved: ~11 KB for 1.8's features
 SET_FADE = {"PIANO": 0.15}
+SET_LOOP = {"FLUTE": 0.20}   # ((Coracle 1.8) a sustain loop's start, s (0.40 the rest): FLUTE's 0.14 s long
 
 _wavs = {}
 
@@ -148,7 +149,7 @@ def cc0_entries(setname, kind):
         x = x[:int(keep * TR)]
         n = len(x)
         if kind == "sus":                            # crossfaded sustain loop in the steady part
-            ls, le, xf = int(0.40 * TR), n - 1, int(0.06 * TR)
+            ls, le, xf = int(SET_LOOP.get(setname, 0.40) * TR), n - 1, int(0.06 * TR)
             for i in range(xf):
                 a = i / xf
                 x[le - xf + i] = x[le - xf + i] * (1 - a) + x[ls - xf + i] * a

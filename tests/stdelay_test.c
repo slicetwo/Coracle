@@ -552,8 +552,69 @@ static void demo(const char *dir, const char *name, int16_t mode, int chorus)
     printf("stdelay: demo %s\n", path);
 }
 
+/* ((Coracle 1.8) DLY SPACE: OFFSET +20 ms, every MODE: a centred burst's echo on the right that much after the left's;
+ * -20 ms the other way; SYNC +1/16 at 120 BPM: 5512 samples. PING: the right's echo (the second) a TIME and the offset
+ * after the left's, +, or both later, -. REVERSE: a TIME later, backwards. PAN hard right: the left 30 dB under. PAN 0
+ * and OFFSET 0: as before (the goldens: bit for bit). Run first: the others leave the buses' state */
+static void test_space(void)
+{
+    static const int16_t MD[6] = {DM_MONO, DM_STEREO, DM_PING, DM_TAPE, DM_REVERSE, DM_MULTI};
+    static const char *const MN[6] = {"MONO", "STEREO", "PING", "TAPE", "REVERSE", "MULTI"};
+    uint32_t m, D, ok = 1, sg, W;
+    char what[200];
+    burst_make();
+    for (m = 0; m < 6u; m++)
+        for (sg = 0; sg < 3u; sg++) {
+            int32_t off = sg == 0 ? 882 : sg == 1 ? -882 : 5512, want = off, got;
+            int32_t tol = MD[m] == DM_TAPE ? 60 : MD[m] == DM_STEREO || MD[m] == DM_PING ? 8 : 3;
+            uint32_t a, b;
+            fresh(MD[m]);
+            song.g[G_DFDBK] = MD[m] == DM_PING ? 60 : 0;
+            song.g[G_DOUNIT] = sg == 2u;
+            song.g[G_DOFF] = sg == 0u ? 20 : -20;
+            song.g[G_DOFN] = 19;                         /* (+1/16) */
+            D = delay_samples();
+            W = MD[m] == DM_PING || MD[m] == DM_REVERSE ? 3u * D + 4000u : D + 9000u;
+            run(0, burst, burst, BURST, W);
+            if (MD[m] == DM_PING) {
+                a = peak_at(L, D / 2u, D * 3u / 2u + 2000u);
+                b = peak_at(R, D * 3u / 2u + 2000u, W);
+                want = (int32_t)D + (off > 0 ? off : 0);
+                got = (int32_t)b - (int32_t)a;
+                ok &= abs((int32_t)a - (int32_t)D - (off < 0 ? -off : 0)) < 1000;   /* (the left's: at TIME (+ -'s)) */
+            } else {
+                a = peak_at(L, D / 2u, W);
+                b = peak_at(R, D / 2u, W);
+                got = (int32_t)b - (int32_t)a;
+            }
+            if (abs(got - want) > tol) {
+                ok = 0;
+                printf("   %s %s: right %d samples after the left, not %d\n", MN[m], sg == 2u ? "SYNC +1/16" : sg ? "-20 ms" : "+20 ms",
+                       got, want);
+            }
+        }
+    check("(1.8) DLY SPACE OFFSET, every MODE: +20 ms the right's echo later, -20 ms the left's, SYNC +1/16 5512 samples", ok);
+    for (ok = 1, m = 0; m < 6u; m++) {
+        double el, er;
+        fresh(MD[m]);
+        song.g[G_DPAN] = 63;
+        D = delay_samples();
+        W = MD[m] == DM_PING || MD[m] == DM_REVERSE ? 3u * D + 4000u : D + 6000u;
+        run(0, burst, burst, BURST, W);
+        el = energy(L, D / 2u, W), er = energy(R, D / 2u, W);
+        if (db(er, el) < 25.0) {
+            ok = 0;
+            printf("   %s: PAN right, the right %.1f dB over the left\n", MN[m], db(er, el));
+        }
+    }
+    check("  PAN hard right, every MODE: the left 25 dB under the right", ok);
+    song.g[G_DPAN] = 0, song.g[G_DOFF] = 0, song.g[G_DOUNIT] = 0, song.g[G_DOFN] = 11;
+    (void)what;
+}
+
 int main(int argc, char **argv)
 {
+    test_space();
     test_mono_identical();
     test_phaser_wrap();
     test_sides();

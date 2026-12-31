@@ -590,8 +590,6 @@ static int card_dead(const page_t *pg, uint32_t c)
     uint32_t id = pg->id[c & 3u];
     if (ENGINES[t->eng_req % NENGINES]->oneshot && (id == P_LPHASE || id == P_LFADE || id == P_LTRIG))
         return 1;                                       /* ((#16) TRIG too: the hits' LFO runs free) */
-    if (id == P_LRATE && t->p[P_LSYNC])                 /* (#16) LFO 2 SYNC on: RATE does nothing */
-        return 1;
     if (id == P_SPRD && trk_vmode(t) != V_POLY && trk_vmode(t) != V_UNISON)   /* ((1.3) SPREAD: POLY / UNISON only) */
         return 1;
     if ((id == P_FMODE || id == P_FNOTE) &&             /* ((2.1) FOLLOW OFF (or itself): MODE, NOTE do nothing; */
@@ -670,6 +668,8 @@ static const char *eng_short(const char *n)           /* an engine's name in fou
             return L[i][1];
     return n;
 }
+static int grd_oct_page(void);                       /* ((1.8) ui_input.c) */
+static int grd_oct_col(const int16_t *g);
 static void draw_foot(void)
 {
     char s[48], pn[16], ti[20];
@@ -719,7 +719,8 @@ static void draw_foot(void)
         sig = str_hash(0x9E3779B9u, s) + ph * 97u + (song.seq_mode ? ui.cursor : 0xFFu) * 3001u + steps_hash(t) +
               (ui.home ? 0u : page_icon(pg)) * 7121u +
               ui.bank * 7u + (uint32_t)t->p[P_SLEN] * 13u + list_mode() * 9173u + (ui.edge_t != 0) * 5501u +
-              ui_hints_off * 3301u + (rows ? str_hash(0x5E1u, rh) : 0u);
+              ui_hints_off * 3301u + (rows ? str_hash(0x5E1u, rh) : 0u) +
+              (rows && grd_oct_page() ? 0x0C7u + (uint32_t)grd_oct_col(grd[song.sel % NTRK]) * 59u : 0u);
     }
     if (act_cols()) {                                  /* the hint, and whether OCT+ would act */
         char ha[24], hb[16];
@@ -831,6 +832,8 @@ static void draw_foot(void)
             x = cv_text(x, ly, &AF_S, N_GSEEK[i], i == (uint32_t)grd[song.sel % NTRK][GV_MODE] ? T_TRK(song.sel) : T_DIM) + 14;
     } else if (rows && !tiles) {                       /* ((Coracle 1.3) a page with rows: SELECT's next one */
         hx = cv_key_hint(8, ly - KC_TY, KC_SELECT, rh, 1, T_BG);
+        if (grd_oct_page())                            /* ((1.8) CARTESIUS's NOTES: what OCT- / OCT+ move */
+            hx = cv_text(hx + 12, ly, &AF_S, grd_oct_col(grd[song.sel % NTRK]) ? "OCT-/+ COLUMN" : "OCT-/+ ROW", T_MID);
     } else if (tiles && !ui_hints_off) {               /* (Skiff 2.0) NOTES, FEEL: PRESETS the cursor (SHIFT + PRESETS, the
                                                         * selection: SHIFT's map); NOTES' keys (REC off: they pick, on:
                                                         * they write); PATTERN's PRESETS */
@@ -1691,6 +1694,7 @@ static void ui_draw(void)
 {
     static uint8_t counting;
     ui.frame++;
+    ins_fit_all();                                      /* ((1.8) the INSERT's A B C in its TYPE's ranges) */
     if (ui.take_t)                                      /* (Skiff: the TAKE box, ui_take.c) */
         ui.take_t--;
     if (ui.undo_w)                                      /* (Skiff: the undo window, ui.c undo_step) */

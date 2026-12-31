@@ -165,12 +165,12 @@ The user: "The order of sequencer pages is still whacky." The plan (settled 2026
 Both pages have two rows, but SEQUENCE draws the grid and patterns at a different size from X Y (ui_graph.c draw_graph:
 X Y is drawn "for its room", unsquashed; SEQUENCE through seq_cart_page). Draw them the same way.
 
-## 12. CART NOTES: a footer tip for OCT− / OCT+ (asked 2026-12-30, for the next build)
+## 12. CART NOTES: a footer tip for OCT− / OCT+ (asked 2026-12-30, for the next build) — done in 1.8.0
 
 On CARTESIUS's NOTES page OCT moves the row or column (ui_input.c grd_oct) but nothing says so. Add a hint, e.g.
 "OCT-/+: ROW" or "OCT-/+: COLUMN" by which way it would move, beside SELECT's.
 
-## 13. The smooth patch (clicks, pops, speed; asked 2026-12-30, for the next build)
+## 13. The smooth patch (clicks, pops, speed; asked 2026-12-30, for the next build) — done in 1.8.0
 
 `docs/plans/patches/coracle-1.7.0-smooth.patch` (from Korakle 0.6.1; its notes beside it). One commit on 1.7.0: fades for
 engine, preset, filter, DIST and insert changes (`smooth.c`, included by `fx.c`), LEVEL PAN SPREAD and the sends glide,
@@ -186,7 +186,7 @@ When it goes in:
   (FLANGER FDBK 123 of 96, SYNC −2: its random seeds 20, 42).
 - Not tried on a unit. The version stays v1.7.0 in it: set the next number.
 
-## 14. Delay: PAN and a stereo OFFSET (asked 2026-12-30, for the next build; design settled)
+## 14. Delay: PAN and a stereo OFFSET (asked 2026-12-30, for the next build; design settled) — done in 1.8.0
 
 A new row under GLO > DLY MORE, DLY SPACE: PAN, OFFSET, OFF UNIT (G_ values, saved with the project).
 - PAN: the delay return's balance, every MODE (MONO, TAPE, REVERSE: places the echoes; STEREO, PING, MULTI: tilts them).
@@ -198,14 +198,14 @@ A new row under GLO > DLY MORE, DLY SPACE: PAN, OFFSET, OFF UNIT (G_ values, sav
   triplets and dotted between, as DELAY's TIME).
 - Check the cost against the ~2.2 KB flash left after item 13.
 
-## 15. Synced LFOs: RATE an offset (asked 2026-12-30, for the next build)
+## 15. Synced LFOs: RATE an offset (asked 2026-12-30, for the next build) — done in 1.8.0
 
 With SYNC on (LFO 1, LFO 2..4), RATE bends the synced speed: noon exactly in sync; a curve, fine near noon, out to
 half speed (full left) and double (full right). Automatable, so speed changes glide. Back at noon it re-locks to the
 beat (catches up quietly). Factory sounds with SYNC on and RATE off noon: set RATE to noon in their presets, so they
 sound as before.
 
-## 16. Flash: FLUTE's samples halved (asked 2026-12-30, for the next build)
+## 16. Flash: FLUTE's samples halved (asked 2026-12-30, for the next build) — done in 1.8.0
 
 The room items 13 - 15 need (about 2.2 KB is left after 13). tools/gen_samples.py: FLUTE's notes 0.68 s -> 0.34 s
 (SET_KEEP), the sustain loop from 0.20 s instead of 0.40 s (the 0.06 s crossfade kept), so the loop is 0.14 s.
@@ -214,13 +214,13 @@ The room items 13 - 15 need (about 2.2 KB is left after 13). tools/gen_samples.p
   (0.24 s) and keep it 0.10 s.
 - Changes only SAMPLE sounds on FLUTE: regenerate their sound-regression goldens.
 
-## 17. SCALE to all tracks: QNT and LOCK too (asked 2026-12-30, for the next build)
+## 17. SCALE to all tracks: QNT and LOCK too (asked 2026-12-30, for the next build) — done in 1.8.0
 
 Held SCL + OCT+ (ui_layer.c layer_oct, "SCALE TO ALL TRACKS") copies this track's ROOT and SCALE to every other track
 (kits apart). Copy P_QUANT and P_TLOCK as well; TRANSP stays each track's own. OCT- still puts them all back (check it
 restores QNT and LOCK too). Update the ui_test that covers it.
 
-## 18. CART NOTES, CART STEPS: SELECT the usual way round (asked 2026-12-30, for the next build)
+## 18. CART NOTES, CART STEPS: SELECT the usual way round (asked 2026-12-30, for the next build) — done in 1.8.0
 
 1.7's page_order (ui.c) reversed these pages' rows, so turning SELECT right climbs the grid (1-4 up to 13-16): the
 other way from every page. Drop the reversal: right goes down the screen (13-16 .. 1-4), left goes up. The pages still

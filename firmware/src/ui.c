@@ -1473,13 +1473,10 @@ static void open_global(void)
 /* (Skiff phase 8, DESIGN.md rule 3) SELECT: the page before (dir < 0) or after this one in its family, in the order its
  * button steps them (GLO's MIXER, then GLOBAL and SYSTEM: one family), the ends where they are (no wrap); 1 = moved */
 static uint32_t page_group(uint32_t i) { return PAGES[i].fam == FAM_TRK ? FAM_GLO : PAGES[i].fam; }
-/* ((1.7) CARTESIUS's NOTES, STEPS: a coordinate grid, 13 - 16 on top; their head (13 - 16) the page's index, the bottom
- * row (1 - 4) three on: SELECT from the bottom up) */
+/* ((1.8) CARTESIUS's NOTES, STEPS as every page: SELECT right goes down the screen, 13 - 16 .. 1 - 4; they open on
+ * 1 - 4, the bottom row (open_family)) */
 static int32_t page_order(uint32_t i)
 {
-    uint32_t h = grd_grid_head(i);
-    if (h--)
-        return (int32_t)(2u * h + 3u - i);           /* (the rows the other way round: 1 - 4 first) */
     return PAGES[i].fam == FAM_TRK ? -1 : (int32_t)i;
 }
 /* ((Coracle 1.3) a page's rows (page_t.row): the page they are of; that page's shown rows, *r the one i is of them

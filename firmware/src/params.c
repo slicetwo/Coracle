@@ -90,7 +90,12 @@ static const char *const N_NOTE[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", 
 static const char *const N_DASH[] = {"--"};
 static const char *const N_RTYPE[] = {"ROOM", "SPRING", "HALL", "PLATE"};   /* ((mutable-seq) PLATE: fx_plate.c) */   /* G_RTYPE: the reverb bus's model (fx.c) */
 static const char *const N_CMODE[] = {"CHORUS", "FLANGER", "PHASER"};   /* (Skiff phase 9) G_CMODE (fx.c cho_mode) */
-static const char *const N_DSYNC[] = {"SYNC", "FREE"};   /* ((mutable-seq, ms12) G_DSYNC) */
+static const char *const N_DSYNC[] = {"SYNC", "FREE"};
+/* ((Coracle 1.8) DLY SPACE's OFFSET as a note value, shortest out from the middle (0): fx.c DOFN_96 */
+static const char *const N_DOFN[] = {"-1/8", "-1/16D", "-1/8T", "-1/16", "-1/32D", "-1/16T", "-1/32", "-1/64D", "-1/32T",
+                                     "-1/64", "-1/64T", "0", "+1/64T", "+1/64", "+1/32T", "+1/64D", "+1/32", "+1/16T",
+                                     "+1/32D", "+1/16", "+1/8T", "+1/16D", "+1/8"};
+static const char *const N_DOUNIT[] = {"MS", "SYNC"};   /* ((mutable-seq, ms12) G_DSYNC) */
 static const char *const N_DFILT[] = {"LP", "BP", "HP"};   /* (G_DFILT) */
 static const char *const N_DMODE[] = {"MONO", "STEREO", "PING", "TAPE", "REVERSE",
                                       "MULTI"};   /* ((mutable-seq) TAPE ..: fx_dly.c) */        /* (2.5) G_DMODE: DM_MONO .. DM_PING (fx.c) */
@@ -348,6 +353,10 @@ static const param_desc_t GP[G_COUNT] = {
     [G_DMS] = PD("MS", F_TIME, 0, 100, 80),        /* its default the delay as before) */
     [G_DDRIFT] = PD("DRIFT", F_PCT, 0, 127, 0),
     [G_DDUCK] = PD("DUCK", F_PCT, 0, 127, 0),
+    [G_DPAN] = PD("PAN", F_BIPCT, -64, 63, 0),     /* ((Coracle 1.8) DLY SPACE: fx.c dly_space */
+    [G_DOFF] = {"OFFSET", 0, -50, 50, 0, F_INT, U_MS},
+    [G_DOFN] = PE("OFFSET", N_DOFN, 11),
+    [G_DOUNIT] = PE("OFF UNIT", N_DOUNIT, 0),
     [G_DFILT] = PE("FILTER", N_DFILT, 0),
     [G_DRES] = PD("RES", F_PCT, 0, 127, 0),
     [G_DXRSV] = PD("-", F_PCT, 0, 0, 0),                /* ((ms21) was DIFFUSE: on no page) */
@@ -462,11 +471,11 @@ static const param_desc_t *track_desc(const track_t *t, uint32_t id)
  * lock, a MIDI CC): param_desc_of's, but the generator block's as its generator names it (track_desc), not TP's: a
  * Grids MAP X of 64 is no EUCLID HITS of 64 (0..32) */
 static const param_desc_t *param_desc_of(uint32_t e, uint32_t id);
+/* ((Coracle 1.8) and every other value as the track names it now (track_desc): the INSERT's A B C by its TYPE, an
+ * engine's mode-dependent ones (ANALOG's DETUNE, its SYNC), ENV SYNC's times. A lock of before into today's range) */
 static const param_desc_t *trk_desc_fit(const track_t *t, uint32_t id)
 {
-    if (id >= P_G0 && id <= P_G23)
-        return track_desc(t, id);
-    return param_desc_of(eng_idx(t->eng_req), id);
+    return track_desc(t, id);
 }
 
 /* the descriptor of parameter id for engine e without the engine's desc hook (the device display
@@ -521,6 +530,17 @@ static int32_t param_fit(const param_desc_t *d, int32_t v)
 {
     v = clamp(v, d->min, d->max);
     return d->names == N_DRUM_KIT ? enum_orig(d, v) : v;
+}
+/* ((Coracle 1.8) the INSERT's A B C in its TYPE's ranges, however TYPE or they came to be (a knob, a key, a CC, a
+ * sound, an undo): a FLANGER's FDBK of 123 is no COMB's. Each UI pass, before the drawing (ui_draw) */
+static void ins_fit_all(void)
+{
+    uint32_t k, j;
+    for (k = 0; k < NTRK; k++)
+        for (j = 0; j < 3u; j++) {
+            const param_desc_t *d = ins_desc(trk[k].p[P_ITYPE], j);
+            trk[k].p[P_IA + j] = (int16_t)clamp(trk[k].p[P_IA + j], d->min, d->max);
+        }
 }
 
 /* the track's settings, not the sound's: what a sound load (factory or user preset, an engine jump,
@@ -900,6 +920,8 @@ static const page_t PAGES[] = {
     {"DELAY 2", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DA, G_DB, G_DC, G_DD}, 2},   /* ((mutable-seq) the MODE's own: DLY_DESC) */
     {"DLY TONE", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DFILT, G_DCOLOR, G_DRES, 0xFF}, 2},   /* ((ms21) DIFFUSE gone) */   /* ((mutable-seq, ms12)) */
     {"DLY MORE", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DREV, G_DCHO, G_DDRIFT, G_DDUCK}, 2},   /* ((mutable-seq) its return onward; (ms12.4) DRIFT, DUCK) */
+    {"DLY SPACE", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DPAN, G_DOFF, G_DOUNIT, 0xFF}, 2},   /* ((1.8) PAN, OFFSET (page_desc:
+                                                         * ms or a note by OFF UNIT), OFF UNIT; fx.c dly_space) */
     {"REVERB", FAM_GLO, SC_GLOBAL, GR_REVERB, {G_RTYPE, G_RSIZE, G_RDAMP, 0xFF}},   /* TYPE: ROOM / SPRING / HALL */
     {"REV TONE", FAM_GLO, SC_GLOBAL, GR_REVERB, {G_RLOW, G_RHIGH, G_RDUCK, 0xFF}, 2},   /* ((mutable-seq, ms12)) */
     {"PLATE", FAM_GLO, SC_GLOBAL, GR_REVERB, {G_RPRE, G_RDIFF, G_RMOD, 0xFF}, 2},   /* ((mutable-seq) TYPE PLATE's own */
@@ -1113,6 +1135,8 @@ static const param_desc_t *page_desc(const page_t *pg, uint32_t slot, int16_t **
         (pg->scope == SC_GLOBAL || ((pg->graph == GR_FXDLY || pg->graph == GR_FXREV) && slot)))   /* a global's slot
                                                          * only: on a track's page the same number is RELEASE */
         id = G_DMS;
+    if (id == G_DOFF && song.g[G_DOUNIT] && pg->scope == SC_GLOBAL)   /* ((1.8) OFFSET: a note value by OFF UNIT SYNC */
+        id = G_DOFN;
     if (pg->graph == GR_FXDLY || pg->graph == GR_FXREV) {   /* (2.5) FX > DELAY, REVERB: KNOB 1 the track's send, */
         static const param_desc_t SEND = PD("SEND", F_PCT, 0, 127, 0);   /* named as such; 2..4 the bus's own */
         if (slot)
