@@ -186,12 +186,17 @@ When it goes in:
   (FLANGER FDBK 123 of 96, SYNC −2: its random seeds 20, 42).
 - Not tried on a unit. The version stays v1.7.0 in it: set the next number.
 
-## 14. Delay: a PAN for the line, and a stereo offset for each MODE (asked 2026-12-30, for the next build)
+## 14. Delay: PAN and a stereo OFFSET (asked 2026-12-30, for the next build; design settled)
 
-- PAN: where the delay's repeats sit (the bus's return, L .. R), on GLO > DELAY.
-- A stereo offset per MODE (MONO, STEREO, PING, TAPE, REVERSE, MULTI): the right side's time a little off the left's
-  (e.g. 0 .. +-50 ms, or a fraction of the time), for width. Design first: which knob row (DLY MORE has room?), the
-  range, saved with the project (GLO values, G_COUNT), and the cost against the ~2.2 KB flash left after item 13.
+A new row under GLO > DLY MORE, DLY SPACE: PAN, OFFSET, OFF UNIT (G_ values, saved with the project).
+- PAN: the delay return's balance, every MODE (MONO, TAPE, REVERSE: places the echoes; STEREO, PING, MULTI: tilts them).
+  Per-block gains, no cost to speak of.
+- OFFSET: one, shared by every MODE. One side's repeats later than the other's: + the right later, - the left, 0 as now.
+  MONO, TAPE, REVERSE: a second read point for the late side (they turn stereo; one read a sample more); STEREO, PING:
+  the late line's time offset; MULTI: the late side's taps shifted.
+- OFF UNIT, a toggle: MS (OFFSET -50 .. +50 ms) or SYNC (OFFSET in note values of the tempo, +- 1/64 .. 1/8 with the
+  triplets and dotted between, as DELAY's TIME).
+- Check the cost against the ~2.2 KB flash left after item 13.
 
 ## 15. Synced LFOs: RATE an offset (asked 2026-12-30, for the next build)
 
