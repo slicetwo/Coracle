@@ -1693,38 +1693,6 @@ static void confirm_text(char *a, char *b)
 static void draw_confirm(void) { draw_confirm_blocks(); }   /* (U2: BLOCKS' dialog, ui_blocks.c) */
 
 
-/* ((Coracle 1.8) one scale for the project: ROOT, SCALE, QNT, LOCK the same on every melodic track (a kit keeps its
- * own: the scale never touches its notes). Each UI pass: a melodic track's value changed (a knob, a CC, an undo) goes
- * to every other; a track become melodic (an engine off a kit) takes the project's; scl_relink (a project in, power
- * on): the first melodic track's for all. TRANSP, OCT, CHORD, FOLLOW: each track's own */
-static const uint8_t SCL_ID[4] = {P_ROOT, P_SCALE, P_QUANT, P_TLOCK};
-static uint8_t scl_set, scl_mel;                        /* (scl_mel: the melodic tracks, a bit each, last pass) */
-static int16_t scl_v[4];
-static void scl_link_poll(void);
-static void scl_relink(void) { scl_set = 0; scl_link_poll(); }
-static void scl_link_poll(void)
-{
-    uint32_t k, j, mel = 0, src = NTRK;
-    for (k = 0; k < NTRK; k++)
-        if (!drum_track(&trk[k]))
-            mel |= 1u << k;
-    for (k = 0; k < NTRK && src == NTRK; k++) {
-        if (!((mel >> k) & 1u) || (scl_set && !((scl_mel >> k) & 1u)))
-            continue;                                   /* (a kit; one just become melodic: below) */
-        for (j = 0; j < 4u; j++)
-            if (!scl_set || trk[k].p[SCL_ID[j]] != scl_v[j])
-                src = k;
-    }
-    if (src < NTRK)
-        for (j = 0; j < 4u; j++)
-            scl_v[j] = trk[src].p[SCL_ID[j]];
-    if (src < NTRK || mel != scl_mel)
-        for (k = 0; k < NTRK; k++)
-            if ((mel >> k) & 1u)
-                for (j = 0; j < 4u; j++)
-                    trk[k].p[SCL_ID[j]] = scl_v[j];
-    scl_set |= src < NTRK, scl_mel = (uint8_t)mel;
-}
 static void ui_draw_page(uint32_t counting);
 static void ui_draw(void)
 {

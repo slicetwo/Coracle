@@ -530,16 +530,16 @@ static int autosave_test(void)
     {   /* (ms12.5) the tracks' ROOT, SCALE (a scale of mutable-seq's, past the old ones), QUANT: back at power-on */
         uint32_t k2;
         as_edit(7);
-        for (k2 = 0; k2 < NTRK; k2++) {
-            trk[k2].p[P_ROOT] = (int16_t)(3 + k2);
-            trk[k2].p[P_SCALE] = (int16_t)(TP[P_SCALE].max - (int32_t)k2);
+        for (k2 = 0; k2 < NTRK; k2++) {                 /* ((1.8) one scale for the melodic tracks: the same on each */
+            trk[k2].p[P_ROOT] = 5;
+            trk[k2].p[P_SCALE] = TP[P_SCALE].max;
         }
         as_run(70000u);
         as_power_on();
         ok = trk[0].p[P_SCALE] != TP[P_SCALE].max;
         ok &= autosave_boot(1) == 1;
         for (k2 = 0; k2 < NTRK; k2++)
-            ok &= trk[k2].p[P_ROOT] == (int16_t)(3 + k2) && trk[k2].p[P_SCALE] == (int16_t)(TP[P_SCALE].max - (int32_t)k2);
+            ok &= trk[k2].p[P_ROOT] == 5 && trk[k2].p[P_SCALE] == TP[P_SCALE].max;
         bad += check("(ms12.5) autosave: every track's ROOT and SCALE (the newest scales too) back at power-on", ok);
     }
     {   /* .. changed while playing: no write till the transport stops (an erase stops the audio ~40 ms); 2 s after */
