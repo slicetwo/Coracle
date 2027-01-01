@@ -33,6 +33,9 @@ What changed in each version: [docs/releases](docs/releases) (the latest: [1.8.0
 - **Effects:** the delay in six MODEs (MONO, STEREO, PING, TAPE, REVERSE, MULTI) with a filter, drift, ducking, sends
   into the reverb and chorus and (1.8) PAN and a stereo OFFSET; the reverb as ROOM, SPRING, HALL or PLATE; the FX
   values on the matrix; LEVEL, PAN, the sends and sound changes without clicks.
+- **Song, meter and tuning (1.8):** the lists play as a song (SONG ON / ONCE, a sound per entry); a METER from 1/4 to
+  15/8 for the click, count-in, launches and bars; one scale for the project, with tunings beyond equal temperament
+  (JUST, PYTHAG, MEANTN, WERCK3, RAST, BAYATI, SLENDRO).
 - **The screen:** every page has the engine and sound on its bottom line; pages with rows (SELECT steps the rows, the
   family button the pages); HOME held shows what every control does.
 
@@ -42,10 +45,10 @@ What changed in each version: [docs/releases](docs/releases) (the latest: [1.8.0
 | --- | --- |
 | **Tracks** | 6, each with its own engine, sound, sequence and mix; up to 16 voices a track (T5 and T6: 8), 16 shared on two cores |
 | **Engines** | 14: ANALOG, FM6, PHASE, LOFI, SAMPLE, VOICE, TRIO, WHEEL, GRAIN, PHYS, DRUM-X, WEST, LOGIC, HARMONIC; 152 factory sounds, listed by type (BASS, LEAD, PAD, KEYS, PLUCK, DRUM, FX) |
-| **Sequencer** | 64 steps a track, five MODEs (above); 1/1 to 1/32, triplets, 2 and 4 bars a step; swing, gate, ten play directions |
+| **Sequencer** | 64 steps a track, five MODEs (above); 1/1 to 1/32, triplets, 2 and 4 bars a step; swing, gate, ten play directions; a METER from 1/4 to 15/8 |
 | **Recording** | live with overdub, count-in and click; step recording; TAKE keeps the last loop played; FREE TAKE finds the tempo of what you played stopped |
 | **Automation** | knob moves and parameter locks, listed and edited on SEQ › AUTOMATION |
-| **Patterns** | a pool of 64 patterns; each track a list of 16 entries, chained or launched from LISTS and PERFORM; 16 scenes |
+| **Patterns** | a pool of 64 patterns; each track a list of 16 entries, chained or launched from LISTS and PERFORM, or played as a song; 16 scenes |
 | **Performance** | PERFORM's launches and staged mutes; throws; the FX layer (repeat, reverse, sweeps, tape stop, freeze, gate, dub echo ..) |
 | **Memory** | 4 projects, 32 user sounds, the music back at power-on, 3 levels of undo |
 | **MIDI and USB** | USB MIDI in and out, TRS MIDI in; the tracks' notes out on their channels, clock in and out, MIDI LEARN, Program Change; a USB audio input of the master |

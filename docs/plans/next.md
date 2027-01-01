@@ -226,7 +226,7 @@ restores QNT and LOCK too). Update the ui_test that covers it.
 other way from every page. Drop the reversal: right goes down the screen (13-16 .. 1-4), left goes up. The pages still
 open on the bottom row, 1-4 (open_family). Update grid_test's row-order tests and the ui_render scenes that step them.
 
-## 19. To investigate: microtonal scales (asked 2026-12-31; after 1.8.0's testing)
+## 19. To investigate: microtonal scales (asked 2026-12-31; after 1.8.0's testing) — done in 1.8.0: SCALE › TUNING (EQUAL JUST PYTHAG MEANTN WERCK3 RAST BAYATI SLENDRO), melodic tracks only, from the ROOT
 
 Now: a SCALE is a 12-bit mask of the semitones allowed; every engine is given semitone notes (12-EDO).
 - Cheap: a TUNING beside SCALE (the project's scale, one for the melodic tracks): 12 cents offsets, one a pitch class,
@@ -238,7 +238,7 @@ Now: a SCALE is a 12-bit mask of the semitones allowed; every engine is given se
 - To settle: MIDI out (other gear hears plain semitones unless pitch bend is sent per track); the project's or a
   track's; a curated list (8 - 12) the user picks. Flash: 1.8.0 has ~1.3 KB left.
 
-## 20. To investigate: other time signatures (asked 2026-12-31; after 1.8.0's testing)
+## 20. To investigate: other time signatures (asked 2026-12-31; after 1.8.0's testing) — done in 1.8.0: GLO › GLOBAL BEATS, BEAT (the METER): click, count-in, launches, bar.beat, song bars; FREE TAKE still 4/4
 
 Now: a bar is 16 steps and a beat 4 (the status line's bar.beat, ui_blocks.c; the click's accent; where a launch or a
 pattern change waits). LENGTH (1 - 64 steps) already makes odd lengths (a 7/8 as 14 sixteenths), but the clock and

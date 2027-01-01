@@ -1268,7 +1268,7 @@ static void setup(int s)
         break;
     case S_EDIT_FLT:                                /* ((Coracle 1.2.2) ANALOG's TONE: LADDR, RES up */
         TSEL->p[P_E4] = VFT_LADDER; TSEL->p[P_E6] = 100; go_title("EDIT 2"); ui.hot_col = 2; ui.hot_t = 30; break;
-    case S_GLOBAL_SWING: song.g[G_SWING] = 60; go_title("GLOBAL"); ui.hot_col = 1; ui.hot_t = 30; break;
+    case S_GLOBAL_SWING: song.g[G_SWING] = 60; song.g[G_MBEAT] = 7; song.g[G_MUNIT] = 1;   /* ((1.8) a 7/8 METER */ go_title("GLOBAL"); ui.hot_col = 1; ui.hot_t = 30; break;
     case S_VOICE_GLIDE: TSEL->p[P_GLIDE] = 60; go_title("VOICE"); ui.hot_col = 1; ui.hot_t = 30; break;
     case S_LFO_RUN:                                  /* (Skiff) the LFO 1.4 s after a note: FADE's rise, RATE's cycles */
         TSEL->p[P_LRATE] = 56; TSEL->p[P_LFADE] = 60; TSEL->lfo_t = LFO_WIN * 7u / 10u;

@@ -138,6 +138,7 @@ static uint32_t step_block(uint32_t from, uint32_t s)
 
 /* the header's metronome (ui_draw.c) on the click's beats: in blocks 0 .. upto, click_beat_now moves exactly in the
  * blocks the clicks (clicks()) start in, to beat k % 4 at the k-th (0: the accented one), and nowhere else */
+static uint32_t bpb = 4u;                              /* ((1.8) the METER's beats a bar */
 static int beats_agree(uint32_t upto)
 {
     uint32_t b, k = 0;
@@ -147,7 +148,7 @@ static int beats_agree(uint32_t upto)
         int click = k < nc && c_at[k] / CTL == b;
         ok &= moved == click;
         if (click) {
-            ok &= blk_beat[b] == (int8_t)(k % 4u) && (blk_beat[b] == 0) == (c_hz[k] > 1600.0);
+            ok &= blk_beat[b] == (int8_t)(k % bpb) && (blk_beat[b] == 0) == (c_hz[k] > 1600.0);
             k++;
         }
     }
@@ -445,6 +446,34 @@ static void ext_clock(void)
     check("external clock: PLAY on the FM-1 starts as before (as a Start), never a count-in", song.playing && !seq_counting());
 }
 
+/* ((Coracle 1.8) the METER: 7/8 (a beat two 1/16 steps, 7 to the bar) and 5/4: the clicks, accents, the metronome, the
+ * count-in's bar (BAR / BEAT launches, the song's bar: bank_test meter_points) */
+static void meter(void)
+{
+    uint32_t k, ok, start, B;
+    fresh(); grid_track();
+    song.g[G_BPM] = 120; song.g[G_MBEAT] = 7; song.g[G_MUNIT] = 1; click_mode = CLICK_ON; transport_req = 1;
+    B = click_beat_len();
+    run(ceil_div((uint64_t)B * 15u, CTL));
+    clicks(0);
+    ok = B == QB / 2u && nc == 15u;
+    for (k = 0; k < nc; k++)
+        ok &= c_at[k] == ceil_div((uint64_t)k * B, CTL) * CTL && (k % 7u == 0u) == (c_hz[k] > 1600.0);
+    check("(1.8) METER 7/8: a click each 1/8, 7 to the bar, the bar's first accented", ok);
+    bpb = 7u;
+    check("(1.8) METER 7/8: the header's metronome counts 7 beats", beats_agree(nb));
+
+    fresh(); grid_track();
+    song.g[G_BPM] = 120; song.g[G_MBEAT] = 5; cin_bars = 1; song.rec = 1u; transport_req = 1;
+    run(ceil_div((uint64_t)QB * 8u, CTL));
+    clicks(0);
+    start = step_block(0, 0);
+    ok = start == ceil_div((uint64_t)5u * QB, CTL) && nc == 5u && c_hz[0] > 1600.0 && c_hz[1] < 1600.0;
+    bpb = 5u;
+    check("(1.8) METER 5/4: COUNT-IN 1 BAR is 5 beats, step 1 after them", ok && beats_agree(start));
+    bpb = 4u;
+}
+
 int main(void)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -455,6 +484,7 @@ int main(void)
     count_in();
     count_in_notes();
     ext_clock();
+    meter();
     printf(bad ? "click: %d FAILED\n" : "click: all passed\n", bad);
     return bad != 0;
 }

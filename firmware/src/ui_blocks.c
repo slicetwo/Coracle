@@ -29,9 +29,10 @@ static int head_mark(char *b)
             uint32_t at, n = song_at(&t, &at);
             if (n) {
                 str_cpy(b, "BAR ", 16);
-                fmt_int(b + 4, (int32_t)(at / 192u) + 1);
+                uint32_t bt = 12u * meter_bar();    /* ((1.8) the METER's bars, in 48ths of a quarter) */
+                fmt_int(b + 4, (int32_t)(at / bt) + 1);
                 str_cpy(b + str_len(b), " OF ", 16u - str_len(b));
-                fmt_int(b + str_len(b), (int32_t)((n + 191u) / 192u));
+                fmt_int(b + str_len(b), (int32_t)((n + bt - 1u) / bt));
             } else
                 str_cpy(b, LSONG == SONG_ONCE ? "SONG ONCE" : "SONG ON", 16);
         }
@@ -106,9 +107,10 @@ static void draw_head_blocks(void)
     int mark = head_mark(mk);                        /* ((Skiff phase 5) SONG ON, the pattern edited) */
     project_cur_name(pn);                            /* (HOME's title) */
     if (song.playing) {                              /* (in time: REV, PING, RAND count up too) */
-        fmt_int(pos, (int32_t)(seq_at(t) / 16u) + 1);
+        uint32_t at = seq_at(t), bar = meter_bar();   /* ((1.8) bar.beat by the METER */
+        fmt_int(pos, (int32_t)(at / bar) + 1);
         str_cpy(pos + str_len(pos), ".", 2);
-        fmt_int(pos + str_len(pos), (int32_t)(seq_at(t) % 16u / 4u) + 1);
+        fmt_int(pos + str_len(pos), (int32_t)(at % bar / meter_beat()) + 1);
     }
     fmt_int(b, song.g[G_BPM]);
     if (seq_counting())

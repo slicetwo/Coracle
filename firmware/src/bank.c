@@ -591,7 +591,7 @@ static uint32_t ent_len48(uint32_t k, uint32_t e)
     for (j = e + NENT; j > e; j--)                  /* (e itself first: its own pattern, else the ones before it) */
         if (bank_used(k, (j % NENT)))
             return pool_len(ent_pat(k, j % NENT)) * DIV_48[pool_div(ent_pat(k, j % NENT))];
-    return 192u;                                    /* (rests only: a bar) */
+    return 12u * meter_bar();                       /* (rests only: a bar, (1.8) the METER's) */
 }
 static uint32_t ent_at48(uint32_t k, uint32_t e)    /* .. where entry e starts: the entries before it, their REPS */
 {
@@ -1158,7 +1158,8 @@ static const char *const LAUNCH_AT[LAUNCH_N] = {" AT LOOP END", " AT NEXT BAR", 
 /* the launch_steps a BAR / BEAT launch staged now comes in on: the next bar's, beat's */
 static uint32_t launch_at(uint32_t m)
 {
-    return m == LAUNCH_BAR ? (launch_steps / 16u + 1u) * 16u : (launch_steps / 4u + 1u) * 4u;
+    uint32_t u = m == LAUNCH_BAR ? meter_bar() : meter_beat();   /* ((1.8) the METER's */
+    return (launch_steps / u + 1u) * u;
 }
 static int q_empty(const launch_t *q)               /* the pattern in q: no step sounds, no automation */
 {

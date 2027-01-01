@@ -95,7 +95,10 @@ static const char *const N_DSYNC[] = {"SYNC", "FREE"};
 static const char *const N_DOFN[] = {"-1/8", "-1/16D", "-1/8T", "-1/16", "-1/32D", "-1/16T", "-1/32", "-1/64D", "-1/32T",
                                      "-1/64", "-1/64T", "0", "+1/64T", "+1/64", "+1/32T", "+1/64D", "+1/32", "+1/16T",
                                      "+1/32D", "+1/16", "+1/8T", "+1/16D", "+1/8"};
-static const char *const N_DOUNIT[] = {"MS", "SYNC"};   /* ((mutable-seq, ms12) G_DSYNC) */
+static const char *const N_DOUNIT[] = {"MS", "SYNC"};
+/* ((Coracle 1.8) TUNING: the 12 notes moved from equal temperament, counted from the scale's ROOT (voice.c TUNE_16) */
+static const char *const N_TUNE[] = {"EQUAL", "JUST", "PYTHAG", "MEANTN", "WERCK3", "RAST", "BAYATI", "SLENDRO"};
+static const char *const N_MUNIT[] = {"1/4", "1/8"};   /* ((mutable-seq, ms12) G_DSYNC) */
 static const char *const N_DFILT[] = {"LP", "BP", "HP"};   /* (G_DFILT) */
 static const char *const N_DMODE[] = {"MONO", "STEREO", "PING", "TAPE", "REVERSE",
                                       "MULTI"};   /* ((mutable-seq) TAPE ..: fx_dly.c) */        /* (2.5) G_DMODE: DM_MONO .. DM_PING (fx.c) */
@@ -357,6 +360,9 @@ static const param_desc_t GP[G_COUNT] = {
     [G_DOFF] = {"OFFSET", 0, -50, 50, 0, F_INT, U_MS},
     [G_DOFN] = PE("OFFSET", N_DOFN, 11),
     [G_DOUNIT] = PE("OFF UNIT", N_DOUNIT, 0),
+    [G_TUNING] = PE("TUNING", N_TUNE, 0),           /* ((Coracle 1.8) voice.c TUNE_16 */
+    [G_MBEAT] = PD("BEATS", F_INT, 1, 15, 4),     /* ((1.8) METER: seq.c bar_steps */
+    [G_MUNIT] = PE("BEAT", N_MUNIT, 0),
     [G_DFILT] = PE("FILTER", N_DFILT, 0),
     [G_DRES] = PD("RES", F_PCT, 0, 127, 0),
     [G_DXRSV] = PD("-", F_PCT, 0, 0, 0),                /* ((ms21) was DIFFUSE: on no page) */
@@ -881,6 +887,8 @@ static const page_t PAGES[] = {
                                                                           * scale, every melodic track's (ui.c scl_link_poll) */
     {"SCALE 2", FAM_SCL, SC_TRACK, GR_SCALE, {P_TRANS, P_OCT, 0xFF, 0xFF}, 2},   /* ((Coracle 1.4.6) SCALE's second row;
                                                                           * (1.8) the track's own: TRANSP, OCTAVE */
+    {"TUNING", FAM_SCL, SC_GLOBAL, GR_SCALE, {G_TUNING, 0xFF, 0xFF, 0xFF}, 2},   /* ((Coracle 1.8) SCALE's third row: the
+                                                                          * project's TUNING (voice.c tun16) */
     {"CHORD", FAM_SCL, SC_TRACK, GR_CHORD, {P_CHRD, P_VOIC, P_STRUM, P_SDIR}},   /* SEL again: the chord keys (chord.c);
                                                                           * (2.5) STRUM, its DIR (voice.c) */
     {"FOLLOW", FAM_SCL, SC_TRACK, GR_FOLLOW, {P_FOLLOW, P_FMODE, P_FNOTE, 0xFF}},   /* (2.1) again: the chord follow */
@@ -920,7 +928,7 @@ static const page_t PAGES[] = {
     {"VOICE 2", FAM_EDIT, SC_TRACK, GR_VOICE2, {P_ALLOC, P_DETUNE, P_SPRD, 0xFF}, 2},   /* ((U3, R4) PAN MUTE: MIXER's;
                                                                                      * (1.3) SPREAD) */
     {"MIXER", FAM_TRK, SC_TRK, GR_TRK, {0, 1, 2, 3}},   /* GLO button; LEVEL PAN REV MUTE */
-    {"GLOBAL", FAM_GLO, SC_GLOBAL, GR_GLOBAL, {G_BPM, G_SWING, 0xFF, 0xFF}},   /* ((U3, R8) CLK TUNE: the MENU's; (1.7)
+    {"GLOBAL", FAM_GLO, SC_GLOBAL, GR_GLOBAL, {G_BPM, G_SWING, G_MBEAT, G_MUNIT}},   /* ((1.8) the METER: BEATS, BEAT */   /* ((U3, R8) CLK TUNE: the MENU's; (1.7)
                                                          * BPM and SWING right after the MIXER) */
     {"DELAY", FAM_GLO, SC_GLOBAL, GR_DELAY, {G_DSYNC, G_DTIME, G_DFDBK, G_DMIX}},   /* ((U3, N4) the buses: FX's before;
                                                     * (ms12.4) SYNC by TIME (page_desc: its note or MS), COLOR on DLY TONE */

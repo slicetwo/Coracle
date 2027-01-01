@@ -435,14 +435,15 @@ static void graph_insert(const track_t *t, uint16_t c)
     pr_mix_card(t, c);
 }
 
-/* GLOBAL: a bar's 16 steps (a beat's tallest), the off steps late by SWING+ (seq: core.h swing_step_len) over a mark
+/* GLOBAL: a bar's steps ((1.8) the METER's, at most 16 shown; a beat's first tallest, numbered), the off steps late by SWING+ (seq: core.h swing_step_len) over a mark
  * where they would be straight, the beats numbered; the long and short steps' share */
 static void graph_global(uint16_t c)
 {
-    int32_t i, sw = song.g[G_SWING], push = sw * 13 / 250;
+    int32_t i, sw = song.g[G_SWING], push = sw * 13 / 250, bb = (int32_t)meter_beat(), n = (int32_t)meter_bar();
     char b[16];
-    for (i = 0; i < 16; i++) {
-        int32_t x = 14 + i * 13, h = i % 4 == 0 ? 74 : i % 2 == 0 ? 52 : 40;
+    n = n < 16 ? n : 16;
+    for (i = 0; i < n; i++) {
+        int32_t x = 14 + i * 13, h = i % bb == 0 ? 74 : i % 2 == 0 ? 52 : 40;
         if (UX_CRYPT) {                              /* (Skiff C4) CRYPT: # columns, ^ where an off step would be */
             int32_t r;
             if (i % 2) {
@@ -450,7 +451,7 @@ static void graph_global(uint16_t c)
                 x += push;
             }
             for (r = 0; r < h / 9; r++)
-                cr_ch(x, 120 - r * 9, &AF_S, '#', i % 4 == 0 ? T_TEXT : i % 2 == 0 ? T_THEME : CR_EMBER);
+                cr_ch(x, 120 - r * 9, &AF_S, '#', i % bb == 0 ? T_TEXT : i % 2 == 0 ? T_THEME : CR_EMBER);
             continue;
         }
         if (i % 2) {
@@ -458,16 +459,16 @@ static void graph_global(uint16_t c)
             x += push;
         }
         if (UX_QUARK)                                /* ((Skiff Q4) QUARK: calorimeter towers, the downbeats white) */
-            qk_tower(x, 120, 7, 76, h, i % 4 == 0 ? T_TEXT : c, 0);
+            qk_tower(x, 120, 7, 76, h, i % bb == 0 ? T_TEXT : c, 0);
         else if (UX_NEON)                            /* ((Skiff N4) NEON: VU columns, the downbeats white) */
-            ne_vu(x, 120, 7, 76, h, i % 4 == 0 ? T_TEXT : 0, T_SURF, 0);
+            ne_vu(x, 120, 7, 76, h, i % bb == 0 ? T_TEXT : 0, T_SURF, 0);
         else
-        cv_rect(x, 120 - h, 7, h, i % 4 == 0 ? T_TEXT : i % 2 == 0 ? c : ux_mix(c, T_SURF, 35));
+        cv_rect(x, 120 - h, 7, h, i % bb == 0 ? T_TEXT : i % 2 == 0 ? c : ux_mix(c, T_SURF, 35));
     }
-    for (i = 0; i < 4; i++) {
-        b[0] = (char)('1' + i);
-        b[1] = 0;
-        cv_text(14 + i * 52, 36 - AF_M.asc, &AF_M, b, T_MID);
+    for (i = 0; i < n; i += bb) {
+        b[0] = 0;
+        fmt_int(b, i / bb + 1);
+        cv_text(14 + i * 13, 36 - AF_M.asc, &AF_M, b, T_MID);
     }
     str_cpy(b, "SWING ", 8);
     fmt_int(b + str_len(b), 50 + sw * 50 / 250);

@@ -70,6 +70,29 @@ static __attribute__((noinline)) uint32_t lfo_sync_v(const track_t *t, uint32_t 
     return q * CTL + (r * CTL + CTL) / cyc;
 }
 static uint32_t lfo_sync_inc(const track_t *t) { return lfo_sync_v(t, (uint32_t)t->p[P_LSYNC]); }
+/* ((Coracle 1.8) TUNING (the project's, G_TUNING): each of the 12 notes from the scale's ROOT moved off equal temperament,
+ * in 1/16 semitone (6.25 cents; the cents rounded). A kit's notes never. JUST 5-limit, PYTHAG, MEANTN quarter-comma,
+ * WERCK3 Werckmeister III (as from C), RAST (the 3rd and 7th a quarter tone down), BAYATI (the 2nd a quarter tone
+ * from either side), SLENDRO (a major pentatonic's notes as five near-equal steps: 0 240 480 720 960 cents) */
+#define TC(c) ((c) * 16 + ((c) < 0 ? -50 : 50)) / 100
+static const int8_t TUNE_16[8][12] = {
+    {0},
+    {0, TC(12), TC(4), TC(16), TC(-14), TC(-2), TC(-10), TC(2), TC(14), TC(-16), TC(18), TC(-12)},
+    {0, TC(-10), TC(4), TC(-6), TC(8), TC(-2), TC(12), TC(2), TC(-8), TC(6), TC(-4), TC(10)},
+    {0, TC(-24), TC(-7), TC(10), TC(-14), TC(3), TC(-21), TC(-3), TC(-27), TC(-10), TC(7), TC(-17)},
+    {0, TC(-10), TC(-8), TC(-6), TC(-10), TC(-2), TC(-12), TC(-4), TC(-8), TC(-12), TC(-4), TC(-8)},
+    {0, 0, 0, 0, TC(-50), 0, 0, 0, 0, 0, 0, TC(-50)},
+    {0, TC(50), TC(-50), 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, TC(40), 0, TC(80), 0, 0, TC(20), 0, TC(60), 0, 0},
+};
+#undef TC
+static int32_t tun16(const track_t *t, uint32_t note)
+{
+    uint32_t k = (uint32_t)song.g[G_TUNING];
+    if (!k || k >= 8u || drum_engine(eng_idx(t->eng_req)))
+        return 0;
+    return TUNE_16[k][(note + 120u - (uint32_t)clamp(t->p[P_ROOT], 0, 11)) % 12u];
+}
 /* ((Coracle 1.8) SYNC on: RATE bends the synced speed. Noon (60 .. 68) exactly in time; past it a curve, fine near it,
  * to half the speed (full left) and double (full right). dr: how far the phase has gone from where the beat's would be;
  * back at noon it comes back onto it, an eighth of the speed at most (no jump). A reset phase (PLAY, a note's TRIG)
@@ -370,7 +393,7 @@ static void voice_start(track_t *t, voice_t *v, uint32_t note, uint32_t vel, int
     v->stage2 = 1;                                      /* ((Skiff phase 9) ENV 2: its attack, from where it is) */
     v->stage3 = 1;                                      /* ((mutable-seq) ENV 3 too) */
     v->age = ++vage;
-    v->pitch16 = (int32_t)note * 16;
+    v->pitch16 = (int32_t)note * 16 + tun16(t, note);   /* ((1.8) TUNING */
     v->mvel = t->m_vel;                                 /* mod.c: the note's VEL and RAND */
     v->mrnd = t->m_rnd;
     t->m_vi = (uint8_t)(v - t->v);
@@ -443,7 +466,7 @@ static void mono_play(track_t *t, uint32_t note, uint32_t vel, int retrig, int g
             }
         } else {                                            /* legato: new pitch, same envelope */
             v->note = (uint8_t)note;
-            v->pitch16 = (int32_t)note * 16;
+            v->pitch16 = (int32_t)note * 16 + tun16(t, note);
             v->mvel = t->m_vel;
             v->mrnd = t->m_rnd;
             if (vel > v->vel && nv == 1u)

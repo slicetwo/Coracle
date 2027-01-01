@@ -1712,9 +1712,24 @@ static int old_chunk(void)
     return bad;
 }
 
+/* ((Coracle 1.8) the METER: BAR and BEAT launches on its bar and beat; a rests-only song entry a bar of it */
+static int meter_points(void)
+{
+    int ok = 1;
+    song.g[G_MBEAT] = 7; song.g[G_MUNIT] = 1; launch_steps = 9u;
+    ok &= launch_at(LAUNCH_BAR) == 14u && launch_at(LAUNCH_BEAT) == 10u;
+    song.g[G_MBEAT] = 5; song.g[G_MUNIT] = 0;
+    ok &= launch_at(LAUNCH_BAR) == 20u && launch_at(LAUNCH_BEAT) == 12u && meter_bar() == 20u;
+    song.g[G_MBEAT] = 0;                                /* (a zeroed song: 4/4) */
+    ok &= launch_at(LAUNCH_BAR) == 16u && meter_bar() == 16u;
+    song.g[G_MBEAT] = 4; launch_steps = 0;
+    printf("(1.8) METER: BAR / BEAT launches on its bar and beat (7/8, 5/4, unset 4/4)  %s\n", ok ? "ok" : "FAIL");
+    return !ok;
+}
+
 int main(void)
 {
-    int bad = layout() + fidelity() + keep() + entries() + staged_all() + last_track() + torn() + wear_and_wrap() +
+    int bad = meter_points() + layout() + fidelity() + keep() + entries() + staged_all() + last_track() + torn() + wear_and_wrap() +
               playing() + live() + scenes() + scenes_six() + song_test() + song_six() + song_rest() + song_once() +
               song_chain() + song_sound() + song_same() + song_next_edit() + migrate() + dx_kit_project() + old_chunk();
     printf("%s\n", bad ? "BANK TEST FAILED" : "pattern bank tests passed");

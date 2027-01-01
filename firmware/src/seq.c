@@ -766,13 +766,20 @@ static uint32_t launch_pos;                     /* (Skiff) .. samples into the o
  * beat) is recorded onto step 1 when it starts (cin_keep, cin_flush), held on or let go as it was. An external clock
  * never counts in (its Start starts). STOP (seq_stop) cancels it. */
 #define CLK_START 0xFFFFFFFFu
-static uint32_t clk_pos = CLK_START, clk_step;  /* samples into the 1/16 step, the step of the bar (0..15) */
+static uint32_t clk_pos = CLK_START, clk_step;  /* samples into the 1/16 step, the step of the bar (0..meter_bar-1) */
 static volatile uint8_t cin_left, cin_total;    /* the count-in's beats still to come (0: none), of how many */
 static volatile uint32_t cin_pos;               /* samples into its beat playing */
 static uint8_t cin_flush;                       /* the count-in ended in this block: record what was kept */
 static uint8_t cin_note[NTRK][4], cin_vel[NTRK][4], cin_n[NTRK], cin_up[NTRK];   /* kept notes; cin_up bit k: let go */
 static int seq_counting(void) { return cin_left != 0u; }
-static uint32_t click_beat_len(void) { return 4u * div_samples(2); }   /* DIV 2: 1/16 */
+/* ((Coracle 1.8) the METER (GLO > GLOBAL's BEATS, BEAT): a beat 4 steps of 1/16 (BEAT 1/4) or 2 (1/8), a bar BEATS of
+ * them (1..15: 1/4 .. 15/8). What the click counts and accents, the count-in's bars, BAR and BEAT launches, the header's
+ * bar.beat, the song's bars. Not the tempo: BPM stays quarter notes (the ARP's grid, the clock out), and a track's LEN
+ * its own */
+static uint32_t meter_beat(void) { return song.g[G_MUNIT] ? 2u : 4u; }
+static uint32_t meter_beats(void) { int32_t b = song.g[G_MBEAT]; return b < 1 ? 4u : b > 15 ? 15u : (uint32_t)b; }   /* (0: a zeroed song, 4) */
+static uint32_t meter_bar(void) { return meter_beats() * meter_beat(); }
+static uint32_t click_beat_len(void) { return meter_beat() * div_samples(2); }   /* DIV 2: 1/16 */
 static int click_wanted(void)                  /* CLICK REC: while a track is armed (not in a song: no recording) */
 {
     return click_mode == CLICK_ON || (click_mode == CLICK_REC && song.rec);
@@ -1666,7 +1673,7 @@ static __attribute__((noinline)) void seq_locate_at(const uint32_t *at, uint32_t
     if (!pos)
         return;
     grd_start(pos);
-    clk_step = (pos - 1u) & 15u;                    /* (the click's next 1/16: pos's) */
+    clk_step = (pos - 1u) % meter_bar();            /* (the click's next 1/16: pos's) */
     clk_pos = div_samples(2);
     launch_steps = pos;
     beat_n = (uint8_t)((pos >> 2) & 3u);
@@ -2333,7 +2340,7 @@ static __attribute__((noinline)) void mo_motion_end(void)
 /* the count-in: its first beat now (accented) */
 static __attribute__((noinline)) void cin_begin(void)
 {
-    cin_total = cin_left = (uint8_t)(4u * cin_bars);
+    cin_total = cin_left = (uint8_t)(meter_beats() * cin_bars);
     cin_pos = 0;
     memset(cin_n, 0, sizeof cin_n);
     click_req = 2;
@@ -2348,7 +2355,7 @@ static __attribute__((noinline)) void cin_block(uint32_t n)
     cin_pos -= b;
     cin_pos = cin_pos < b ? cin_pos : 0u;
     if (--cin_left) {
-        click_req = (uint8_t)((cin_total - cin_left) % 4u ? 1u : 2u);
+        click_req = (uint8_t)((cin_total - cin_left) % meter_beats() ? 1u : 2u);
         return;
     }
     seq_go();                                      /* ((2.5) SONG's entry too: counted in, then from there) */
@@ -2373,7 +2380,7 @@ static __attribute__((noinline)) void cin_record(void)
 /* the metronome's beat: adv samples on while the transport runs (click.c sounds it in this block) */
 static void click_tick(uint32_t adv)
 {
-    uint32_t p = div_samples(2), beat = 0;
+    uint32_t p = div_samples(2), beat = 0, bb = meter_beat(), bar = meter_bar();
     if (clk_pos == CLK_START) {
         clk_pos = 0;
         clk_step = 0;
@@ -2382,8 +2389,8 @@ static void click_tick(uint32_t adv)
         clk_pos += adv;
         while (clk_pos >= p) {                      /* (as seq_tick: the remainder kept) */
             clk_pos -= p;
-            clk_step = (clk_step + 1u) & 15u;
-            if (!(clk_step & 3u))
+            clk_step = clk_step + 1u < bar ? clk_step + 1u : 0u;   /* ((1.8) the METER's bar) */
+            if (!(clk_step % bb))
                 beat = clk_step ? 1u : 2u;
         }
     }
@@ -2396,10 +2403,10 @@ static void click_tick(uint32_t adv)
 static int32_t click_beat_now(void)
 {
     if (cin_left)
-        return (int32_t)((uint32_t)(cin_total - cin_left) % 4u);
+        return (int32_t)((uint32_t)(cin_total - cin_left) % meter_beats());
     if (!song.playing)
         return -1;
-    return clk_pos == CLK_START ? 0 : (int32_t)(clk_step >> 2);
+    return clk_pos == CLK_START ? 0 : (int32_t)(clk_step / meter_beat());
 }
 
 /* an external clock's block (CLOCK USB / TRS): the samples the sequencer moves on by, from the pulses (midi_clock.c).
