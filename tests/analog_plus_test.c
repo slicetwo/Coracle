@@ -3,13 +3,16 @@
  * DIFF AND OR XOR BXOR): each sounds, bounded, does what it says; a fuzz of random ANALOG sounds (run it under
  * -fsanitize=address,undefined). cc -O1 -Ibuild/gen -Ifirmware/src -Itests -o build/host/analog_plus_test
  * tests/analog_plus_test.c -lm */
-#define main hostsim_main
-#include "hostsim.c"
-#undef main
-static int bad;
+#define UI_TEST_MAIN ui_test_main                 /* (the UI too: the LOGIC row, the user presets, AUTOMATION's names) */
+#include "ui_test.c"
+static int ap_bad;
 static int32_t ob[2 * CTL];
-static void ck(const char *what, int ok) { printf("analog+: %-96s %s\n", what, ok ? "ok" : "FAIL"); bad += !ok; }
-static uint32_t peak;
+static void ck(const char *what, int ok) { printf("analog+: %-96s %s\n", what, ok ? "ok" : "FAIL"); ap_bad += !ok; }
+static uint32_t ap_peak;
+#define peak ap_peak
+#define bad ap_bad
+#define fresh ap_fresh
+#define play ap_play
 static uint32_t play(track_t *t, uint32_t note, uint32_t blocks, int off)   /* its hash; peak set */
 {
     uint32_t b, i, h = 2166136261u;
@@ -30,6 +33,7 @@ static uint32_t play(track_t *t, uint32_t note, uint32_t blocks, int off)   /* i
 }
 static track_t *fresh(void)
 {
+    ui_power_on();
     host_tracks_init();
     host_preset(&trk[0], 0, 0);
     trk[0].p[P_VOICE] = V_POLY;
@@ -122,6 +126,42 @@ int main(void)
         ok &= t->p[AP_LOGIC] == 0 && t->p[AP_SHAPE] == 0;
     }
     ck("every ANALOG preset loads LOGIC RING, SHAPE 0 (as before)", ok);
+    /* the UI and the stores: the LOGIC row on ANALOG only, five rows shown at once; a user sound keeps LOGIC and SHAPE;
+     * AUTOMATION names them as themselves, not a drum lane's DECAY */
+    {
+        uint32_t r, n, lrow = NPAGES;
+        char nm[16];
+        t = fresh();
+        sel_set(0);
+        set_engine_of(TSEL, 0); TSEL->engine = TSEL->eng_req;
+        for (j = 0; j < NPAGES; j++) if (PAGES[j].graph == GR_ALOGIC) lrow = j;
+        ok = lrow < NPAGES && page_visible(lrow);
+        go_title("EDIT 1"); frame();
+        n = stk_rows(&r);
+        ok &= n == 5u && r == 0u && !graph_h();
+        go_title("LOGIC"); frame();
+        n = stk_rows(&r);
+        ok &= n == 5u && r == 4u && stk_skip == 0u;
+        set_engine_of(TSEL, ENGI_WEST); TSEL->engine = TSEL->eng_req;
+        ok &= !page_visible(lrow);
+        ck("the LOGIC row: ANALOG's only; all five of ANALOG's rows shown at once, no panel under them", ok);
+        t = fresh();
+        sel_set(0);
+        set_engine_of(TSEL, 0); TSEL->engine = TSEL->eng_req;
+        TSEL->p[AP_LOGIC] = AL_XOR; TSEL->p[AP_SHAPE] = -37; TSEL->p[P_E0] = AW_SAWSQR + 1;
+        up_store(7, "LOGICTEST");
+        TSEL->p[AP_LOGIC] = 0; TSEL->p[AP_SHAPE] = 0; TSEL->p[P_E0] = 0;
+        up_load(7);
+        ok = TSEL->p[AP_LOGIC] == AL_XOR && TSEL->p[AP_SHAPE] == -37 && TSEL->p[P_E0] == AW_SAWSQR + 1;
+        memset(up_rec(7), 0, sizeof *up_rec(7));
+        ck("a user ANALOG sound saved and loaded: its LOGIC, SHAPE and WAVE come back", ok);
+        ok = ev_id_ok(TSEL, AP_LOGIC) && ev_id_ok(TSEL, AP_SHAPE);
+        ev_name(TSEL, AP_LOGIC, nm);
+        ok &= strstr(nm, "LOGIC") != 0;
+        ev_name(TSEL, AP_SHAPE, nm);
+        ok &= strstr(nm, "SHAPE") != 0;
+        ck("AUTOMATION: LOGIC and SHAPE on an ANALOG track are events of their own, named so", ok);
+    }
     /* a fuzz: random ANALOG values (the new ones too), notes on and off */
     {
         uint32_t it, b, i, r = 12345;
@@ -146,3 +186,5 @@ int main(void)
     puts(bad ? "ANALOG+ TEST FAILED" : "analog+ tests passed");
     return bad != 0;
 }
+#undef bad
+#undef peak
