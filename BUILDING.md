@@ -49,7 +49,7 @@ On Linux x86-64 the toolchain runs natively and Docker is not needed.
 (`coracle-1.2-app.bin`), `SHA256SUMS`, the samples' attributions (`ATTRIBUTION.txt` for the CC0 sets,
 `ATTRIBUTION-BREAKS.txt` for SLICE's BREAK and FUNK), `LICENSE`, `LICENSING.md` and
 `LICENSES/` (the package contains Apache-2.0 SDK files, so the licence texts travel with it).
-`web/make_site.py build/coracle-1.2.fwsc 1.2 OUT` makes the GitHub Pages site from it: the browser installer, the
+`web/make_coracle_site.py build/coracle-1.8.0.fwsc 1.8.0 OUT` makes the GitHub Pages site from it: the browser installer, the
 editor and the package with its licences.
 
 No build has the USB serial console (MENU > SYSTEM > USB SERIAL), a developer tool: the unit is a plain audio + MIDI
@@ -106,7 +106,7 @@ python3 -m http.server -d build 8790        # open http://localhost:8790/emu/ (t
 Emscripten compiles it to WebAssembly (`build/emu/felucca.wasm`, with `index.html`, `worklet.js` and the font in `fonts/`). The page
 keeps the flash's storage sectors (projects, user presets, settings) in the browser. Not emulated: USB (audio,
 MIDI out, the editor, updates), TRS MIDI and the user sample slots. The site has it at
-<https://illuminus5.github.io/skiff/try/> (`web/make_site.py` copies `build/emu` there: build it with `EMU_PREVIEW=0` after
+<https://illuminus5.github.io/skiff/try/> (Skiff's `web/make_site.py` copied `build/emu` there; Coracle's site has no emulator: build it with `EMU_PREVIEW=0` after
 the release build). It is Felucca's, after X0X's: <https://hugelton.github.io/Felucca/webapp/try/> runs Felucca.
 
 ## Tests
@@ -152,7 +152,7 @@ Or, to install your own build from the web installer, make a local copy of the s
 (Web MIDI needs a secure context):
 
 ```
-python3 web/make_site.py build/felucca.fwsc dev /tmp/felucca-site
+python3 web/make_coracle_site.py build/felucca.fwsc dev /tmp/coracle-site
 cd /tmp/felucca-site && python3 -m http.server 8000
 # open http://localhost:8000/webapp/installer/
 ```

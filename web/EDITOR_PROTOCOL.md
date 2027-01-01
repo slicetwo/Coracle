@@ -1,3 +1,6 @@
+> **Coracle 1.8:** the web editor (`web/editor.html`) is gone, as the unit has no editor since ms8. The protocol stays
+> documented for what still uses it: the backups (`web/fm1backup.js`, `firmware/src/editor_bkonly.c`).
+
 # Felucca editor protocol (SysEx over USB-MIDI)
 
 The firmware side is `firmware/src/editor.c`. Commands 1-15, track selection, dumps, step reads

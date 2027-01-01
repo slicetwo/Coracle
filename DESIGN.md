@@ -647,6 +647,8 @@ collisions, dark matter, the hazard sign, the polar scope; `ui_quark.c`, its cir
   eight towers a track, as loud as the track is; the vertex gold, brighter just after a hit. (It replaced Q5's wave
   wrapped round the detector.)
 
+> (Coracle 1.8: the web editor is gone, as the unit has no editor since ms8; the two sections below are its history.)
+
 **The web editor looks like the unit** (1.0; `design/editor_looks.png` A BLOCKS, the user's pick over a softer app
 look): the night, each section a tile, white values, Barlow Condensed for headings, labels and values, each track its
 colour (the track buttons, the mixer's strips, the Song tab's rows), the sliders and the steps in the selected track's.

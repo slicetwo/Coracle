@@ -83,9 +83,8 @@
 #                   underrun / overrun, restart; SET_CUR; the 44.1 -> 48 kHz resampler (every frame against a
 #                   double-precision one, response, SNR, cost); the stream at 48 kHz (47..49 frames per packet,
 #                   fast and slow I2S clocks, switching rates mid-stream).
-# web (web/test_web.mjs): the editor protocol against its mock device, whose tables must equal the
-#                   firmware's (tests/descdump.c -> build/host/desc.json; the MENU settings: tests/editor_test.c -> build/host/menu.json),
-#                   the package builder, the updater.
+# web (web/test_web.mjs): the learn page, the package builder, the updater ((Coracle 1.8) the old web editor and its
+#                   mock device gone: no editor on the unit since ms8).
 # Browser emulator (web/emu, when emcc is there): the firmware in WebAssembly (build/emu) boots, plays keys and MIDI,
 #                   draws, lights its LEDs, keeps a save across instances, plays a song bit for bit as the same file
 #                   built with cc (web/emu/native_check.c); the cost of 1 s of a heavy song against real time.

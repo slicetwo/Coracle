@@ -198,7 +198,7 @@ loader 7,859 B (the limit: 7,936 B, below).
   its model (Pro, Elite, MKE-P37, STARRYKEY-37 PLAY, FM-1), also when finishing a write a unit is stuck in (resume).
   Without the
   package's identity, nothing is written. `fm1_install.py` takes the unmodified stock SMK-37 Pro V016 package for the
-  way back, and both read its 36-block container. The site (`web/make_site.py`) carries the FM-1 package and the
+  way back, and both read its 36-block container. The site (Skiff's `web/make_site.py`, not Coracle's) carries the FM-1 package and the
   four SMK ones; the installer page picks the one for the connected model, sends a stock SMK older than V016 to
   M-VAVE's updater first (the CLI: exit 7), and its return to stock takes `SMK-37_Pro_016.fwsc` (pinned checksum)
   as well as the FM-1's V15. A write cut short is resumed when the same model's loader answers again (up to five
