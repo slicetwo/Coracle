@@ -265,10 +265,14 @@ render: regenerate ui_golden.txt here anyway (and again after 22's five-row layo
 
 ## 22. Stacked rows: five at once (asked 2027-01-01, with 21)
 
-With 21 ANALOG's EDIT has five rows (LOGIC the fifth), as GLO > DELAY has in TAPE and MULTI; 1.8 shows four and
-scrolls (ui.c stk_rows, stk_skip). Instead, for a page of five rows: the cards smaller so all five fit in the room four
-take (STK_P 47 -> about 37: 5 x 37 = 185 of 188 px), the value a size smaller, the label as now. Four rows or fewer as
-now; the scrolling kept for more than five. Show a mockup first (the GLO DELAY in TAPE and ANALOG's EDIT).
+docs/plans/patches/coracle-analog-five-rows.patch (slicetwo's, from Korakle): a page of five stacked rows shows all
+five (rows 37 px apart, cards 35 high, the label and value raised; four or fewer as before: 47, 44), no panel under
+five; scrolling past five kept. Also: a saved ANALOG user sound keeps LOGIC and SHAPE (upreset.c up_skip: they were
+left out), and AUTOMATION's list no longer names them as a drum lane's (ui_events.c).
+- Applies clean on 21's patch on b4faa9c; ui_test passes there; rendered with 0 lint findings (DELAY in TAPE and
+  MULTI, ANALOG's OSC with the LOGIC row: all five rows readable).
+- tests/ui_render.c needs one change: its roll film's buffer (line ~2350) sized by COL_H, no longer a constant: size
+  it by CARD_H.
 
 ## 23. TABLE out of the unit (asked 2027-01-01, for the next build)
 
