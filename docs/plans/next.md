@@ -251,7 +251,7 @@ the screen still count in 4/4.
   for SYNC values (1/1 = a bar, or 4 beats). Flash as 19.
 
 ## 21. ANALOG: LPG PING RING, TZFM, four waves with SHAPE, LOGIC; 22. five stacked rows (asked 2027-01-01, for the
-## next build)
+## next build) — done in 1.8.0
 
 docs/plans/patches/analog/0001 .. 0004 (the Korakle / CoracleDrum series, `git am` in order; replaces the three single
 patches kept before): 0001 the ANALOG features (with NOISE TONE's clamp); 0002 five stacked rows at once (rows 37 px
@@ -261,8 +261,7 @@ row, the save, the names); 0004 ui_golden.txt.
 Reviewed 2027-01-01 on 6f8c66a (the code of v180 47ebcb7): `git am` clean; analog_plus_test (ASan/UBSan), ui_test
 (and LEGACY, CDC=0, FM4 builds), persistence, backup, kit, fuzz seeds 1 20 42 pass; sound regression 212 renders
 unchanged; ui_render 0 lint findings and its pictures match 0004's fingerprints exactly.
-- To do when applied: web/editor.html's mock tables for ANALOG (WAVE 11 names, WAVE 2 10, FTYPE 10; test_web fails on
-  them otherwise), and LOGIC / SHAPE if the editor shows them.
+- The web editor it would have needed is gone (b0410bc).
 - Flash: about 2 KB more; needs 23 (TABLE out) first.
 
 ## 23. TABLE out of the unit (asked 2027-01-01, for the next build) — done in 1.8.0
