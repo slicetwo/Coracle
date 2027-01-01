@@ -249,3 +249,21 @@ the screen still count in 4/4.
 - A track's own length stays as it is (polymeters: a 5-step track against a 4/4 project).
 - To settle: one meter for the project or a list entry's own (meter changes through a song); what counts as a bar
   for SYNC values (1/1 = a bar, or 4 beats). Flash as 19.
+
+## 21. ANALOG: LPG PING RING, TZFM, four waves with SHAPE, LOGIC (asked 2027-01-01, for the next build)
+
+docs/plans/patches/coracle-analog-features.patch (Korakle's; it says [PATCH 1/2]: the second not received). `git
+apply --check` clean on 47ebcb7; its analog_plus_test passes there (ASan/UBSan).
+- FTYPE + LPG, PING, RING (a vactrol gate; RES named DEPTH or DECAY); WAVE 2 + TZFM; WAVE and WAVE 2 + SAWSQR, PD,
+  HALFSN, STEPS (SHAPE); a LOGIC row on EDIT (LOGIC: RING MIN MAX DIFF AND OR XOR BXOR; SHAPE), stored in lanes 1 and
+  2's DECAY (a kit's only); NOISE TONE's state clamped.
+- Flash: about +1.7 KB of code on the PC build, so likely 1.5 - 2 KB on the unit; 1.8.0 has ~1.3 KB left. Needs a
+  cut first (see the options: TABLE's wavetables halved ~12 KB; a small engine ~2 - 4 KB).
+- Sounds: presets load LOGIC RING, SHAPE 0, the plain path as before: the goldens should hold; check.
+
+## 22. Stacked rows: five at once (asked 2027-01-01, with 21)
+
+With 21 ANALOG's EDIT has five rows (LOGIC the fifth), as GLO > DELAY has in TAPE and MULTI; 1.8 shows four and
+scrolls (ui.c stk_rows, stk_skip). Instead, for a page of five rows: the cards smaller so all five fit in the room four
+take (STK_P 47 -> about 37: 5 x 37 = 185 of 188 px), the value a size smaller, the label as now. Four rows or fewer as
+now; the scrolling kept for more than five. Show a mockup first (the GLO DELAY in TAPE and ANALOG's EDIT).
