@@ -83,7 +83,8 @@
 #define SKIFF_USMP SKIFF_EDITOR                 /* ((mutable-seq) the user sample slots USR1..3: only the editor fills them */
 #endif
 #ifndef SKIFF_SONG
-#define SKIFF_SONG (!FELUCCA_FLASH)
+#define SKIFF_SONG 1                            /* ((Coracle 1.8) the song back on the unit (ms8 took it off for flash; TABLE's
+                                                 * room): SONG ON / ONCE, each entry's sound */
 #endif
 #ifndef FELUCCA_CAST
 #define FELUCCA_CAST (FELUCCA_OTA && !FELUCCA_FLASH)   /* (Skiff Studio) the cast (cast.c); the SMK-37's own controls too

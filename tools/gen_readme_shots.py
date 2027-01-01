@@ -8,7 +8,7 @@ OPERATOR in CRYPT, NEON and QUARK) and docs/skiff.png (the README's first pictur
 
 ((Coracle) the pictures show the unit as it is: render them from a ui_render built as the unit builds, with no SONG,
 no DRUM engine and no user sample slots (DRUM-X the kit, LISTS without a SONG knob):
-  cc -O1 -w -DSKIFF_SONG=0 -DSKIFF_DRUM=0 -DSKIFF_USMP=0 ... -o build/host/ui_render_unit tests/ui_render.c -lm)
+  cc -O1 -w -DSKIFF_SONG=1 -DSKIFF_TABLE=0 -DSKIFF_DRUM=0 -DSKIFF_USMP=0 ... -o build/host/ui_render_unit tests/ui_render.c -lm)
 """
 import sys
 from pathlib import Path

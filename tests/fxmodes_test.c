@@ -386,12 +386,12 @@ static void test_matrix(void)
             uint32_t k2;
             for (k2 = 0; k2 < 3u; k2++)
                 smp_user_scan(k2);
-            check("(mutable-seq) the unit: USR1..3 never filled (one RAM copy), no song sounds (one)",
+            check("(mutable-seq) the unit: USR1..3 never filled (one RAM copy); ((1.8) the song back: each entry's sound)",
                   !usr_nz[0] && !usr_nz[1] && !usr_nz[2] && sizeof usr_zone == sizeof usr_zone[0] &&
 #if FELUCCA_SLICE
                   sizeof slc_usr == sizeof slc_usr[0] && !slc_get(1) && !slc_get(3) &&
 #endif
-                  sizeof esnd == sizeof esnd[0]);
+                  (SKIFF_SONG ? sizeof esnd > sizeof esnd[0] : sizeof esnd == sizeof esnd[0]));
             check("(Coracle) the unit: SAMPLE's SET and GRAIN's SOURCE stop at the built-in sets (no USR1..3)",
                   ENG_SAMPLE.edit[0].max == SMP_NSETS - 1 && ENG_GRAIN.edit[0].max == SMP_NSETS - 1);
         }

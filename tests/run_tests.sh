@@ -410,9 +410,9 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "full backup: CRC before writes, stale runtime, USB reset / timeout, malformed objects; (2.0) OLD FORMAT slots backed up" "$OUT/backup_test"
     $CC -w $LEGACY -Ibuild/gen -Ifirmware/src -o "$OUT/backup_test_legacy" tests/backup_test.c -lm
     run "full backup, the converter's build (FELUCCA_LEGACY): older projects, 1.0's FM6 bank, SKF2" "$OUT/backup_test_legacy"
-    UNITF="-DFELUCCA_OTA=1 -DSKIFF_EDITOR=0 -DFELUCCA_CAST=0 -DSKIFF_SONG=0 -DSKIFF_USMP=0 -DSKIFF_DRUM=0 -DFELUCCA_SLICE=0"
+    UNITF="-DFELUCCA_OTA=1 -DSKIFF_EDITOR=0 -DFELUCCA_CAST=0 -DSKIFF_SONG=1 -DSKIFF_USMP=0 -DSKIFF_DRUM=0 -DFELUCCA_SLICE=0 -DSKIFF_TABLE=0"
     $CC -w $UNITF -Ibuild/gen -Ifirmware/src -o "$OUT/backup_test_unit" tests/backup_test.c -lm
-    run "(Coracle) full backup as the unit builds it (no editor, song, user samples, DRUM, SLICE)" "$OUT/backup_test_unit"
+    run "(Coracle) full backup as the unit builds it (no editor, user samples, DRUM, SLICE, TABLE; (1.8) the song)" "$OUT/backup_test_unit"
     $CC -O1 -g -w $UNITF -Ibuild/gen -Ifirmware/src -fsanitize=address,undefined -fno-sanitize=shift \
         -fno-sanitize-recover=all -o "$OUT/bkonly_test" tests/bkonly_test.c -lm
     run "(Coracle) the backup without the editor (editor_bkonly.c): frames in and out, others dropped or left" \
@@ -465,9 +465,9 @@ if [ -f build/gen/felucca_tables.h ]; then
     $CC -O1 -g -w -Ibuild/gen -Ifirmware/src -fsanitize=address,undefined -fno-sanitize=shift -fno-sanitize-recover=all \
         -o "$OUT/fxmodes_asan" tests/fxmodes_test.c -lm
     run "(mutable-seq) the same under ASan / UBSan" "$OUT/fxmodes_asan"
-    $CC -O2 -w -Ibuild/gen -Ifirmware/src -DFELUCCA_OTA=1 -DSKIFF_EDITOR=0 -DFELUCCA_CAST=0 -DSKIFF_SONG=0 -DSKIFF_USMP=0 \
+    $CC -O2 -w -Ibuild/gen -Ifirmware/src -DFELUCCA_OTA=1 -DSKIFF_EDITOR=0 -DFELUCCA_CAST=0 -DSKIFF_SONG=1 -DSKIFF_USMP=0 -DSKIFF_TABLE=0 \
         -o "$OUT/fxmodes_unit" tests/fxmodes_test.c -lm
-    run "(mutable-seq) the same as the unit builds: no editor, no cast, no song" "$OUT/fxmodes_unit"
+    run "(mutable-seq) the same as the unit builds: no editor, no cast ((1.8) the song back)" "$OUT/fxmodes_unit"
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -Itests -o "$OUT/fxsleep_test" tests/fxsleep_test.c -lm
     run "(Coracle 1.4) the buses asleep and the master at rest: bit for bit the renders awake, every model and MODE" \
         "$OUT/fxsleep_test"
