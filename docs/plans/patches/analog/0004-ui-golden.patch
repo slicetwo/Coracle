@@ -1,27 +1,47 @@
-From feab978508ae79467a3937e63b0401eb9d4eb6b5 Mon Sep 17 00:00:00 2001
+From d5e47145d73c4d6b8e5ee6fc4978146c11510353 Mon Sep 17 00:00:00 2001
 From: Claude <noreply@anthropic.com>
-Date: Fri, 1 Jan 2027 15:27:15 -0500
-Subject: [PATCH 2/2] tests/ui_golden.txt: ANALOG's pages with the LOGIC row
- (they scroll to five rows); MOMENTARY's FTYPE at its end is RING
+Date: Fri, 1 Jan 2027 15:55:20 -0500
+Subject: [PATCH 4/4] tests/ui_golden.txt: ANALOG's five rows and GLO > DELAY
+ in TAPE and MULTI on compact cards; MOMENTARY's FTYPE at its end is RING
 
 ---
- tests/ui_golden.txt | 156 ++++++++++++++++++++++----------------------
- 1 file changed, 78 insertions(+), 78 deletions(-)
+ tests/ui_golden.txt | 256 ++++++++++++++++++++++----------------------
+ 1 file changed, 128 insertions(+), 128 deletions(-)
 
 diff --git a/tests/ui_golden.txt b/tests/ui_golden.txt
-index e2c5f99..e7a579f 100644
+index e2c5f99..96e754a 100644
 --- a/tests/ui_golden.txt
 +++ b/tests/ui_golden.txt
-@@ -81,10 +81,10 @@ d0b388ce59d88a6a CRYPT_dx_sound
+@@ -59,12 +59,12 @@ ce2d663c1d1c8811 CRYPT_countin
+ 12855c37d9312b9e CRYPT_countin_2bars
+ cac9032fb7cdd571 CRYPT_curves
+ 153a34bbb1e1469e CRYPT_dly
+-fac6f26e98d676b4 CRYPT_dly2_multi
+-5478c6ff5b21b737 CRYPT_dly2_tape
++0028034f4f092870 CRYPT_dly2_multi
++eb17ae16316bbf6b CRYPT_dly2_tape
+ 4c43ea60169b25a4 CRYPT_dly_mono
+ 3ea81f89fe7be011 CRYPT_dly_ping
+ a84a5411ef8284b6 CRYPT_dly_sends
+-44abb9212938149b CRYPT_dly_space_tape
++72af4f8d0b6971e3 CRYPT_dly_space_tape
+ c195f0a32b847ead CRYPT_drive_crush
+ 203f1a44eb4fa169 CRYPT_drive_fold
+ 470822b1f470429c CRYPT_drive_fuzz
+@@ -79,12 +79,12 @@ a0a152545c903f3e CRYPT_drum_locks
+ d0b388ce59d88a6a CRYPT_dx_sound
+ 18d7d429e529462c CRYPT_dx_sound_2
  8af7ce2be2f452a3 CRYPT_dx_sound_3
- a1e74483ff7fe005 CRYPT_edit3_analog
+-a1e74483ff7fe005 CRYPT_edit3_analog
++aff62ca28603ebfc CRYPT_edit3_analog
  fdc42e1576ad6218 CRYPT_edit3_west
 -0abdcee307d42d03 CRYPT_edit4_analog
-+c4fbd5047aea3f8c CRYPT_edit4_analog
- 1b927059de77d5ab CRYPT_edit_analog
+-1b927059de77d5ab CRYPT_edit_analog
++2963b859302a3f31 CRYPT_edit4_analog
++22691e6ce225ef24 CRYPT_edit_analog
  f1e8d5572b1a86fd CRYPT_edit_dxkit
 -c4904bb751cce7d3 CRYPT_edit_flt
-+dfc690a5836884f3 CRYPT_edit_flt
++57b6e1f10dbbfcd6 CRYPT_edit_flt
  0ddd5b49706ed37a CRYPT_edit_fm6
  520e7bb43987effa CRYPT_edit_grain
  7af5130ba1557766 CRYPT_edit_harm
@@ -30,20 +50,40 @@ index e2c5f99..e7a579f 100644
  264d8661ab275c57 CRYPT_mod_mac
  6de0fb85e8ec19a8 CRYPT_mod_slot6
 -43f8d95606aa1040 CRYPT_momentary
-+d6ad985e8a012a74 CRYPT_momentary
++7de07e5dab57814d CRYPT_momentary
  d3e71000c04e84a8 CRYPT_motion
  85e59feae1d6938a CRYPT_motion_card
  688cf981904fac6d CRYPT_motion_locks
-@@ -421,10 +421,10 @@ c9a82a49981173ec CUSTOM_CRYPT_dx_sound_2
+@@ -399,12 +399,12 @@ b23c1e33bffecea6 CUSTOM_CRYPT_confirm_init_dx
+ 35c9e0a662321f02 CUSTOM_CRYPT_countin_2bars
+ 5a23f7257224cb01 CUSTOM_CRYPT_curves
+ 29277c9ef96874ac CUSTOM_CRYPT_dly
+-ed371f734b9819af CUSTOM_CRYPT_dly2_multi
+-ce9500458d9f9b7d CUSTOM_CRYPT_dly2_tape
++efa68fddfed3ddd4 CUSTOM_CRYPT_dly2_multi
++e9e55d3811f9860e CUSTOM_CRYPT_dly2_tape
+ 28970638810c42ea CUSTOM_CRYPT_dly_mono
+ 2dc141270969a07c CUSTOM_CRYPT_dly_ping
+ a206094372cfffad CUSTOM_CRYPT_dly_sends
+-6ad0147f08cfc9cb CUSTOM_CRYPT_dly_space_tape
++b343cda3db27353a CUSTOM_CRYPT_dly_space_tape
+ fe8744d1eb1ed6e9 CUSTOM_CRYPT_drive_crush
+ 2fd7c974cf9fb0ac CUSTOM_CRYPT_drive_fold
+ 2bb9bc8c902ab3ca CUSTOM_CRYPT_drive_fuzz
+@@ -419,12 +419,12 @@ e20431ff58dcfe64 CUSTOM_CRYPT_drum_locks
+ 731e6cec2364a90a CUSTOM_CRYPT_dx_sound
+ c9a82a49981173ec CUSTOM_CRYPT_dx_sound_2
  f77d0011beaf95e6 CUSTOM_CRYPT_dx_sound_3
- a12b1a4151d50020 CUSTOM_CRYPT_edit3_analog
+-a12b1a4151d50020 CUSTOM_CRYPT_edit3_analog
++32e4658fe016738d CUSTOM_CRYPT_edit3_analog
  fa7d956742a98f48 CUSTOM_CRYPT_edit3_west
 -9e11790947cc33c6 CUSTOM_CRYPT_edit4_analog
-+3f7be55644cd1020 CUSTOM_CRYPT_edit4_analog
- d9e320f07d143810 CUSTOM_CRYPT_edit_analog
+-d9e320f07d143810 CUSTOM_CRYPT_edit_analog
++e8dd35050a35eeb9 CUSTOM_CRYPT_edit4_analog
++6534fc0249962030 CUSTOM_CRYPT_edit_analog
  75c9f2f50bd31f5b CUSTOM_CRYPT_edit_dxkit
 -f8284ef15cdc643c CUSTOM_CRYPT_edit_flt
-+4bbe28c7180f796c CUSTOM_CRYPT_edit_flt
++5c392afe8fa6d23b CUSTOM_CRYPT_edit_flt
  0e52d517741d92ea CUSTOM_CRYPT_edit_fm6
  bbb2bba3a69e4cdb CUSTOM_CRYPT_edit_grain
  c64b4e46c9fb7ce1 CUSTOM_CRYPT_edit_harm
@@ -52,20 +92,40 @@ index e2c5f99..e7a579f 100644
  9b934358a7e9b75a CUSTOM_CRYPT_mod_mac
  23dadfba4b872ddb CUSTOM_CRYPT_mod_slot6
 -ba464eb7bcf13306 CUSTOM_CRYPT_momentary
-+5e9e78530878e492 CUSTOM_CRYPT_momentary
++063ea9d8e378a77d CUSTOM_CRYPT_momentary
  3b74c9020eb47046 CUSTOM_CRYPT_motion
  a569b42fbf76a394 CUSTOM_CRYPT_motion_card
  04549e065fe6589c CUSTOM_CRYPT_motion_locks
-@@ -761,10 +761,10 @@ c9a82a49981173ec CUSTOM_NEON_dx_sound_2
+@@ -739,12 +739,12 @@ b23c1e33bffecea6 CUSTOM_NEON_confirm_init_dx
+ 35c9e0a662321f02 CUSTOM_NEON_countin_2bars
+ 5a23f7257224cb01 CUSTOM_NEON_curves
+ 29277c9ef96874ac CUSTOM_NEON_dly
+-ed371f734b9819af CUSTOM_NEON_dly2_multi
+-ce9500458d9f9b7d CUSTOM_NEON_dly2_tape
++efa68fddfed3ddd4 CUSTOM_NEON_dly2_multi
++e9e55d3811f9860e CUSTOM_NEON_dly2_tape
+ 28970638810c42ea CUSTOM_NEON_dly_mono
+ 2dc141270969a07c CUSTOM_NEON_dly_ping
+ a206094372cfffad CUSTOM_NEON_dly_sends
+-6ad0147f08cfc9cb CUSTOM_NEON_dly_space_tape
++b343cda3db27353a CUSTOM_NEON_dly_space_tape
+ fe8744d1eb1ed6e9 CUSTOM_NEON_drive_crush
+ 2fd7c974cf9fb0ac CUSTOM_NEON_drive_fold
+ 2bb9bc8c902ab3ca CUSTOM_NEON_drive_fuzz
+@@ -759,12 +759,12 @@ e20431ff58dcfe64 CUSTOM_NEON_drum_locks
+ 731e6cec2364a90a CUSTOM_NEON_dx_sound
+ c9a82a49981173ec CUSTOM_NEON_dx_sound_2
  f77d0011beaf95e6 CUSTOM_NEON_dx_sound_3
- a12b1a4151d50020 CUSTOM_NEON_edit3_analog
+-a12b1a4151d50020 CUSTOM_NEON_edit3_analog
++32e4658fe016738d CUSTOM_NEON_edit3_analog
  fa7d956742a98f48 CUSTOM_NEON_edit3_west
 -9e11790947cc33c6 CUSTOM_NEON_edit4_analog
-+3f7be55644cd1020 CUSTOM_NEON_edit4_analog
- d9e320f07d143810 CUSTOM_NEON_edit_analog
+-d9e320f07d143810 CUSTOM_NEON_edit_analog
++e8dd35050a35eeb9 CUSTOM_NEON_edit4_analog
++6534fc0249962030 CUSTOM_NEON_edit_analog
  75c9f2f50bd31f5b CUSTOM_NEON_edit_dxkit
 -f8284ef15cdc643c CUSTOM_NEON_edit_flt
-+4bbe28c7180f796c CUSTOM_NEON_edit_flt
++5c392afe8fa6d23b CUSTOM_NEON_edit_flt
  0e52d517741d92ea CUSTOM_NEON_edit_fm6
  bbb2bba3a69e4cdb CUSTOM_NEON_edit_grain
  c64b4e46c9fb7ce1 CUSTOM_NEON_edit_harm
@@ -74,20 +134,40 @@ index e2c5f99..e7a579f 100644
  9b934358a7e9b75a CUSTOM_NEON_mod_mac
  23dadfba4b872ddb CUSTOM_NEON_mod_slot6
 -ba464eb7bcf13306 CUSTOM_NEON_momentary
-+5e9e78530878e492 CUSTOM_NEON_momentary
++063ea9d8e378a77d CUSTOM_NEON_momentary
  3b74c9020eb47046 CUSTOM_NEON_motion
  a569b42fbf76a394 CUSTOM_NEON_motion_card
  04549e065fe6589c CUSTOM_NEON_motion_locks
-@@ -1101,10 +1101,10 @@ c9a82a49981173ec CUSTOM_QUARK_dx_sound_2
+@@ -1079,12 +1079,12 @@ b23c1e33bffecea6 CUSTOM_QUARK_confirm_init_dx
+ 35c9e0a662321f02 CUSTOM_QUARK_countin_2bars
+ 5a23f7257224cb01 CUSTOM_QUARK_curves
+ 29277c9ef96874ac CUSTOM_QUARK_dly
+-ed371f734b9819af CUSTOM_QUARK_dly2_multi
+-ce9500458d9f9b7d CUSTOM_QUARK_dly2_tape
++efa68fddfed3ddd4 CUSTOM_QUARK_dly2_multi
++e9e55d3811f9860e CUSTOM_QUARK_dly2_tape
+ 28970638810c42ea CUSTOM_QUARK_dly_mono
+ 2dc141270969a07c CUSTOM_QUARK_dly_ping
+ a206094372cfffad CUSTOM_QUARK_dly_sends
+-6ad0147f08cfc9cb CUSTOM_QUARK_dly_space_tape
++b343cda3db27353a CUSTOM_QUARK_dly_space_tape
+ fe8744d1eb1ed6e9 CUSTOM_QUARK_drive_crush
+ 2fd7c974cf9fb0ac CUSTOM_QUARK_drive_fold
+ 2bb9bc8c902ab3ca CUSTOM_QUARK_drive_fuzz
+@@ -1099,12 +1099,12 @@ e20431ff58dcfe64 CUSTOM_QUARK_drum_locks
+ 731e6cec2364a90a CUSTOM_QUARK_dx_sound
+ c9a82a49981173ec CUSTOM_QUARK_dx_sound_2
  f77d0011beaf95e6 CUSTOM_QUARK_dx_sound_3
- a12b1a4151d50020 CUSTOM_QUARK_edit3_analog
+-a12b1a4151d50020 CUSTOM_QUARK_edit3_analog
++32e4658fe016738d CUSTOM_QUARK_edit3_analog
  fa7d956742a98f48 CUSTOM_QUARK_edit3_west
 -9e11790947cc33c6 CUSTOM_QUARK_edit4_analog
-+3f7be55644cd1020 CUSTOM_QUARK_edit4_analog
- d9e320f07d143810 CUSTOM_QUARK_edit_analog
+-d9e320f07d143810 CUSTOM_QUARK_edit_analog
++e8dd35050a35eeb9 CUSTOM_QUARK_edit4_analog
++6534fc0249962030 CUSTOM_QUARK_edit_analog
  75c9f2f50bd31f5b CUSTOM_QUARK_edit_dxkit
 -f8284ef15cdc643c CUSTOM_QUARK_edit_flt
-+4bbe28c7180f796c CUSTOM_QUARK_edit_flt
++5c392afe8fa6d23b CUSTOM_QUARK_edit_flt
  0e52d517741d92ea CUSTOM_QUARK_edit_fm6
  bbb2bba3a69e4cdb CUSTOM_QUARK_edit_grain
  c64b4e46c9fb7ce1 CUSTOM_QUARK_edit_harm
@@ -96,20 +176,40 @@ index e2c5f99..e7a579f 100644
  9b934358a7e9b75a CUSTOM_QUARK_mod_mac
  23dadfba4b872ddb CUSTOM_QUARK_mod_slot6
 -ba464eb7bcf13306 CUSTOM_QUARK_momentary
-+5e9e78530878e492 CUSTOM_QUARK_momentary
++063ea9d8e378a77d CUSTOM_QUARK_momentary
  3b74c9020eb47046 CUSTOM_QUARK_motion
  a569b42fbf76a394 CUSTOM_QUARK_motion_card
  04549e065fe6589c CUSTOM_QUARK_motion_locks
-@@ -1441,10 +1441,10 @@ c9a82a49981173ec CUSTOM_SKIFF_dx_sound_2
+@@ -1419,12 +1419,12 @@ b23c1e33bffecea6 CUSTOM_SKIFF_confirm_init_dx
+ 35c9e0a662321f02 CUSTOM_SKIFF_countin_2bars
+ 5a23f7257224cb01 CUSTOM_SKIFF_curves
+ 29277c9ef96874ac CUSTOM_SKIFF_dly
+-ed371f734b9819af CUSTOM_SKIFF_dly2_multi
+-ce9500458d9f9b7d CUSTOM_SKIFF_dly2_tape
++efa68fddfed3ddd4 CUSTOM_SKIFF_dly2_multi
++e9e55d3811f9860e CUSTOM_SKIFF_dly2_tape
+ 28970638810c42ea CUSTOM_SKIFF_dly_mono
+ 2dc141270969a07c CUSTOM_SKIFF_dly_ping
+ a206094372cfffad CUSTOM_SKIFF_dly_sends
+-6ad0147f08cfc9cb CUSTOM_SKIFF_dly_space_tape
++b343cda3db27353a CUSTOM_SKIFF_dly_space_tape
+ fe8744d1eb1ed6e9 CUSTOM_SKIFF_drive_crush
+ 2fd7c974cf9fb0ac CUSTOM_SKIFF_drive_fold
+ 2bb9bc8c902ab3ca CUSTOM_SKIFF_drive_fuzz
+@@ -1439,12 +1439,12 @@ e20431ff58dcfe64 CUSTOM_SKIFF_drum_locks
+ 731e6cec2364a90a CUSTOM_SKIFF_dx_sound
+ c9a82a49981173ec CUSTOM_SKIFF_dx_sound_2
  f77d0011beaf95e6 CUSTOM_SKIFF_dx_sound_3
- a12b1a4151d50020 CUSTOM_SKIFF_edit3_analog
+-a12b1a4151d50020 CUSTOM_SKIFF_edit3_analog
++32e4658fe016738d CUSTOM_SKIFF_edit3_analog
  fa7d956742a98f48 CUSTOM_SKIFF_edit3_west
 -9e11790947cc33c6 CUSTOM_SKIFF_edit4_analog
-+3f7be55644cd1020 CUSTOM_SKIFF_edit4_analog
- d9e320f07d143810 CUSTOM_SKIFF_edit_analog
+-d9e320f07d143810 CUSTOM_SKIFF_edit_analog
++e8dd35050a35eeb9 CUSTOM_SKIFF_edit4_analog
++6534fc0249962030 CUSTOM_SKIFF_edit_analog
  22c360b2992989a3 CUSTOM_SKIFF_edit_dxkit
 -f8284ef15cdc643c CUSTOM_SKIFF_edit_flt
-+4bbe28c7180f796c CUSTOM_SKIFF_edit_flt
++5c392afe8fa6d23b CUSTOM_SKIFF_edit_flt
  0e52d517741d92ea CUSTOM_SKIFF_edit_fm6
  cde559e24d156152 CUSTOM_SKIFF_edit_grain
  ec19905a59191ecc CUSTOM_SKIFF_edit_harm
@@ -118,20 +218,40 @@ index e2c5f99..e7a579f 100644
  9b934358a7e9b75a CUSTOM_SKIFF_mod_mac
  23dadfba4b872ddb CUSTOM_SKIFF_mod_slot6
 -ba464eb7bcf13306 CUSTOM_SKIFF_momentary
-+5e9e78530878e492 CUSTOM_SKIFF_momentary
++063ea9d8e378a77d CUSTOM_SKIFF_momentary
  3b74c9020eb47046 CUSTOM_SKIFF_motion
  a569b42fbf76a394 CUSTOM_SKIFF_motion_card
  04549e065fe6589c CUSTOM_SKIFF_motion_locks
-@@ -1781,10 +1781,10 @@ f9d6fb12961c9f38 HI-CON_drum_lock_held
+@@ -1759,12 +1759,12 @@ f53d7b839950d48d HI-CON_confirm_user
+ 13c8dfb99f75521e HI-CON_countin_2bars
+ daceffe34ac4d7fb HI-CON_curves
+ 6b9fd7330f7f101d HI-CON_dly
+-4c7f25e6ccdbee05 HI-CON_dly2_multi
+-7c9c30528e1cad34 HI-CON_dly2_tape
++372451457964e6ad HI-CON_dly2_multi
++55c0322fde0bb0c4 HI-CON_dly2_tape
+ fe6e2cd8ac04967f HI-CON_dly_mono
+ 64afd2d65e275c43 HI-CON_dly_ping
+ 57754eac75eb7453 HI-CON_dly_sends
+-547f4a645a8de42b HI-CON_dly_space_tape
++20a481d72845d3e2 HI-CON_dly_space_tape
+ 706698da59571b51 HI-CON_drive_crush
+ 3f8a8ef362e2f339 HI-CON_drive_fold
+ bdd7ecea3188d234 HI-CON_drive_fuzz
+@@ -1779,12 +1779,12 @@ f9d6fb12961c9f38 HI-CON_drum_lock_held
+ 782639dfa4cc7b73 HI-CON_dx_sound
+ 168a4d7bb2f7d0ac HI-CON_dx_sound_2
  1905fe11a973086f HI-CON_dx_sound_3
- d4e4c89aa96d473e HI-CON_edit3_analog
+-d4e4c89aa96d473e HI-CON_edit3_analog
++460ce5125d179012 HI-CON_edit3_analog
  7c48fb02653b15ee HI-CON_edit3_west
 -13d7411faff6be2b HI-CON_edit4_analog
-+f01a6fc8f9eb956a HI-CON_edit4_analog
- 1b451350fe220b25 HI-CON_edit_analog
+-1b451350fe220b25 HI-CON_edit_analog
++72212c2d8364f692 HI-CON_edit4_analog
++683ff743513b6268 HI-CON_edit_analog
  afbbb5dc380a606d HI-CON_edit_dxkit
 -773ba986dd7aa8cc HI-CON_edit_flt
-+8611e22a751dafbc HI-CON_edit_flt
++2503b269583835e2 HI-CON_edit_flt
  4c501c7243730855 HI-CON_edit_fm6
  5b3c9b39b545a6b1 HI-CON_edit_grain
  10a1776104daccee HI-CON_edit_harm
@@ -140,7 +260,7 @@ index e2c5f99..e7a579f 100644
  a3423a3e2433fa5d HI-CON_mod_mac
  4ad6bd4623a75134 HI-CON_mod_slot6
 -bf664bf2cce540ee HI-CON_momentary
-+fe77c3b920727cd0 HI-CON_momentary
++ef7ac10ab856ee26 HI-CON_momentary
  ef614d696f9cbbf4 HI-CON_motion
  46de284a3cc1f127 HI-CON_motion_card
  706a1444b3d0ddb7 HI-CON_motion_locks
@@ -360,16 +480,36 @@ index e2c5f99..e7a579f 100644
  7ab1421c8f779ff5 LARGE_SKIFF_voice_t5
  0088e23bc2fca7af NEON_about
  44b63cb640de26d8 NEON_about_credits
-@@ -3483,10 +3483,10 @@ c23b2446d94bb0e8 NEON_drum_cym
+@@ -3461,12 +3461,12 @@ cb705466fa6641d0 NEON_countin
+ 9391d7cef89f1180 NEON_countin_2bars
+ eefbe29cf2a4a4e3 NEON_curves
+ 77a51e7443ece538 NEON_dly
+-c811d0ed20d62ce2 NEON_dly2_multi
+-76ceb62acdef577b NEON_dly2_tape
++407633cd3c838f2e NEON_dly2_multi
++e1169752aeb031a3 NEON_dly2_tape
+ fbbbd6dae0d50471 NEON_dly_mono
+ f807ca1b9a5d4f35 NEON_dly_ping
+ 59f4d4c9c8fa1cf9 NEON_dly_sends
+-650145639cdd10dc NEON_dly_space_tape
++eaa2b49a14345235 NEON_dly_space_tape
+ 55ad2227cc853cb3 NEON_drive_crush
+ 0d166c7a1710d2a6 NEON_drive_fold
+ a91d57d324c3140c NEON_drive_fuzz
+@@ -3481,12 +3481,12 @@ c23b2446d94bb0e8 NEON_drum_cym
+ 2928b4dc78e74a94 NEON_dx_sound
+ 02be1215f74597d3 NEON_dx_sound_2
  705d86bbf93de1ee NEON_dx_sound_3
- c1869b9d684d7364 NEON_edit3_analog
+-c1869b9d684d7364 NEON_edit3_analog
++33f7ce098a01b1e9 NEON_edit3_analog
  6dc73da2bf32d5a3 NEON_edit3_west
 -d9a21c32fb0200d5 NEON_edit4_analog
-+6ffd97b4df5f7d83 NEON_edit4_analog
- 0db6b759bec6a94e NEON_edit_analog
+-0db6b759bec6a94e NEON_edit_analog
++4bb61b160d790296 NEON_edit4_analog
++cbf1e47c4fbb9ce6 NEON_edit_analog
  c1248a68571df6a5 NEON_edit_dxkit
 -03e813abde4f2f71 NEON_edit_flt
-+066077290c2934f1 NEON_edit_flt
++a180f3701adc806a NEON_edit_flt
  8da30286cb7ace62 NEON_edit_fm6
  d44b20fcf54f3b5b NEON_edit_grain
  e309f8e55c454332 NEON_edit_harm
@@ -378,20 +518,40 @@ index e2c5f99..e7a579f 100644
  f77c1aaab3d99a5b NEON_mod_mac
  ad6b3f0014f4d34b NEON_mod_slot6
 -0d984b83c346bb52 NEON_momentary
-+993783bd4a164046 NEON_momentary
++bc878e5e8c5d8b6d NEON_momentary
  50d4fb241bde50d7 NEON_motion
  281cf739abe70f71 NEON_motion_card
  1000352108fad031 NEON_motion_locks
-@@ -3823,10 +3823,10 @@ efb015c1306326c4 PAPER_drum_locks
+@@ -3801,12 +3801,12 @@ f09bc4ea926e08cf PAPER_countin
+ 6568afe768c81cfb PAPER_countin_2bars
+ 1b2bcc7f829c06c5 PAPER_curves
+ 92fe9a03096b253f PAPER_dly
+-1076ebdec5107f09 PAPER_dly2_multi
+-3a1d81ac0b267c2a PAPER_dly2_tape
++a9584a41d635a3ce PAPER_dly2_multi
++bcc445f74c1c8069 PAPER_dly2_tape
+ cf53144d7a094f27 PAPER_dly_mono
+ 9cb7267f6dc0c833 PAPER_dly_ping
+ a97c8ece3e4b8a9f PAPER_dly_sends
+-94c20dc3c856ccc5 PAPER_dly_space_tape
++eee7ddee57dfbd24 PAPER_dly_space_tape
+ ff39d8421632576c PAPER_drive_crush
+ 7c9feff28c765501 PAPER_drive_fold
+ 44bfc806bb8ad3cf PAPER_drive_fuzz
+@@ -3821,12 +3821,12 @@ efb015c1306326c4 PAPER_drum_locks
+ 1ebe5169e1a42bb5 PAPER_dx_sound
+ 24712d7aa99caec7 PAPER_dx_sound_2
  00db091c03dab45a PAPER_dx_sound_3
- 113d074ec2e4cdcc PAPER_edit3_analog
+-113d074ec2e4cdcc PAPER_edit3_analog
++29ab14f8fa275a17 PAPER_edit3_analog
  8dc02cbb86da6f8c PAPER_edit3_west
 -354649c0e39dfae7 PAPER_edit4_analog
-+02cd73f94fc49cd0 PAPER_edit4_analog
- d8e15626d23e6931 PAPER_edit_analog
+-d8e15626d23e6931 PAPER_edit_analog
++91dd982d400d454b PAPER_edit4_analog
++084547b063cfeee7 PAPER_edit_analog
  3674d72c91184588 PAPER_edit_dxkit
 -d3f871e740cf1f44 PAPER_edit_flt
-+b145e5ab87ca0394 PAPER_edit_flt
++3b7520fe7014eb49 PAPER_edit_flt
  d71da961b300af7b PAPER_edit_fm6
  3365e9ebb787fee2 PAPER_edit_grain
  8b8adfcf5cd52e10 PAPER_edit_harm
@@ -400,20 +560,40 @@ index e2c5f99..e7a579f 100644
  4c205671dd122fba PAPER_mod_mac
  1ddfee8215c0106e PAPER_mod_slot6
 -f32abf884a92bcee PAPER_momentary
-+5c41dcc53ec66431 PAPER_momentary
++e4313eb8c6598d98 PAPER_momentary
  216c1ab07d6dc265 PAPER_motion
  54abb057d4586805 PAPER_motion_card
  e2244b232179f820 PAPER_motion_locks
-@@ -4171,10 +4171,10 @@ a31de1f79f53789f QUARK_drum_kit_usr
+@@ -4149,12 +4149,12 @@ ef5b4e23c8387b0c QUARK_countin
+ 807cec756d45fbe8 QUARK_countin_2bars
+ 5f3296f3ccc028ed QUARK_curves
+ 6c1087ba5bc58446 QUARK_dly
+-d912ab6ad1882750 QUARK_dly2_multi
+-a89528b0d0d915c8 QUARK_dly2_tape
++ceb0865e5f1a0a2a QUARK_dly2_multi
++9252347cb3a33392 QUARK_dly2_tape
+ ead48a8d62a0a041 QUARK_dly_mono
+ dca10d1cd9b9a1ee QUARK_dly_ping
+ 039847b85f9da067 QUARK_dly_sends
+-65aa69448f699ff3 QUARK_dly_space_tape
++221993e93b17c7c4 QUARK_dly_space_tape
+ 616c5c0bcea986dd QUARK_drive_crush
+ 67072f73b1302d6d QUARK_drive_fold
+ bcc21e04c981c916 QUARK_drive_fuzz
+@@ -4169,12 +4169,12 @@ a31de1f79f53789f QUARK_drum_kit_usr
+ 8b9357335c928516 QUARK_dx_sound
+ 6f1d60174371f623 QUARK_dx_sound_2
  e6b0a2aadad1eee0 QUARK_dx_sound_3
- 4982bd3104e5aaa5 QUARK_edit3_analog
+-4982bd3104e5aaa5 QUARK_edit3_analog
++81be9a1e5038b4f7 QUARK_edit3_analog
  922cccf3c75fa78d QUARK_edit3_west
 -054d2208e3caa3a6 QUARK_edit4_analog
-+a0b976f3836f18a2 QUARK_edit4_analog
- 38938a7c5925e2c4 QUARK_edit_analog
+-38938a7c5925e2c4 QUARK_edit_analog
++8f3b59c13bdc7b38 QUARK_edit4_analog
++b3a4055dde0c8bed QUARK_edit_analog
  3afca017af157143 QUARK_edit_dxkit
 -42b182afe855d33e QUARK_edit_flt
-+bd659c9579039a7e QUARK_edit_flt
++a3381a498af596c2 QUARK_edit_flt
  80b46fdca363ca2e QUARK_edit_fm6
  89def22c7e862cf4 QUARK_edit_grain
  68ddc1a6ef5873d1 QUARK_edit_harm
@@ -422,20 +602,40 @@ index e2c5f99..e7a579f 100644
  c5681486ec2e0d76 QUARK_mod_mac
  42b1d51edac03687 QUARK_mod_slot6
 -7c9515677f670018 QUARK_momentary
-+5ba18d4a9237a78a QUARK_momentary
++6b7698d677e9a242 QUARK_momentary
  1fbc923f9a3de1c3 QUARK_motion
  041e28d24d9dce44 QUARK_motion_card
  8a50ea985c62f5f6 QUARK_motion_locks
-@@ -4513,10 +4513,10 @@ d7184526b0af4c2e SKIFF_drum_locks
+@@ -4491,12 +4491,12 @@ c5f9c653649a7873 SKIFF_countin
+ 632b3e8a3ef89e77 SKIFF_countin_2bars
+ 96916f70c0d648c3 SKIFF_curves
+ 226d99597796380b SKIFF_dly
+-122ede1a2c44d0f9 SKIFF_dly2_multi
+-88d5a4ec55e5a73f SKIFF_dly2_tape
++23b16febe968861d SKIFF_dly2_multi
++5580cc94205a92ab SKIFF_dly2_tape
+ f4c1dd0cc94bf38e SKIFF_dly_mono
+ 3b9daff95c893e68 SKIFF_dly_ping
+ fa8674f6f5c1a361 SKIFF_dly_sends
+-7c0fadf5177e73c7 SKIFF_dly_space_tape
++fe92a95ba24aba86 SKIFF_dly_space_tape
+ dc23ebdedfd9fcf6 SKIFF_drive_crush
+ e48ded3ea4d5b1a7 SKIFF_drive_fold
+ 70a477051921fc39 SKIFF_drive_fuzz
+@@ -4511,12 +4511,12 @@ d7184526b0af4c2e SKIFF_drum_locks
+ 22d7bd2c2fe9cfa5 SKIFF_dx_sound
+ 2568f2233bfddba7 SKIFF_dx_sound_2
  a98b4522235e370b SKIFF_dx_sound_3
- 34c307f1d841d159 SKIFF_edit3_analog
+-34c307f1d841d159 SKIFF_edit3_analog
++37b7893bf59f6dae SKIFF_edit3_analog
  056131542d1da939 SKIFF_edit3_west
 -a962ab01a91929c0 SKIFF_edit4_analog
-+916d2c759b222bf3 SKIFF_edit4_analog
- 415ac1962258ad4d SKIFF_edit_analog
+-415ac1962258ad4d SKIFF_edit_analog
++8173e51023139984 SKIFF_edit4_analog
++f0410621cff2964c SKIFF_edit_analog
  2484aab278380987 SKIFF_edit_dxkit
 -09660910784d1570 SKIFF_edit_flt
-+994aeed6b284b820 SKIFF_edit_flt
++ff41e5a70284092f SKIFF_edit_flt
  be73ef80584579cc SKIFF_edit_fm6
  3457a9da2b247390 SKIFF_edit_grain
  534392316b8b24d9 SKIFF_edit_harm
@@ -444,7 +644,7 @@ index e2c5f99..e7a579f 100644
  ffe489ebef33e181 SKIFF_mod_mac
  12b953cabe927ad3 SKIFF_mod_slot6
 -50e485cbe8fcb3e9 SKIFF_momentary
-+bd65275a2bd21c67 SKIFF_momentary
++f49a784c44829b24 SKIFF_momentary
  2c5191ccf65cd065 SKIFF_motion
  eed8f7576d480b9d SKIFF_motion_card
  58fda8c1300f14fe SKIFF_motion_locks

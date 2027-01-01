@@ -1,8 +1,8 @@
-From 81f45e03c800587accecb84fc824c23e41b8becf Mon Sep 17 00:00:00 2001
+From 79a61cfc58e9e019a0f6096360c75f5d5c86cc5c Mon Sep 17 00:00:00 2001
 From: slicetwo <slicetwo@users.noreply.github.com>
 Date: Fri, 1 Jan 2027 15:44:47 -0500
-Subject: [PATCH] Five stacked rows fit at once (ANALOG's OSC page, DELAY in
- TAPE and MULTI); a saved ANALOG sound keeps LOGIC and SHAPE
+Subject: [PATCH 2/4] Five stacked rows fit at once (ANALOG's OSC page, DELAY
+ in TAPE and MULTI); a saved ANALOG sound keeps LOGIC and SHAPE
 
 - rows 37 px apart with 35 px cards when a page stacks five (four or fewer: as before, 47 and 44)
 - upreset.c: LOGIC and SHAPE (lane 1, 2's DECAY) are stored for ANALOG; they were left out, so a saved sound came back with RING and 0
@@ -17,7 +17,7 @@ Subject: [PATCH] Five stacked rows fit at once (ANALOG's OSC page, DELAY in
  6 files changed, 31 insertions(+), 23 deletions(-)
 
 diff --git a/firmware/src/ui.c b/firmware/src/ui.c
-index 091878d..820caf1 100644
+index 70b9bfb..23a5e25 100644
 --- a/firmware/src/ui.c
 +++ b/firmware/src/ui.c
 @@ -588,7 +588,9 @@ static uint32_t large_kind(void)
@@ -77,7 +77,7 @@ index 1dd6947..710f650 100644
  #define BK_GH 3                                       /* the gauge: the tile's last 3 rows */
  
 diff --git a/firmware/src/ui_draw.c b/firmware/src/ui_draw.c
-index 5e3c1ca..5a9e365 100644
+index 2514552..41c4bcc 100644
 --- a/firmware/src/ui_draw.c
 +++ b/firmware/src/ui_draw.c
 @@ -14,7 +14,7 @@ static void name_draw(void);
@@ -170,10 +170,10 @@ index 384cd56..6f2b65a 100644
  }
  static void up_set_sound(up_rec_t *r, const int16_t *v)
 diff --git a/tests/ui_test.c b/tests/ui_test.c
-index efb9896..548160d 100644
+index 4c6f154..37239c6 100644
 --- a/tests/ui_test.c
 +++ b/tests/ui_test.c
-@@ -3358,7 +3358,7 @@ static int test_edit_cycle(void)
+@@ -3359,7 +3359,7 @@ static int test_edit_cycle(void)
          uint32_t r, n, e, okm = 1;
          char pos[8];
          static const uint8_t ME[] = {ENGI_LOGIC, ENGI_HARM, ENGI_WEST, ENGI_FM6, ENGI_DRUMX, ENGI_SAMPLE, ENGI_TABLE, ENGI_GRAIN, 0};
@@ -182,7 +182,7 @@ index efb9896..548160d 100644
                                                           * ANALOG 4) */
          set_engine_of(TSEL, ENGI_LOGIC);
          okm &= engine_cycle(CYC_L, NELEM(CYC_L));
-@@ -3384,7 +3384,7 @@ static int test_edit_cycle(void)
+@@ -3385,7 +3385,7 @@ static int test_edit_cycle(void)
          set_engine_of(TSEL, 0);
          TSEL->engine = TSEL->eng_req;
          bad += check("(1.4.9) LOGIC, HARMONIC: EDIT 1 2 3 4 as rows of one page; WEST 1 3 2 4; FM6, DRUM-X two rows; "
@@ -191,7 +191,7 @@ index efb9896..548160d 100644
      }
  #if FELUCCA_FM4
      set_engine_of(TSEL, 1);
-@@ -4077,17 +4077,17 @@ static int test_quick_layers(void)
+@@ -4079,17 +4079,17 @@ static int test_quick_layers(void)
          song.g[G_DMODE] = DM_TAPE;
          go_title("DLY SPACE"); frame();
          n = stk_rows(&r);

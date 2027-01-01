@@ -250,29 +250,20 @@ the screen still count in 4/4.
 - To settle: one meter for the project or a list entry's own (meter changes through a song); what counts as a bar
   for SYNC values (1/1 = a bar, or 4 beats). Flash as 19.
 
-## 21. ANALOG: LPG PING RING, TZFM, four waves with SHAPE, LOGIC (asked 2027-01-01, for the next build)
+## 21. ANALOG: LPG PING RING, TZFM, four waves with SHAPE, LOGIC; 22. five stacked rows (asked 2027-01-01, for the
+## next build)
 
-docs/plans/patches/coracle-analog-features.patch (Korakle's [PATCH 1/2]) and coracle-analog-features-ui-golden.patch
-([2/2]: tests/ui_golden.txt's hashes only, ANALOG's pages with the LOGIC row, MOMENTARY's FTYPE RING). Both `git
-apply` clean on 47ebcb7 (2/2 on 1/2); 1/2's analog_plus_test passes there (ASan/UBSan). The hashes are of Korakle's
-render: regenerate ui_golden.txt here anyway (and again after 22's five-row layout), review the pictures.
-- FTYPE + LPG, PING, RING (a vactrol gate; RES named DEPTH or DECAY); WAVE 2 + TZFM; WAVE and WAVE 2 + SAWSQR, PD,
-  HALFSN, STEPS (SHAPE); a LOGIC row on EDIT (LOGIC: RING MIN MAX DIFF AND OR XOR BXOR; SHAPE), stored in lanes 1 and
-  2's DECAY (a kit's only); NOISE TONE's state clamped.
-- Flash: about +1.7 KB of code on the PC build, so likely 1.5 - 2 KB on the unit; 1.8.0 has ~1.3 KB left. Needs a
-  cut first (see the options: TABLE's wavetables halved ~12 KB; a small engine ~2 - 4 KB).
-- Sounds: presets load LOGIC RING, SHAPE 0, the plain path as before: the goldens should hold; check.
-
-## 22. Stacked rows: five at once (asked 2027-01-01, with 21)
-
-docs/plans/patches/coracle-analog-five-rows.patch (slicetwo's, from Korakle): a page of five stacked rows shows all
-five (rows 37 px apart, cards 35 high, the label and value raised; four or fewer as before: 47, 44), no panel under
-five; scrolling past five kept. Also: a saved ANALOG user sound keeps LOGIC and SHAPE (upreset.c up_skip: they were
-left out), and AUTOMATION's list no longer names them as a drum lane's (ui_events.c).
-- Applies clean on 21's patch on b4faa9c; ui_test passes there; rendered with 0 lint findings (DELAY in TAPE and
-  MULTI, ANALOG's OSC with the LOGIC row: all five rows readable).
-- tests/ui_render.c needs one change: its roll film's buffer (line ~2350) sized by COL_H, no longer a constant: size
-  it by CARD_H.
+docs/plans/patches/analog/0001 .. 0004 (the Korakle / CoracleDrum series, `git am` in order; replaces the three single
+patches kept before): 0001 the ANALOG features (with NOISE TONE's clamp); 0002 five stacked rows at once (rows 37 px
+apart, cards 35; no panel under five) and the two fixes (a saved ANALOG sound keeps LOGIC and SHAPE, upreset.c; AUTOMATION
+names them as themselves, ui_events.c); 0003 ui_render's buffer by CARD_H and analog_plus_test on ui_test.c (the LOGIC
+row, the save, the names); 0004 ui_golden.txt.
+Reviewed 2027-01-01 on 6f8c66a (the code of v180 47ebcb7): `git am` clean; analog_plus_test (ASan/UBSan), ui_test
+(and LEGACY, CDC=0, FM4 builds), persistence, backup, kit, fuzz seeds 1 20 42 pass; sound regression 212 renders
+unchanged; ui_render 0 lint findings and its pictures match 0004's fingerprints exactly.
+- To do when applied: web/editor.html's mock tables for ANALOG (WAVE 11 names, WAVE 2 10, FTYPE 10; test_web fails on
+  them otherwise), and LOGIC / SHAPE if the editor shows them.
+- Flash: about 2 KB more; needs 23 (TABLE out) first.
 
 ## 23. TABLE out of the unit (asked 2027-01-01, for the next build)
 
