@@ -14,7 +14,7 @@ static void name_draw(void);
 
 /* --------------------------------------------------------- drawing --- */
 #define COL_W CARD_W                                  /* a card: 57 x 44 at x 3 + 59 c, y 28 */
-#define COL_H CARD_H
+#define COL_H STK_CH
 
 static int32_t batt_level(void)                         /* thresholds 531 / 561 / 591 on ADC ch3 */
 {
@@ -272,18 +272,18 @@ static void draw_frame_stk(uint32_t n, uint32_t r)
     lcd_fill(0, H_HEAD, 240, Y_LABEL - H_HEAD, T_BG);
     for (k = 0; k < n; k++) {
         y = Y_LABEL + k * STK_P;
-        lcd_fill(0, y, (uint32_t)CARD_X(0), CARD_H, T_BG);
+        lcd_fill(0, y, (uint32_t)CARD_X(0), STK_CH, T_BG);
         for (i = 0; i < 4u; i++)
             lcd_fill((uint32_t)(CARD_X(i) + CARD_W), y, i < 3u ? (uint32_t)(CARD_X(i + 1u) - CARD_X(i) - CARD_W) :
-                     240u - (uint32_t)(CARD_X(i) + CARD_W), CARD_H, T_BG);
-        lcd_fill(0, y + CARD_H, 240, k + 1u < n ? STK_P - CARD_H : gy - y - CARD_H, T_BG);
+                     240u - (uint32_t)(CARD_X(i) + CARD_W), STK_CH, T_BG);
+        lcd_fill(0, y + STK_CH, 240, k + 1u < n ? STK_P - STK_CH : gy - y - STK_CH, T_BG);
     }
     lcd_fill(0, gy + gh, 240, foot_y() - gy - gh, T_BG);
     y = Y_LABEL + r * STK_P;
     lcd_fill(0, y - 2u, 240, 2, c);
-    lcd_fill(0, y + CARD_H, 240, 2, c);
-    lcd_fill(0, y, 2, CARD_H, c);
-    lcd_fill(238, y, 2, CARD_H, c);
+    lcd_fill(0, y + STK_CH, 240, 2, c);
+    lcd_fill(0, y, 2, STK_CH, c);
+    lcd_fill(238, y, 2, STK_CH, c);
 }
 static void draw_frame(void)
 {
@@ -943,7 +943,7 @@ static const char *card_label(const page_t *pg, const char *l)
 {
     return pg->fam == FAM_LFO && l[0] >= '2' && l[0] <= '4' && l[1] == ' ' ? l + 2 : l;
 }
-static uint32_t stk_sig[4][4];
+static uint32_t stk_sig[5][4];
 /* (1.6) CARTESIUS: a value as it is shown (a note: in the track's scale); the step the track is on, playing */
 static int32_t grd_shown(const page_t *pg, uint32_t c, int32_t v)
 {
@@ -982,7 +982,7 @@ static void stk_cards(void)
     if (!n)
         return;
     h = page_of_row(ui.page);
-    for (j = h, sk = stk_skip; j < NPAGES && (j == h || page_row(j)) && k < 4u; j++) {
+    for (j = h, sk = stk_skip; j < NPAGES && (j == h || page_row(j)) && k < 5u; j++) {
         if (!page_visible(j))
             continue;
         if (sk) {                                       /* ((1.8) scrolled past: stk_rows) */

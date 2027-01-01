@@ -27,7 +27,8 @@ static int ev_id_ok(const track_t *t, uint32_t id)
         return 0;
     if (id >= P_LN0 && id <= P_LN7)
         return drum_track(t);
-    if (id >= P_LTUNE0 && id <= P_LDECAY7)            /* ((Skiff phase 9) the lanes' TUNE and DECAY: DRUM's own) */
+    if (id >= P_LTUNE0 && id <= P_LDECAY7 && track_desc(t, id) == &TP[id])   /* (not ANALOG's LOGIC, SHAPE) */
+                                                       /* ((Skiff phase 9) the lanes' TUNE and DECAY: DRUM's own) */
         return IS_DRUM(t->eng_req % NENGINES);
     d = track_desc(t, id);
     return d && d->label && d->label[0] && d->label[0] != '-' && d->max > d->min;
@@ -41,7 +42,7 @@ static void ev_name(const track_t *t, uint32_t id, char *b)
                       id >= P_EG2_ATK && id <= P_EG2_REL ? "ENV2 " : id >= P_EG3_ATK && id <= P_EG3_REL ? "ENV3 " :
                       id >= P_ECRV && id <= P_EG2CRV ? "CRV " : id == P_EG3CRV ? "CRV " : id == P_DTYPE || id == P_DTONE ? "DRIVE " :
                       id >= P_ITYPE && id <= P_IMIX ? "INS " : "";   /* ((1.3) the INSERT's: INS TYPE, INS DEPTH) */
-    if (id >= P_LTUNE0 && id <= P_LDECAY7) {
+    if (id >= P_LTUNE0 && id <= P_LDECAY7 && track_desc(t, id) == &TP[id]) {
         str_cpy(b, drum_lane_name(t, (id - P_LTUNE0) % NLANE), 12);
         str_cpy(b + str_len(b), id < P_LDECAY0 ? " TUNE" : " DCAY", 12 - str_len(b));
         return;

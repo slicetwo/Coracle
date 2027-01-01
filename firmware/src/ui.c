@@ -588,7 +588,9 @@ static uint32_t large_kind(void)
 /* ((Coracle 1.4) a page with stacked rows (page_t.row 2, ui.c stk_rows): its rows' cards one under another, STK_P apart,
  * the row SELECT is on outlined; the panel under them (STK_END its bottom, as without rows), drawn full size and
  * squashed into that room (ui_graph.c draw_graph, gfx.c cv_squash; stk_full while it is drawn); four rows: none */
-#define STK_P 47
+static uint8_t stk_p = 47;                       /* 47: up to four rows; 37: five, their cards 35 high (STK_CH) */
+#define STK_P ((uint32_t)stk_p)
+#define STK_CH (stk_p < 47u ? 35 : CARD_H)
 #define STK_END (Y_GRAPH + H_GRAPH + FOOT_LINE)
 static uint8_t stk_full, col_dim;
 static uint32_t stk_sh;                          /* ((Coracle 1.5.0) the room a squashed panel goes into (stk_full) */                /* (col_dim: a row SELECT is not on: its labels DIM) */
@@ -608,6 +610,8 @@ static uint32_t foot_less(void) { return FOOT_LINE; }
 static uint32_t graph_h(void)
 {
     uint32_t r, n = stk_full ? 0u : stk_rows(&r);
+    if (n > 4u)                                  /* (five rows: no room for a panel) */
+        return 0u;
     if (n)                                       /* (GLO > DELAY: none, its MODE in the title) */
         return Y_LABEL + n * STK_P < STK_END && cur_page()->graph != GR_DELAY ? STK_END - Y_LABEL - n * STK_P : 0u;
     return (large_kind() == LK_TALL ? LG_H_GRAPH : H_GRAPH) + foot_less();
@@ -1969,6 +1973,7 @@ static uint32_t stk_rows(uint32_t *r)
 {
     uint32_t h, n, j, on = 0;
     *r = 0;
+    stk_p = 47;
     if (ui.home || ui.layer || ui.shift || fr.on || ui.page >= NPAGES)
         return 0;
     h = page_of_row(ui.page);
@@ -1977,9 +1982,10 @@ static uint32_t stk_rows(uint32_t *r)
     if (!on || large_kind() == LK_TALL)
         return 0;
     n = page_rows(ui.page, r);
-    stk_skip = *r > 3u ? *r - 3u : 0u;                  /* ((1.8) more than 4 rows (GLO > DELAY in TAPE, MULTI: 5): the */
+    stk_skip = *r > 4u ? *r - 4u : 0u;
+    stk_p = n > 4u ? 37 : 47;                  /* ((1.8) more than 4 rows (GLO > DELAY in TAPE, MULTI: 5): the */
     *r -= stk_skip;                                     /* four shown scroll with the row on, it the last of them) */
-    return n >= 2u ? (n > 4u ? 4u : n) : 0u;
+    return n >= 2u ? (n > 5u ? 5u : n) : 0u;
 }
 
 /* the editor's SET right after a load on the selected track (an audition: G_ENGSEL, then the patch's

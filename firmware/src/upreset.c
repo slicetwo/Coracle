@@ -154,7 +154,8 @@ static void up_set_value(up_rec_t *r, uint32_t k, int16_t v)
  * fits (DRUM's 146 values, the others' at most 138): up_nsound */
 static int up_skip(uint32_t id, uint32_t e)
 {
-    return sound_kept(id) || (id >= P_LTUNE0 && id <= P_LDECAY7 && !(SKIFF_DRUM && e == ENGI_DRUM)) ||
+    return sound_kept(id) || (id >= P_LTUNE0 && id <= P_LDECAY7 && !(SKIFF_DRUM && e == ENGI_DRUM) &&
+            !(!e && (id == P_LDECAY0 || id == P_LDECAY1))) ||   /* (ANALOG, engine 0: its LOGIC and SHAPE) */
            (id >= P_X0 && id <= P_X7 && !UP_ENG_X(e));
 }
 static void up_set_sound(up_rec_t *r, const int16_t *v)

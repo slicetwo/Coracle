@@ -3359,7 +3359,7 @@ static int test_edit_cycle(void)
         uint32_t r, n, e, okm = 1;
         char pos[8];
         static const uint8_t ME[] = {ENGI_LOGIC, ENGI_HARM, ENGI_WEST, ENGI_FM6, ENGI_DRUMX, ENGI_SAMPLE, ENGI_TABLE, ENGI_GRAIN, 0};
-        static const uint8_t MROWS[] = {4, 3, 4, 2, 2, 2, 4, 3, 4};   /* ((1.5.0) every synth engine: TABLE 4, GRAIN 3,
+        static const uint8_t MROWS[] = {4, 3, 4, 2, 2, 2, 4, 3, 5};   /* ((1.5.0) every synth engine: TABLE 4, GRAIN 3,
                                                          * ANALOG 4) */
         set_engine_of(TSEL, ENGI_LOGIC);
         okm &= engine_cycle(CYC_L, NELEM(CYC_L));
@@ -3385,7 +3385,7 @@ static int test_edit_cycle(void)
         set_engine_of(TSEL, 0);
         TSEL->engine = TSEL->eng_req;
         bad += check("(1.4.9) LOGIC, HARMONIC: EDIT 1 2 3 4 as rows of one page; WEST 1 3 2 4; FM6, DRUM-X two rows; "
-                     "the footer counts it one page (LOGIC 4 rows, HARMONIC 3; (1.5.0) ANALOG 4, TABLE 4, GRAIN 3)", okm);
+                     "the footer counts it one page (LOGIC 4 rows, HARMONIC 3; (1.5.0) ANALOG 5, TABLE 4, GRAIN 3)", okm);
     }
 #if FELUCCA_FM4
     set_engine_of(TSEL, 1);
@@ -4079,17 +4079,17 @@ static int test_quick_layers(void)
         song.g[G_DMODE] = DM_TAPE;
         go_title("DLY SPACE"); frame();
         n = stk_rows(&r);
-        ok2 = n == 4u && r == 3u && stk_skip == 1u;
+        ok2 = n == 5u && r == 4u && stk_skip == 0u && stk_p == 37u && !graph_h();
         for (k = 0; k < 4u; k++)
             page_step(-1);
         n = stk_rows(&r);
-        ok2 &= str_eq(cur_page()->title, "DELAY") && n == 4u && r == 0u && stk_skip == 0u;
+        ok2 &= str_eq(cur_page()->title, "DELAY") && n == 5u && r == 0u && stk_skip == 0u;
         song.g[G_DMODE] = DM_MONO;
         go_title("DLY SPACE"); frame();
         n = stk_rows(&r);
-        ok2 &= n == 4u && r == 3u && stk_skip == 0u;   /* (MONO: four rows, none past) */
+        ok2 &= n == 4u && r == 3u && stk_skip == 0u && stk_p == 47u;   /* (MONO: four rows, none past) */
         song.g[G_DMODE] = DM_STEREO;
-        bad += check("  (1.8) GLO > DELAY in TAPE: 5 rows, 4 shown, scrolled to DLY SPACE and back up to DELAY", ok2);
+        bad += check("  (1.8) GLO > DELAY in TAPE: 5 rows, all shown (37 px apart); MONO: 4, 47 apart", ok2);
         go_home(); frame();
     }
 

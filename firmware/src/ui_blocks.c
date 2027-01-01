@@ -229,8 +229,8 @@ static void draw_head_blocks(void)
  * (draw_column): no rolling digits, as on MENU > LARGE's tall cards. */
 #define BK_L 4                                        /* the ink's margins in the tile: left, right */
 #define BK_R 3
-#define BK_LY 1                                       /* the label's line: S capitals rows 4..13 */
-#define BK_BASE 37                                    /* the value's and the unit's baseline: their ink ends on row 36 */
+#define BK_LY (stk_p < 47u ? -2 : 1)                                       /* the label's line: S capitals rows 4..13 */
+#define BK_BASE (stk_p < 47u ? 31 : 37)                                    /* the value's and the unit's baseline: their ink ends on row 36 */
 #define BK_GAP 3                                      /* the value's ink to the unit's */
 #define BK_GH 3                                       /* the gauge: the tile's last 3 rows */
 
