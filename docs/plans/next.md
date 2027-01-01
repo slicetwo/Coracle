@@ -269,3 +269,14 @@ With 21 ANALOG's EDIT has five rows (LOGIC the fifth), as GLO > DELAY has in TAP
 scrolls (ui.c stk_rows, stk_skip). Instead, for a page of five rows: the cards smaller so all five fit in the room four
 take (STK_P 47 -> about 37: 5 x 37 = 185 of 188 px), the value a size smaller, the label as now. Four rows or fewer as
 now; the scrolling kept for more than five. Show a mockup first (the GLO DELAY in TAPE and ANALOG's EDIT).
+
+## 23. TABLE out of the unit (asked 2027-01-01, for the next build)
+
+"We can ditch TABLE again completely": the engine (eng_table.c, 4.5 KB) and its wavetables (WT_I 24.7 KB, WT_G): about
+29 KB freed. As DRUM was (ms13): a SKIFF_TABLE switch, 0 on the unit (felucca.c), the engine number 15 kept (numbers
+stay put, eng_ok false), its 28 factory sounds gone (164 -> 136).
+- A project or user sound on TABLE loads as ANALOG (its first preset's values, as proj_nodrum does DRUM to DRUM-X),
+  the track's locks and automation on engine values dropped; favorites (favorites.c's TABLE slot) and the engine
+  lists (EDIT, the web editor, README's count: 15 -> 14 engines) follow.
+- ui_graph.c's TABLE pages (table_tone_page) and the wavetable graph under the switch.
+- The room: the ANALOG patch (21, ~2 KB), song mode (3 - 4 KB), microtonal tunings (19) and a METER (20) all fit.
