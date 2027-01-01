@@ -698,6 +698,8 @@ static int page_visible(uint32_t i)
     uint32_t id = PAGES[i].id[0];
     if (sh)
         return TSEL->eng_req % NENGINES == sh->eng;
+    if (PAGES[i].graph == GR_ALOGIC)                   /* ANALOG's LOGIC, SHAPE */
+        return e == &ENG_ANALOG;
     if (PAGES[i].graph == GR_LANES)
         return IS_DRUM(TSEL->eng_req % NENGINES);
     if (PAGES[i].graph == GR_GRID && id >= GV_POOL && id < GV_N)   /* (1.7) BOXIES' POOL, while it is on */

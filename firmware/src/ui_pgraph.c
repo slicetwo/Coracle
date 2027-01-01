@@ -565,28 +565,23 @@ static void graph_voice2(const track_t *t, uint16_t c)
 
 /* ANALOG's OSC: the wave three times as the oscillator makes it (SAW SQR TRI SIN PWM), the second one (MIX in) under
  * it, a little out (DETUNE), NOISE's specks */
-static int32_t osc_shape(uint32_t w, uint32_t ph)    /* +-1000 */
+static ashape_t osc_h;                               /* (the shape as the track sets it (SHAPE, at rest) */
+static int32_t osc_shape(uint32_t w, uint32_t ph)    /* +-1000: (eng_analog.c's own wave, unsmoothed */
 {
-    int32_t f = (int32_t)(ph >> 22);                 /* 0..1023 */
-    switch (w) {
-    case 1: return f < 512 ? 1000 : -1000;
-    case 2: return f < 512 ? -1000 + f * 4000 / 1024 : 3000 - f * 4000 / 1024;
-    case 3: return sine_i(ph) * 1000 / 32768;
-    case 4: return f < 256 ? 1000 : -1000;
-    default: return -1000 + f * 2000 / 1024;
-    }
+    return analog_wave(w, ph, 0u, &osc_h) * 1000 / 32768;
 }
 static void graph_osc(const track_t *t, uint16_t c)
 {
     /* ((Coracle 1.2.2) ANALOG's OSC, OSC 2, COLOR: WAVE, its second one (WAVE 2, DETUNE: its cycle by DETUNE's ratio,
      * MIX in) under it, NOISE's specks */
-    uint32_t w = (uint32_t)t->p[P_E0] % 5u, cyc = 0xFFFFFFFFu / 72u, i;
-    uint32_t w2 = t->p[P_E1] > 0 ? (uint32_t)(t->p[P_E1] - 1) % 5u : w;
+    uint32_t w = analog_w1(clamp(t->p[P_E0], 0, AW_N - 1)), cyc = 0xFFFFFFFFu / 72u, i;
+    uint32_t w2 = t->p[P_E1] == AW2_TZFM ? 3u : t->p[P_E1] > 0 ? (uint32_t)clamp(t->p[P_E1] - 1, 0, AS_STEPS) : w;
     int32_t mix = t->p[P_E3], det = t->p[P_E2], x, py = 0, py2 = 0;
     uint32_t cyc2 = (uint32_t)(((uint64_t)cyc * pow2_q16(det * 16 / 100)) >> 16);   /* (DETUNE's ratio, 2^(ct / 1200)) */
     char b[40], v[12];
     const char *unit;
-    if (t->p[P_E0] >= 5)                             /* (SYNC, SUB: a saw on the screen) */
+    analog_shape_of(&osc_h, clamp((64 + clamp(t->p[AP_SHAPE], -64, 63)) << 8, 0, 127 << 8));
+    if (t->p[P_E0] == AW_SYNC || t->p[P_E0] == AW_SUB)   /* (SYNC, SUB: a saw on the screen) */
         w = w2 = 0u;
     if (UX_CRYPT) {                                  /* (Skiff C4) CRYPT: the wave as ASCII art (8 lines of 12 px), blood in
                                                       * its teeth; the second one faint */
@@ -618,7 +613,7 @@ static void graph_osc(const track_t *t, uint16_t c)
         uint32_t h = (i + 1u) * 2654435761u;
         cv_rect(12 + (int32_t)(h % 216u), 24 + (int32_t)((h >> 16) % 96u), 2, 2, T_MID);
     }
-    str_cpy(b, ENG_ANALOG.edit[0].names[t->p[P_E0] % 7], 8);
+    str_cpy(b, ENG_ANALOG.edit[0].names[(uint32_t)clamp(t->p[P_E0], 0, AW_N - 1)], 8);
     if (mix > 0 && det && t->p[P_E0] != 5) {
         param_format(&ENG_ANALOG.edit[2], det, v, &unit);
         str_cpy(b + str_len(b), ", THE SECOND ", 14);

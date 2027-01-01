@@ -438,6 +438,10 @@ if [ -f build/gen/felucca_tables.h ]; then
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/mod_test" tests/mod_test.c -lm
     mkdir -p build/mod_demo
     run "modulation matrix: off = bit-identical, the math, MIDI CC1 / CC11 / aftertouch, cost, demos" "$OUT/mod_test" build/mod_demo
+    $CC -O1 -g -w -Ibuild/gen -Ifirmware/src -Itests -fsanitize=address,undefined -fno-sanitize=shift \
+        -fno-sanitize-recover=all -o "$OUT/analog_plus_test" tests/analog_plus_test.c -lm
+    run "ANALOG: FTYPE LPG PING RING, WAVE 2 TZFM, SAWSQR PD HALFSN STEPS with SHAPE, LOGIC's eight; a fuzz" \
+        "$OUT/analog_plus_test"
     $CC -O2 -w -Ibuild/gen -Ifirmware/src -o "$OUT/slicer_test" tests/slicer_test.c -lm
     mkdir -p build/slicer_demo
     run "SLICER: no clicks, timing, sync with the sequencer, STUT, cost, demos" "$OUT/slicer_test" build/slicer_demo

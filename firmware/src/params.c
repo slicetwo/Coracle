@@ -460,6 +460,9 @@ static const param_desc_t *track_desc(const track_t *t, uint32_t id)
         const param_desc_t *d = e->desc ? e->desc(t, id - P_E0) : 0;   /* a mode-dependent label / names */
         return d ? d : &e->edit[id - P_E0];
     }
+    if ((id == P_LDECAY0 || id == P_LDECAY1) && ENGINES[eng_idx(t->eng_req)] == &ENG_ANALOG)   /* (ANALOG's LOGIC
+                                                         * and SHAPE in lane 1 and 2's DECAY: a kit's only otherwise) */
+        return &ANALOG_LOGIC_D[id - P_LDECAY0];
     if (id >= P_X0 && id <= P_X7) {                   /* ((Coracle 1.2) EDIT 3, EDIT 4: the engine's eight more */
         const engine_t *e = ENGINES[eng_idx(t->eng_req)];
         return e->edit2[id - P_X0].label ? &e->edit2[id - P_X0] : &TP[id];
@@ -826,7 +829,8 @@ enum { GR_NONE, GR_ADSR, GR_LFO, GR_STEPS, GR_ARP, GR_SCALE, GR_FX, GR_ROLL, GR_
        GR_LFOX,                    /* (mutable-seq) LFO B, C, D, MODES, SYNCS: the shapes (lfox.c) */
        GR_MACRO,                   /* (mutable-seq) MACRO A, B: the four, as set and as moved, their routes */
        GR_CURVE,                   /* (mutable-seq) CURVES: each envelope's rise and fall as its CURVE makes them */
-       GR_TRANSP };                /* ((Coracle 1.3) SEQ > TRNSPS: its eight steps, two rows of four, up or down */                 /* (mutable-seq) MACRO A, B: the four, as set and as moved, their routes */
+       GR_TRANSP,                  /* ((Coracle 1.3) SEQ > TRNSPS */
+       GR_ALOGIC };                /* EDIT > LOGIC: ANALOG's LOGIC and SHAPE (eng_analog.c), a row of EDIT 1 */                /* ((Coracle 1.3) SEQ > TRNSPS: its eight steps, two rows of four, up or down */                 /* (mutable-seq) MACRO A, B: the four, as set and as moved, their routes */
 
 typedef struct {
     const char *title;
@@ -889,6 +893,8 @@ static const page_t PAGES[] = {
                                                        * source, EDIT 2 its filter (ANALOG, TABLE: TONE), EDIT 4 after it
                                                        * (COLOR), then FILTER, FILTER 2, then VOICE */
     {"EDIT 4", FAM_EDIT, SC_ENGINE, GR_NONE, {P_X4, P_X5, P_X6, P_X7}, 2},   /* (engine_t.edit2; none: not shown) */
+    {"LOGIC", FAM_EDIT, SC_TRACK, GR_ALOGIC, {P_LDECAY0, P_LDECAY1, 0xFF, 0xFF}, 2},   /* ANALOG only: its LOGIC, SHAPE
+                                                       * (track_desc names them), EDIT 1's last row */
     {"OPERATOR", FAM_EDIT, SC_TRACK, GR_FMOP, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (FM6 LAB) FM6 only: an operator's values */
     {"ALL OPS", FAM_EDIT, SC_TRACK, GR_FMALL, {0xFF, 0xFF, 0xFF, 0xFF}},   /* (FM6 LAB) FM6 only: the voice's (ui_fm6.c) */
     {"LANES", FAM_EDIT, SC_TRACK, GR_LANES, {0xFF, 0xFF, 0xFF, 0xFF}},   /* DRUM only: LANE, its LEVEL TUNE DECAY

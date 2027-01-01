@@ -11,13 +11,64 @@
  *         every pair (OSC 2 alone at 127)
  *   SUB   OSC 1 a saw, OSC 2 a square an octave below it (detuned by DTN in cents as before): MIX (shown SUB) is the
  *         sub oscillator's level */
-static const char *const N_ANALOG_WAVE[] = {"SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "SUB"};
-enum { AW_SYNC = 5, AW_SUB = 6 };
+static const char *const N_ANALOG_WAVE[] = {"SAW", "SQR", "TRI", "SIN", "PWM", "SYNC", "SUB",
+                                            "SAWSQR", "PD", "HALFSN", "STEPS"};   /* (four appended */
+enum { AW_SYNC = 5, AW_SUB = 6, AW_SAWSQR = 7, AW_N = 11 };
+/* (the four shapes after SUB, each set by SHAPE (LOGIC's KNOB 2, -64..63 on top of the SHAPE routings, as
+ * PWM's width; 0 the middle):
+ *   SAWSQR  the saw into the square (the middle: half of each)
+ *   PD      phase distortion (Casio CZ): a cosine whose first half is read faster, the rest slower; from a pure
+ *           cosine (the left end) to a bright, resonant saw-like edge (the right)
+ *   HALFSN  a sine into its half-wave rectified form (the middle) into the full-wave one (the right: an octave up),
+ *           the rectifiers' DC taken off
+ *   STEPS   a sine read in 2, 4, 8, 16 or 32 steps a cycle (the left: 2, a square; the middle 8): lo-fi, aliasing on
+ *           purpose
+ * And LOGIC (KNOB 1) picks how RING combines OSC 1 and OSC 2 (a, b): RING a x b as ever; MIN and MAX the lower / higher
+ * of the two; DIFF |a - b|; AND OR XOR the two as pulses (each on while above 0); BXOR the samples' bits XORed. RING
+ * still fades into it from the mix. LOGIC and SHAPE are stored in P_LDECAY0, 1 (the lanes' DECAY: a kit's only, no
+ * ANALOG track's), the engine's names on them (params.c track_desc); presets set them to 0 (RING, the middle) */
+enum { AL_RING, AL_MIN, AL_MAX, AL_DIFF, AL_AND, AL_OR, AL_XOR, AL_BXOR, AL_N };
+static const char *const N_ANALOG_LOGIC[] = {"RING", "MIN", "MAX", "DIFF", "AND", "OR", "XOR", "BXOR"};
+_Static_assert(NELEM(N_ANALOG_LOGIC) == AL_N, "LOGIC's names");
+static const param_desc_t ANALOG_LOGIC_D[2] = {{"LOGIC", N_ANALOG_LOGIC, 0, AL_N - 1, 0, F_ENUM, 0},
+                                               {"SHAPE", 0, -64, 63, 0, F_BIPCT, 0}};
+#define AP_LOGIC P_LDECAY0
+#define AP_SHAPE P_LDECAY1
+/* the shape (Q8, 0 .. 127 << 8): the routings' (m->shape) moved by SHAPE */
+static inline int32_t analog_shape(const int16_t *p, const vmod_t *m)
+{
+    return clamp(m->shape + clamp(p[AP_SHAPE], -64, 63) * 256, 0, 127 << 8);
+}
+/* RING's other half: OSC 1 and OSC 2 combined by LOGIC (the DC of MIN MAX DIFF taken off, about: each a third) */
+static inline int32_t analog_logic(uint32_t lg, int32_t a, int32_t b)
+{
+    switch (lg) {
+    case AL_MIN: return (a < b ? a : b) + 10923;
+    case AL_MAX: return (a > b ? a : b) - 10923;
+    case AL_DIFF: { int32_t d = a - b; return (d < 0 ? -d : d) - 21845; }
+    case AL_AND: return (a >= 0 && b >= 0) ? 24000 : -8000;
+    case AL_OR: return (a >= 0 || b >= 0) ? 8000 : -24000;
+    case AL_XOR: return (a >= 0) != (b >= 0) ? 16000 : -16000;
+    case AL_BXOR: return (int32_t)(int16_t)((uint32_t)clamp(a, -32768, 32767) ^ (uint32_t)clamp(b, -32768, 32767));
+    default: return (a * b) >> 15;
+    }
+}
 static const param_desc_t ANALOG_SYNC = {"SYNC", 0, 0, 127, 10, F_INT, 0};   /* DTN's range and default */
 static const param_desc_t ANALOG_SUB = {"SUB", 0, 0, 127, 64, F_PCT, 0};      /* MIX's */
 
+/* (FTYPE past vfilter's seven: WEST's low-pass gate (eng_west.c), the filter and the level as one, a
+ * vactrol's: LPG the voice's envelope opens it (RES: DEPTH, how far it shuts), PING every note strikes it open and it
+ * dies away by itself (RES: DECAY), RING as PING with the filter near ringing and the strike's click into it. CUTOFF
+ * its corner with the gate open. State: s[0] s[1] the filter, s[4] the gate (Q15), s[5] the note it was struck for */
+static const char *const N_ANALOG_FT[] = {"LP", "LP24", "BP", "HP", "NOTCH", "LADDR", "MS20", "LPG", "PING", "RING"};
+enum { AF_LPG = VFT_N, AF_PING, AF_RING, AF_N };
+_Static_assert(NELEM(N_ANALOG_FT) == AF_N && VFT_N == 7, "FTYPE: vfilter's seven, then the gate's three");
+static const param_desc_t ANALOG_DEPTH = {"DEPTH", 0, 0, 127, 30, F_PCT, 0};   /* RES's range and default */
+static const param_desc_t ANALOG_DECAY = {"DECAY", 0, 0, 127, 30, F_TIME, 0};
 static const param_desc_t *analog_desc(const track_t *t, uint32_t k)
 {
+    if (k == 6u && t->p[P_E4] >= AF_LPG)                /* (the gate: RES its DEPTH, DECAY */
+        return t->p[P_E4] == AF_LPG ? &ANALOG_DEPTH : &ANALOG_DECAY;
     if (k == 2u && t->p[P_E0] == AW_SYNC)             /* ((Coracle 1.2.2) DETUNE, MIX: E3, E4) */
         return &ANALOG_SYNC;
     if (k == 3u && t->p[P_E0] == AW_SUB)
@@ -57,7 +108,11 @@ static void analog_note_on(track_t *t, voice_t *v)
  *   SUBOSC      a sub oscillator an octave below OSC 1, after FOLD; SUB WAVE its wave: SQR, SIN, TRI
  * analog_osc: the plain case (WAVE 0..4, WAVE 2 SAME, TONE LP, no XMOD RING NOISE TONE FOLD DRIFT SUBOSC), the loop as
  * it always was; else analog_render_c (WAVE 0..4) or analog_render_x (SYNC, SUB), both through analog_tail */
-static const char *const N_ANALOG_W2[] = {"SAME", "SAW", "SQR", "TRI", "SIN"};
+static const char *const N_ANALOG_W2[] = {"SAME", "SAW", "SQR", "TRI", "SIN", "TZFM",
+                                          "SAWSQR", "PD", "HALFSN", "STEPS"};   /* (WAVE's four too */   /* (TZFM: OSC 2 a
+                                                         * sine, XMOD its through-zero FM of OSC 1 (WEST's), DETUNE its
+                                                         * ratio */
+enum { AW2_TZFM = 5, AW2_N = 10 };
 static const char *const N_ANALOG_SUBW[] = {"SQR", "SIN", "TRI"};
 enum { AE_WAVE, AE_WAVE2, AE_DET, AE_MIX, AE_FTYPE, AE_CUT, AE_RES, AE_DRIVE };   /* P_E0 + */
 enum { AX_XMOD, AX_RING, AX_NOISE, AX_NTONE, AX_FOLD, AX_DRIFT, AX_SUB, AX_SUBW };   /* P_X0 + */
@@ -65,12 +120,15 @@ enum { AX_XMOD, AX_RING, AX_NOISE, AX_NTONE, AX_FOLD, AX_DRIFT, AX_SUB, AX_SUBW 
 #define AX(k) (p[P_X0 + AX_##k])
 static inline int analog_plain(const int16_t *p)
 {
-    return !(AE(WAVE2) | AE(FTYPE) | AX(XMOD) | AX(RING) | AX(NTONE) | AX(FOLD) | AX(DRIFT) | AX(SUB));
+    return !(AE(WAVE2) | AE(FTYPE) | AX(XMOD) | AX(RING) | AX(NTONE) | AX(FOLD) | AX(DRIFT) | AX(SUB) | p[AP_SHAPE]) &&
+           AE(WAVE) < AW_SYNC;                          /* (SHAPE, the four waves: analog_render_c */
 }
 static inline int analog_ft4(uint32_t ft) { return ft == VFT_LP24 || ft == VFT_LADDER; }
 /* NOISE TONE: noise x through a one-pole by tone (-64..63), its state *z */
 static inline int32_t analog_ntone(int32_t x, int32_t tone, int32_t *z)
 {
+    *z = clamp(*z, -32768, 32767);                    /* (its word may hold LP24's or LADDR's state from a
+                                                       * FTYPE turned while the note sounds: no overflow */
     if (tone < 0) {                                   /* low-pass: 127 Hz at -64 */
         *z += mulq15(x - *z, 32767 - (-tone) * 500);
         return *z;
@@ -85,11 +143,43 @@ static void analog_tail(track_t *t, voice_t *v, int32_t *b, int32_t *out, uint32
 {
     const int16_t *p = t->p;
     vf_coef_t c;
-    uint32_t ft = (uint32_t)clamp(AE(FTYPE), 0, VFT_N - 1), i, ph2 = v->ph[2], inc3 = inc1 >> 1;
+    uint32_t ft = (uint32_t)clamp(AE(FTYPE), 0, AF_N - 1), i, ph2 = v->ph[2], inc3 = inc1 >> 1;
     uint32_t sw = (uint32_t)clamp(AX(SUBW), 0, 2);
     int32_t fd = AX(FOLD), sl = AX(SUB) * 200;
-    vf_coef(&c, ft, cut, AE(RES));
-    vf_run(&c, b, n, analog_ft4(ft) ? &v->s[4] : &v->s[0]);
+    if (ft >= AF_LPG) {                                  /* (the low-pass gate (eng_west.c's) */
+        int32_t g0 = clamp(v->s[4], 0, 32767), g1, open, kick = 0, reso = 12, res = clamp(AE(RES), 0, 127);
+        tsvf_t flt;
+        if (ft == AF_LPG) {                              /* the envelope opens it, DEPTH how far it shuts */
+            int32_t d = res * 258;
+            open = 32767 - d + mulq15(d, clamp(m->envq15, 0, 32767));
+            g0 = g1 = 32767;
+        } else {                                         /* struck: the vactrol */
+            if (v->s[5] != (int32_t)v->age) {            /* a note: open over this block */
+                v->s[5] = (int32_t)v->age;
+                g1 = 32767;
+                kick = ft == AF_RING ? 16000 : 0;
+            } else {                                     /* falling at DECAY's rate, a third of it as it nears shut */
+                uint32_t k = ENV_EXP[40 + res * 87 / 127];
+                g1 = g0 - mulq16(g0, (k * (uint32_t)(10923 + g0 * 2 / 3)) >> 15);
+            }
+            open = g1;
+            if (ft == AF_RING)
+                reso = 126;
+        }
+        tsvf_coef(&flt, clamp(mulq15(clamp(cut, 0, 127 << 8), open), 0, 127 << 8), reso);
+        for (i = 0; i < n; i++) {
+            int32_t s = b[i];
+            if (ft != AF_LPG)                            /* the gate's level, along the block */
+                s = mulq15(s, g0 + (((g1 - g0) * (int32_t)i) >> CTL_LOG2));
+            s += kick;
+            kick = 0;
+            b[i] = tsvf_lp(&flt, s, &v->s[0], &v->s[1]);
+        }
+        v->s[4] = g1;
+    } else {
+        vf_coef(&c, ft, cut, AE(RES));
+        vf_run(&c, b, n, analog_ft4(ft) ? &v->s[4] : &v->s[0]);
+    }
     for (i = 0; i < n; i++) {
         int32_t y = soft_knee(b[i], 16000) << 1;
         if (fd)
@@ -116,6 +206,7 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1], inc1 = m->inc, inc2;
     int32_t nst = v->s[2], *nzz = analog_ft4(ft) ? &v->s[0] : &v->s[7];   /* (NOISE TONE: the pair TONE leaves) */
     int32_t jl = v->s[3];                             /* SYNC: 1 + the step of a restart a sample ago (16 bits), 0 none */
+    uint32_t lg = (uint32_t)clamp(p[AP_LOGIC], 0, AL_N - 1);
     int32_t bf[CTL];
     if (n > CTL)
         n = CTL;
@@ -124,7 +215,8 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
     if (sub) {                                        /* an octave below OSC 1, DETUNE in cents */
         inc2 = (det ? cents_inc(m->pitch16, det, 0) : inc1) >> 1;
     } else {                                          /* SYNC and the shape above OSC 1, 3/16 semitone a step */
-        inc2 = pitch_inc(clamp(m->pitch16 + clamp(det, 0, 127) * 3 + (((m->shape - (64 << 8)) * 3) >> 8), 0, 2047));
+        inc2 = pitch_inc(clamp(m->pitch16 + clamp(det, 0, 127) * 3 + (((analog_shape(p, m) - (64 << 8)) * 3) >> 8), 0,
+                               2047));                /* (SHAPE too */
         if (m->fine)
             inc2 += (uint32_t)((int32_t)(inc2 >> 12) * m->fine);
     }
@@ -152,7 +244,7 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
         }
         s = mulq15(a, m1) + mulq15(b, m2);
         if (rg)
-            s += mulq15(((a * b) >> 15) - s, rg);
+            s += mulq15(analog_logic(lg, a, b) - s, rg);   /* (LOGIC: RING's a x b, or another */
         if (nz) {
             int32_t w = (int32_t)(noise32(&nst) >> 17) - 16384;
             s += mulq15(tone ? analog_ntone(w, tone, nzz) : w, nz);
@@ -169,42 +261,89 @@ static __attribute__((noinline)) void analog_render_x(track_t *t, voice_t *v, in
 }
 
 /* WAVE 0..4 with any of the extras: OSC 2 its own wave, XMOD, RING, the noise's tone, DRIFT; DRIVE; analog_tail */
-static inline int32_t analog_wave(uint32_t w, uint32_t ph, uint32_t inc, uint32_t pw)
+/* (a block's shape, worked out once: PWM's width, the blend (Q15), PD's knee and its two slopes, STEPS'
+ * mask */
+typedef struct {
+    uint32_t pw, sq, k, mask, half;
+    uint64_t g1, g2;
+} ashape_t;
+static void analog_shape_of(ashape_t *h, int32_t shape)   /* (Q8, 0 .. 127 << 8) */
+{
+    uint32_t bits;
+    h->pw = 0x80000000u + (uint32_t)((shape - (64 << 8)) << 15);
+    h->sq = (uint32_t)(shape + (shape >> 7));          /* 0 .. 32766 */
+    h->k = 0x80000000u - (uint32_t)(((uint64_t)0x7A000000u * h->sq) >> 15);   /* PD: the knee, 1/2 .. 1/43 of a cycle */
+    h->g1 = ((uint64_t)0x80000000u << 24) / (h->k >> 8);
+    h->g2 = ((uint64_t)0x80000000u << 24) / ((0u - h->k) >> 8);
+    bits = 1u + h->sq * 5u / 32767u;                   /* STEPS: 2 .. 32 a cycle */
+    bits = bits > 5u ? 5u : bits;
+    h->mask = ~((1u << (32u - bits)) - 1u);
+    h->half = 1u << (31u - bits);
+}
+enum { AS_SAWSQR = 5, AS_PD, AS_HALFSN, AS_STEPS };    /* analog_wave's after PWM */
+static inline int32_t analog_wave(uint32_t w, uint32_t ph, uint32_t inc, const ashape_t *h)
 {
     switch (w) {
     case 1: return osc_pulse(ph, inc, 0x80000000u);
     case 2: return osc_tri(ph);
     case 3: return osc_sine(ph);
-    case 4: return osc_pulse(ph, inc, pw);
+    case 4: return osc_pulse(ph, inc, h->pw);
+    case AS_SAWSQR: {
+        int32_t a = osc_saw(ph, inc), b = osc_pulse(ph, inc, 0x80000000u);
+        return a + ((((b - a) >> 1) * (int32_t)h->sq) >> 14);   /* (the halves: no overflow past a blep's) */
+    }
+    case AS_PD: {                                      /* the phase bent at the knee: fast to it, slow after */
+        uint32_t q = ph < h->k ? (uint32_t)(((uint64_t)(ph >> 8) * h->g1) >> 24)
+                               : 0x80000000u + (uint32_t)(((uint64_t)((ph - h->k) >> 8) * h->g2) >> 24);
+        return osc_sine(q + 0x40000000u);              /* (a cosine: from its top, no edge at the wrap) */
+    }
+    case AS_HALFSN: {
+        int32_t y = osc_sine(ph), r = y > 0 ? y : 0, a = y < 0 ? -y : y, t = (int32_t)h->sq;
+        if (t < 16384)
+            return y + (((r - y) * t) >> 14) - ((10430 * t) >> 14);
+        t -= 16384;
+        return r + (((a - r) * t) >> 14) - 10430 - ((10430 * t) >> 14);
+    }
+    case AS_STEPS: return osc_sine((ph & h->mask) + h->half);
     default: return osc_saw(ph, inc);
     }
 }
+/* WAVE (0..4, 7..10) -> analog_wave's number; WAVE 2 (SAME, then SAW .. SIN, TZFM, the four) likewise */
+static inline uint32_t analog_w1(int32_t w) { return w < AW_SYNC ? (uint32_t)w : (uint32_t)w - 2u; }
 static __attribute__((noinline)) void analog_render_c(track_t *t, voice_t *v, int32_t *out, uint32_t n,
                                                       const vmod_t *m)
 {
     const int16_t *p = t->p;
-    uint32_t w1 = (uint32_t)AE(WAVE), w2 = AE(WAVE2) ? (uint32_t)AE(WAVE2) - 1u : w1, i;
+    uint32_t tz = AE(WAVE2) == AW2_TZFM, w1 = analog_w1(AE(WAVE)), i;
+    uint32_t w2 = tz ? 3u : AE(WAVE2) ? (uint32_t)AE(WAVE2) - 1u : w1;   /* (TZFM: OSC 2 a sine; the four */
+    uint32_t lg = (uint32_t)clamp(p[AP_LOGIC], 0, AL_N - 1);
+    ashape_t h;
     uint32_t ft = (uint32_t)clamp(AE(FTYPE), 0, VFT_N - 1);
     int32_t det = AE(DET), mix = AE(MIX), noise = AX(NOISE), tone = AX(NTONE), dr = AX(DRIFT);
     int32_t cut = (AE(CUT) << 8) + m->cutoff;
     int32_t drive = 32768 + AE(DRIVE) * 512, drv = AE(DRIVE);
     int32_t m2 = mix * 258, m1 = 32767 - m2, nz = noise * 200;
     int32_t xm = AX(XMOD), rg = AX(RING) * 258;
-    uint32_t pw = 0x80000000u + (uint32_t)((m->shape - (64 << 8)) << 15);
     uint32_t inc1 = dr ? cents_inc(m->pitch16, ex_drift(v, dr, 0), m->fine) : m->inc;
     uint32_t inc2 = det || dr ? cents_inc(m->pitch16, det + ex_drift(v, dr, 1), m->fine) : inc1;
     uint32_t ph0 = v->ph[0], ph1 = v->ph[1];
     int32_t nst = v->s[2], *nzz = analog_ft4(ft) ? &v->s[0] : &v->s[7], bf[CTL];
     if (n > CTL)
         n = CTL;
+    analog_shape_of(&h, analog_shape(p, m));
     for (i = 0; i < n; i++) {
-        int32_t b = analog_wave(w2, ph1, inc2, pw), a, s;
-        a = analog_wave(w1, xm ? ph0 + ((uint32_t)(b * xm) << 9) : ph0, inc1, pw);   /* (XMOD: up to half a cycle) */
-        ph0 += inc1;
+        int32_t b = analog_wave(w2, ph1, inc2, &h), a, s;
+        if (tz) {                                        /* (TZFM: XMOD the index, up to 4, through zero */
+            a = analog_wave(w1, ph0, inc1, &h);
+            ph0 += inc1 + ((uint32_t)((int32_t)(inc1 >> 14) * ((b * xm * 129) >> 15)) << 2);
+        } else {
+            a = analog_wave(w1, xm ? ph0 + ((uint32_t)(b * xm) << 9) : ph0, inc1, &h);   /* (XMOD: up to half a cycle) */
+            ph0 += inc1;
+        }
         ph1 += inc2;
         s = mulq15(a, m1) + mulq15(b, m2);
         if (rg)
-            s += mulq15(((a * b) >> 15) - s, rg);
+            s += mulq15(analog_logic(lg, a, b) - s, rg);   /* (LOGIC */
         if (nz) {
             int32_t w = (int32_t)(noise32(&nst) >> 17) - 16384;
             s += mulq15(tone ? analog_ntone(w, tone, nzz) : w, nz);
@@ -288,7 +427,7 @@ static inline __attribute__((always_inline)) void analog_osc(track_t *t, voice_t
 }
 static void analog_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vmod_t *m)
 {
-    if (t->p[P_E0] >= AW_SYNC)
+    if (t->p[P_E0] == AW_SYNC || t->p[P_E0] == AW_SUB)   /* (the four after them: analog_render_c */
         analog_render_x(t, v, out, n, m);
     else if (!analog_plain(t->p))
         analog_render_c(t, v, out, n, m);
@@ -332,11 +471,11 @@ static const engine_t ENG_ANALOG = {
     .name = "ANALOG",
     .page_title = {"OSC", "TONE"},   /* ((Coracle 1.2.2) EDIT 1, EDIT 2; the pages: OSC, OSC 2, TONE, COLOR */
     .edit = {
-        {"WAVE", N_ANALOG_WAVE, 0, 6, 0, F_ENUM, 0},   /* ((1.3) SYNC SUB appended) */
-        {"WAVE 2", N_ANALOG_W2, 0, 4, 0, F_ENUM, 0},
+        {"WAVE", N_ANALOG_WAVE, 0, AW_N - 1, 0, F_ENUM, 0},   /* ((1.3) SYNC SUB appended; the four) */
+        {"WAVE 2", N_ANALOG_W2, 0, AW2_N - 1, 0, F_ENUM, 0},
         {"DETUNE", 0, -1200, 1200, 10, F_CENT, 0},  /* ((Coracle 1.2.2) cents, shown in semitones: +-12.00) */
         {"MIX", 0, 0, 127, 64, F_PCT, 0},
-        {"FTYPE", N_VFTYPE, 0, 6, 0, F_ENUM, 0},
+        {"FTYPE", N_ANALOG_FT, 0, AF_N - 1, 0, F_ENUM, 0},   /* (LPG PING RING appended */
         {"CUTOFF", 0, 0, 127, 90, F_CUTOFF, 0},
         {"RES", 0, 0, 127, 30, F_PCT, 0},
         {"DRIVE", 0, 0, 127, 0, F_PCT, 0},

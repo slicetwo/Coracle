@@ -2131,7 +2131,8 @@ static void graph_names(void)
  * EDIT > FILTER and FILTER 2 (graph_tone, graph_vfilt): a still graph, not the scope */
 static int analog_page(const page_t *pg, const track_t *t)
 {
-    return pg->scope == SC_ENGINE && ENGINES[t->eng_req % NENGINES] == &ENG_ANALOG;
+    return (pg->scope == SC_ENGINE || pg->graph == GR_ALOGIC) && ENGINES[t->eng_req % NENGINES] == &ENG_ANALOG;   /* (LOGIC's
+                                                      * row: the wave as SHAPE sets it) */
 }
 static int table_tone_page(const page_t *pg, const track_t *t)
 {
