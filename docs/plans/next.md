@@ -252,8 +252,10 @@ the screen still count in 4/4.
 
 ## 21. ANALOG: LPG PING RING, TZFM, four waves with SHAPE, LOGIC (asked 2027-01-01, for the next build)
 
-docs/plans/patches/coracle-analog-features.patch (Korakle's; it says [PATCH 1/2]: the second not received). `git
-apply --check` clean on 47ebcb7; its analog_plus_test passes there (ASan/UBSan).
+docs/plans/patches/coracle-analog-features.patch (Korakle's [PATCH 1/2]) and coracle-analog-features-ui-golden.patch
+([2/2]: tests/ui_golden.txt's hashes only, ANALOG's pages with the LOGIC row, MOMENTARY's FTYPE RING). Both `git
+apply` clean on 47ebcb7 (2/2 on 1/2); 1/2's analog_plus_test passes there (ASan/UBSan). The hashes are of Korakle's
+render: regenerate ui_golden.txt here anyway (and again after 22's five-row layout), review the pictures.
 - FTYPE + LPG, PING, RING (a vactrol gate; RES named DEPTH or DECAY); WAVE 2 + TZFM; WAVE and WAVE 2 + SAWSQR, PD,
   HALFSN, STEPS (SHAPE); a LOGIC row on EDIT (LOGIC: RING MIN MAX DIFF AND OR XOR BXOR; SHAPE), stored in lanes 1 and
   2's DECAY (a kit's only); NOISE TONE's state clamped.

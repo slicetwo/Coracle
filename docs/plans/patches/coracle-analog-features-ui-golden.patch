@@ -1,0 +1,453 @@
+From feab978508ae79467a3937e63b0401eb9d4eb6b5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 1 Jan 2027 15:27:15 -0500
+Subject: [PATCH 2/2] tests/ui_golden.txt: ANALOG's pages with the LOGIC row
+ (they scroll to five rows); MOMENTARY's FTYPE at its end is RING
+
+---
+ tests/ui_golden.txt | 156 ++++++++++++++++++++++----------------------
+ 1 file changed, 78 insertions(+), 78 deletions(-)
+
+diff --git a/tests/ui_golden.txt b/tests/ui_golden.txt
+index e2c5f99..e7a579f 100644
+--- a/tests/ui_golden.txt
++++ b/tests/ui_golden.txt
+@@ -81,10 +81,10 @@ d0b388ce59d88a6a CRYPT_dx_sound
+ 8af7ce2be2f452a3 CRYPT_dx_sound_3
+ a1e74483ff7fe005 CRYPT_edit3_analog
+ fdc42e1576ad6218 CRYPT_edit3_west
+-0abdcee307d42d03 CRYPT_edit4_analog
++c4fbd5047aea3f8c CRYPT_edit4_analog
+ 1b927059de77d5ab CRYPT_edit_analog
+ f1e8d5572b1a86fd CRYPT_edit_dxkit
+-c4904bb751cce7d3 CRYPT_edit_flt
++dfc690a5836884f3 CRYPT_edit_flt
+ 0ddd5b49706ed37a CRYPT_edit_fm6
+ 520e7bb43987effa CRYPT_edit_grain
+ 7af5130ba1557766 CRYPT_edit_harm
+@@ -233,7 +233,7 @@ d5f0c9c2a1e989d4 CRYPT_mod_fx
+ e70f629888e0fc1a CRYPT_mod_grid
+ 264d8661ab275c57 CRYPT_mod_mac
+ 6de0fb85e8ec19a8 CRYPT_mod_slot6
+-43f8d95606aa1040 CRYPT_momentary
++d6ad985e8a012a74 CRYPT_momentary
+ d3e71000c04e84a8 CRYPT_motion
+ 85e59feae1d6938a CRYPT_motion_card
+ 688cf981904fac6d CRYPT_motion_locks
+@@ -421,10 +421,10 @@ c9a82a49981173ec CUSTOM_CRYPT_dx_sound_2
+ f77d0011beaf95e6 CUSTOM_CRYPT_dx_sound_3
+ a12b1a4151d50020 CUSTOM_CRYPT_edit3_analog
+ fa7d956742a98f48 CUSTOM_CRYPT_edit3_west
+-9e11790947cc33c6 CUSTOM_CRYPT_edit4_analog
++3f7be55644cd1020 CUSTOM_CRYPT_edit4_analog
+ d9e320f07d143810 CUSTOM_CRYPT_edit_analog
+ 75c9f2f50bd31f5b CUSTOM_CRYPT_edit_dxkit
+-f8284ef15cdc643c CUSTOM_CRYPT_edit_flt
++4bbe28c7180f796c CUSTOM_CRYPT_edit_flt
+ 0e52d517741d92ea CUSTOM_CRYPT_edit_fm6
+ bbb2bba3a69e4cdb CUSTOM_CRYPT_edit_grain
+ c64b4e46c9fb7ce1 CUSTOM_CRYPT_edit_harm
+@@ -573,7 +573,7 @@ d47e768b9bc3be52 CUSTOM_CRYPT_mod_fx
+ 1e40448e09fc238f CUSTOM_CRYPT_mod_grid
+ 9b934358a7e9b75a CUSTOM_CRYPT_mod_mac
+ 23dadfba4b872ddb CUSTOM_CRYPT_mod_slot6
+-ba464eb7bcf13306 CUSTOM_CRYPT_momentary
++5e9e78530878e492 CUSTOM_CRYPT_momentary
+ 3b74c9020eb47046 CUSTOM_CRYPT_motion
+ a569b42fbf76a394 CUSTOM_CRYPT_motion_card
+ 04549e065fe6589c CUSTOM_CRYPT_motion_locks
+@@ -761,10 +761,10 @@ c9a82a49981173ec CUSTOM_NEON_dx_sound_2
+ f77d0011beaf95e6 CUSTOM_NEON_dx_sound_3
+ a12b1a4151d50020 CUSTOM_NEON_edit3_analog
+ fa7d956742a98f48 CUSTOM_NEON_edit3_west
+-9e11790947cc33c6 CUSTOM_NEON_edit4_analog
++3f7be55644cd1020 CUSTOM_NEON_edit4_analog
+ d9e320f07d143810 CUSTOM_NEON_edit_analog
+ 75c9f2f50bd31f5b CUSTOM_NEON_edit_dxkit
+-f8284ef15cdc643c CUSTOM_NEON_edit_flt
++4bbe28c7180f796c CUSTOM_NEON_edit_flt
+ 0e52d517741d92ea CUSTOM_NEON_edit_fm6
+ bbb2bba3a69e4cdb CUSTOM_NEON_edit_grain
+ c64b4e46c9fb7ce1 CUSTOM_NEON_edit_harm
+@@ -913,7 +913,7 @@ d47e768b9bc3be52 CUSTOM_NEON_mod_fx
+ 1e40448e09fc238f CUSTOM_NEON_mod_grid
+ 9b934358a7e9b75a CUSTOM_NEON_mod_mac
+ 23dadfba4b872ddb CUSTOM_NEON_mod_slot6
+-ba464eb7bcf13306 CUSTOM_NEON_momentary
++5e9e78530878e492 CUSTOM_NEON_momentary
+ 3b74c9020eb47046 CUSTOM_NEON_motion
+ a569b42fbf76a394 CUSTOM_NEON_motion_card
+ 04549e065fe6589c CUSTOM_NEON_motion_locks
+@@ -1101,10 +1101,10 @@ c9a82a49981173ec CUSTOM_QUARK_dx_sound_2
+ f77d0011beaf95e6 CUSTOM_QUARK_dx_sound_3
+ a12b1a4151d50020 CUSTOM_QUARK_edit3_analog
+ fa7d956742a98f48 CUSTOM_QUARK_edit3_west
+-9e11790947cc33c6 CUSTOM_QUARK_edit4_analog
++3f7be55644cd1020 CUSTOM_QUARK_edit4_analog
+ d9e320f07d143810 CUSTOM_QUARK_edit_analog
+ 75c9f2f50bd31f5b CUSTOM_QUARK_edit_dxkit
+-f8284ef15cdc643c CUSTOM_QUARK_edit_flt
++4bbe28c7180f796c CUSTOM_QUARK_edit_flt
+ 0e52d517741d92ea CUSTOM_QUARK_edit_fm6
+ bbb2bba3a69e4cdb CUSTOM_QUARK_edit_grain
+ c64b4e46c9fb7ce1 CUSTOM_QUARK_edit_harm
+@@ -1253,7 +1253,7 @@ d47e768b9bc3be52 CUSTOM_QUARK_mod_fx
+ 1e40448e09fc238f CUSTOM_QUARK_mod_grid
+ 9b934358a7e9b75a CUSTOM_QUARK_mod_mac
+ 23dadfba4b872ddb CUSTOM_QUARK_mod_slot6
+-ba464eb7bcf13306 CUSTOM_QUARK_momentary
++5e9e78530878e492 CUSTOM_QUARK_momentary
+ 3b74c9020eb47046 CUSTOM_QUARK_motion
+ a569b42fbf76a394 CUSTOM_QUARK_motion_card
+ 04549e065fe6589c CUSTOM_QUARK_motion_locks
+@@ -1441,10 +1441,10 @@ c9a82a49981173ec CUSTOM_SKIFF_dx_sound_2
+ f77d0011beaf95e6 CUSTOM_SKIFF_dx_sound_3
+ a12b1a4151d50020 CUSTOM_SKIFF_edit3_analog
+ fa7d956742a98f48 CUSTOM_SKIFF_edit3_west
+-9e11790947cc33c6 CUSTOM_SKIFF_edit4_analog
++3f7be55644cd1020 CUSTOM_SKIFF_edit4_analog
+ d9e320f07d143810 CUSTOM_SKIFF_edit_analog
+ 22c360b2992989a3 CUSTOM_SKIFF_edit_dxkit
+-f8284ef15cdc643c CUSTOM_SKIFF_edit_flt
++4bbe28c7180f796c CUSTOM_SKIFF_edit_flt
+ 0e52d517741d92ea CUSTOM_SKIFF_edit_fm6
+ cde559e24d156152 CUSTOM_SKIFF_edit_grain
+ ec19905a59191ecc CUSTOM_SKIFF_edit_harm
+@@ -1593,7 +1593,7 @@ d47e768b9bc3be52 CUSTOM_SKIFF_mod_fx
+ 1e40448e09fc238f CUSTOM_SKIFF_mod_grid
+ 9b934358a7e9b75a CUSTOM_SKIFF_mod_mac
+ 23dadfba4b872ddb CUSTOM_SKIFF_mod_slot6
+-ba464eb7bcf13306 CUSTOM_SKIFF_momentary
++5e9e78530878e492 CUSTOM_SKIFF_momentary
+ 3b74c9020eb47046 CUSTOM_SKIFF_motion
+ a569b42fbf76a394 CUSTOM_SKIFF_motion_card
+ 04549e065fe6589c CUSTOM_SKIFF_motion_locks
+@@ -1781,10 +1781,10 @@ f9d6fb12961c9f38 HI-CON_drum_lock_held
+ 1905fe11a973086f HI-CON_dx_sound_3
+ d4e4c89aa96d473e HI-CON_edit3_analog
+ 7c48fb02653b15ee HI-CON_edit3_west
+-13d7411faff6be2b HI-CON_edit4_analog
++f01a6fc8f9eb956a HI-CON_edit4_analog
+ 1b451350fe220b25 HI-CON_edit_analog
+ afbbb5dc380a606d HI-CON_edit_dxkit
+-773ba986dd7aa8cc HI-CON_edit_flt
++8611e22a751dafbc HI-CON_edit_flt
+ 4c501c7243730855 HI-CON_edit_fm6
+ 5b3c9b39b545a6b1 HI-CON_edit_grain
+ 10a1776104daccee HI-CON_edit_harm
+@@ -1933,7 +1933,7 @@ ce84c8cef325c10e HI-CON_mod_fx
+ 0e382d3fb250102e HI-CON_mod_grid
+ a3423a3e2433fa5d HI-CON_mod_mac
+ 4ad6bd4623a75134 HI-CON_mod_slot6
+-bf664bf2cce540ee HI-CON_momentary
++fe77c3b920727cd0 HI-CON_momentary
+ ef614d696f9cbbf4 HI-CON_motion
+ 46de284a3cc1f127 HI-CON_motion_card
+ 706a1444b3d0ddb7 HI-CON_motion_locks
+@@ -2119,12 +2119,12 @@ b1505cf130d5974e LARGE_CRYPT_drum_locks
+ 877e2d97bb14b83c LARGE_CRYPT_dx_sound
+ 67baf89957881ed2 LARGE_CRYPT_dx_sound_2
+ 0c1a034879b515ee LARGE_CRYPT_dx_sound_3
+-fac39e9fc7551acc LARGE_CRYPT_edit3_analog
++603f885ac99a77b6 LARGE_CRYPT_edit3_analog
+ 565fda93e393fa3f LARGE_CRYPT_edit3_west
+-b17d96a0d4911b1b LARGE_CRYPT_edit4_analog
+-a19617eb7f547475 LARGE_CRYPT_edit_analog
++1ae9835929b5871e LARGE_CRYPT_edit4_analog
++34d0afd11a30e473 LARGE_CRYPT_edit_analog
+ 498058e2a38d76ba LARGE_CRYPT_edit_dxkit
+-b0f1cc10b1e086f2 LARGE_CRYPT_edit_flt
++43e6990233e12c5d LARGE_CRYPT_edit_flt
+ d9eb479c630900fa LARGE_CRYPT_edit_fm6
+ d3878216d5144ce4 LARGE_CRYPT_edit_grain
+ 029a89b249c63317 LARGE_CRYPT_edit_harm
+@@ -2144,8 +2144,8 @@ c07b2245021728b7 LARGE_CRYPT_env3
+ b58a2437b59abe5a LARGE_CRYPT_env_2
+ 04161bc6bde9e86a LARGE_CRYPT_env_curve
+ 6ee8550e124474e7 LARGE_CRYPT_feel_range
+-b6020d2be110c567 LARGE_CRYPT_filter
+-b166c7544b53d078 LARGE_CRYPT_filter_2
++35b4e33d28420742 LARGE_CRYPT_filter
++c00074e0210af15a LARGE_CRYPT_filter_2
+ 9b67f7751258561d LARGE_CRYPT_fm6_alg_01
+ 4638c4ffec0e3d3c LARGE_CRYPT_fm6_alg_05
+ abc0c5cac5cceac5 LARGE_CRYPT_fm6_alg_22
+@@ -2273,7 +2273,7 @@ d25c640ce7fdc39f LARGE_CRYPT_mod_fx
+ dbe2efb373166bd4 LARGE_CRYPT_mod_grid
+ 1cba7ea30fd42f97 LARGE_CRYPT_mod_mac
+ 17ef3ca14fc5806f LARGE_CRYPT_mod_slot6
+-daba68baeeee9d9c LARGE_CRYPT_momentary
++d0eb33fe51ab2337 LARGE_CRYPT_momentary
+ 198d49410613e110 LARGE_CRYPT_motion
+ cd47db8fc450cffd LARGE_CRYPT_motion_card
+ f6e6b9088d417b6d LARGE_CRYPT_motion_locks
+@@ -2376,11 +2376,11 @@ d90dca3c462bd520 LARGE_CRYPT_take_partial
+ d90dca3c462bd520 LARGE_CRYPT_undo_box
+ 985b6d5fabc493a6 LARGE_CRYPT_user
+ 4c1e14dfae9bccad LARGE_CRYPT_user_foot
+-9f90698c889ccfbc LARGE_CRYPT_voice
+-fac346c9e6c3f9fa LARGE_CRYPT_voice_2
+-fac346c9e6c3f9fa LARGE_CRYPT_voice_2_uni
+-7859cfac299ae09b LARGE_CRYPT_voice_cap
+-15fa9938d7fde384 LARGE_CRYPT_voice_glide
++f3444b9872be69fa LARGE_CRYPT_voice
++955a75c9d248020e LARGE_CRYPT_voice_2
++955a75c9d248020e LARGE_CRYPT_voice_2_uni
++bd0e96242775448d LARGE_CRYPT_voice_cap
++80e2d35758c1c432 LARGE_CRYPT_voice_glide
+ 89f6bc09b526f271 LARGE_CRYPT_voice_t5
+ 0088e23bc2fca7af LARGE_NEON_about
+ 44b63cb640de26d8 LARGE_NEON_about_credits
+@@ -2459,12 +2459,12 @@ b36f6aa7596f120c LARGE_NEON_drum_locks
+ 97d212307c865a5f LARGE_NEON_dx_sound
+ ec85cf660aa4f2c2 LARGE_NEON_dx_sound_2
+ a00b3b9199d638c9 LARGE_NEON_dx_sound_3
+-a612e7c1583129e3 LARGE_NEON_edit3_analog
++f22ad5d1eab76036 LARGE_NEON_edit3_analog
+ 2d84f5571766f90f LARGE_NEON_edit3_west
+-c0d09cf4d4d27aae LARGE_NEON_edit4_analog
+-d8696fec1585cf2e LARGE_NEON_edit_analog
++4d6aeaee9e1ec4db LARGE_NEON_edit4_analog
++d8d91fde1bebe523 LARGE_NEON_edit_analog
+ fa77138fc2be84af LARGE_NEON_edit_dxkit
+-df46cb619d32e8a1 LARGE_NEON_edit_flt
++2ae9ce2c09a6203b LARGE_NEON_edit_flt
+ 463880bbab375b9d LARGE_NEON_edit_fm6
+ f9d46fb814b0ae8d LARGE_NEON_edit_grain
+ 9882c4b8a521d4eb LARGE_NEON_edit_harm
+@@ -2484,8 +2484,8 @@ d590267579fbe29c LARGE_NEON_env3
+ 7d8b7971e720661e LARGE_NEON_env_2
+ 7b4f2f1cebe98b7a LARGE_NEON_env_curve
+ afa7a852549fd274 LARGE_NEON_feel_range
+-1ebad0023d9a5870 LARGE_NEON_filter
+-8a7666ee960cfa1d LARGE_NEON_filter_2
++0173d0ad67c1b02e LARGE_NEON_filter
++59fb4e03606beef4 LARGE_NEON_filter_2
+ cceb6115fb049f58 LARGE_NEON_fm6_alg_01
+ 184309ff6cca4830 LARGE_NEON_fm6_alg_05
+ 1b4f2ec73f3f1062 LARGE_NEON_fm6_alg_22
+@@ -2613,7 +2613,7 @@ fc1be96a276b0f6e LARGE_NEON_mod_fx
+ f96cb30c2eec3e42 LARGE_NEON_mod_grid
+ b760ea8de5de2d88 LARGE_NEON_mod_mac
+ a4495735475afb40 LARGE_NEON_mod_slot6
+-77efd7094da92181 LARGE_NEON_momentary
++82f15a82d5223a43 LARGE_NEON_momentary
+ 4575988c60beaf37 LARGE_NEON_motion
+ b17f58abf4080c1d LARGE_NEON_motion_card
+ 10a1a2bc0bc5b622 LARGE_NEON_motion_locks
+@@ -2716,11 +2716,11 @@ a9f9f31e6f72b874 LARGE_NEON_take_partial
+ a9f9f31e6f72b874 LARGE_NEON_undo_box
+ dec7280a4926165d LARGE_NEON_user
+ 93b24756647a7967 LARGE_NEON_user_foot
+-ecd57accfd4d7e3c LARGE_NEON_voice
+-8ea3d868b92ac216 LARGE_NEON_voice_2
+-8ea3d868b92ac216 LARGE_NEON_voice_2_uni
+-6b602df0485def5b LARGE_NEON_voice_cap
+-4bd1680bdeaeefd3 LARGE_NEON_voice_glide
++22970f3046e0d462 LARGE_NEON_voice
++f672649668ba885e LARGE_NEON_voice_2
++f672649668ba885e LARGE_NEON_voice_2_uni
++f8cf77aa79f34595 LARGE_NEON_voice_cap
++1b02765d8bb5bb6d LARGE_NEON_voice_glide
+ 121fe4cb42a2fc0c LARGE_NEON_voice_t5
+ 2cd42054f9ffa20a LARGE_QUARK_about
+ 3d747a00a12f39ae LARGE_QUARK_about_credits
+@@ -2799,12 +2799,12 @@ ed740943d9e99cce LARGE_QUARK_drum_lock_held
+ f2338e16a28f6056 LARGE_QUARK_dx_sound
+ fdf6d9f2e3ecb41b LARGE_QUARK_dx_sound_2
+ 0a2e23d7222cfb69 LARGE_QUARK_dx_sound_3
+-b5b4b92051f41db6 LARGE_QUARK_edit3_analog
++76b3064d7aeb07ce LARGE_QUARK_edit3_analog
+ 90783056350b54e3 LARGE_QUARK_edit3_west
+-ae68e2cdb9d1dd27 LARGE_QUARK_edit4_analog
+-2f282d772eb295f3 LARGE_QUARK_edit_analog
++539b4e577be747ef LARGE_QUARK_edit4_analog
++81c6bdd33912a9d7 LARGE_QUARK_edit_analog
+ 137fd1acffe97951 LARGE_QUARK_edit_dxkit
+-96a27cb2a81d626e LARGE_QUARK_edit_flt
++30c4fc44a61b0425 LARGE_QUARK_edit_flt
+ 7f452ce30cfe60a4 LARGE_QUARK_edit_fm6
+ 3cb3669497b0aaf2 LARGE_QUARK_edit_grain
+ 6109f8fcba36d7aa LARGE_QUARK_edit_harm
+@@ -2824,8 +2824,8 @@ cc45ed9663f8209d LARGE_QUARK_env
+ 4b21ed65bd4c685e LARGE_QUARK_env_2
+ a8974930a7b4fb87 LARGE_QUARK_env_curve
+ edd45e6b4181dccb LARGE_QUARK_feel_range
+-6ea912b749aeba01 LARGE_QUARK_filter
+-4d2245a40825a0e8 LARGE_QUARK_filter_2
++aa4ddbc31de8763d LARGE_QUARK_filter
++28ff99e77d1a3353 LARGE_QUARK_filter_2
+ 1a3d66a6cb75d4fd LARGE_QUARK_fm6_alg_01
+ 3b8118d94146baac LARGE_QUARK_fm6_alg_05
+ 7512338d55af64cf LARGE_QUARK_fm6_alg_22
+@@ -2953,7 +2953,7 @@ bbf1f368df5e76db LARGE_QUARK_mod
+ e4816b26c49ae836 LARGE_QUARK_mod_grid
+ b5c1013d01ba4da0 LARGE_QUARK_mod_mac
+ 7529fbc7195ba3fe LARGE_QUARK_mod_slot6
+-65d7a5064038d08a LARGE_QUARK_momentary
++43b41e8ad7e04292 LARGE_QUARK_momentary
+ 700b9ee196770606 LARGE_QUARK_motion
+ 17b27be15f2fcf66 LARGE_QUARK_motion_card
+ 9e307bf6daf951ba LARGE_QUARK_motion_locks
+@@ -3056,11 +3056,11 @@ eae16b2fb859cd0f LARGE_QUARK_take_partial
+ eae16b2fb859cd0f LARGE_QUARK_undo_box
+ c60ba7f9ff584b65 LARGE_QUARK_user
+ 585db219212581e1 LARGE_QUARK_user_foot
+-86c5b6c9849302b1 LARGE_QUARK_voice
+-7733eed37ec377b2 LARGE_QUARK_voice_2
+-7733eed37ec377b2 LARGE_QUARK_voice_2_uni
+-0cb17a4f9be97611 LARGE_QUARK_voice_cap
+-f308608858c2b458 LARGE_QUARK_voice_glide
++29f7d161d1ae7480 LARGE_QUARK_voice
++6bcb4193a99bed06 LARGE_QUARK_voice_2
++6bcb4193a99bed06 LARGE_QUARK_voice_2_uni
++2d1bd63d9483aa20 LARGE_QUARK_voice_cap
++677132a6ff5a6ed9 LARGE_QUARK_voice_glide
+ 22ebf742893e62d4 LARGE_QUARK_voice_t5
+ 1429e1b8bd49e7e6 LARGE_SKIFF_about
+ 6f1c0d3378bc0bcf LARGE_SKIFF_about_credits
+@@ -3139,12 +3139,12 @@ beee3323239b8761 LARGE_SKIFF_drum_locks
+ aac35e284410c9a5 LARGE_SKIFF_dx_sound
+ 19d75eb60e033e7e LARGE_SKIFF_dx_sound_2
+ 777c4a56951146fd LARGE_SKIFF_dx_sound_3
+-53656789e2683d7f LARGE_SKIFF_edit3_analog
++4c233aab2dbac4c7 LARGE_SKIFF_edit3_analog
+ de33cf7b79e5b587 LARGE_SKIFF_edit3_west
+-4613a3b61f9b6f95 LARGE_SKIFF_edit4_analog
+-4c3b2b0b12106828 LARGE_SKIFF_edit_analog
++f7c1c32a08dca856 LARGE_SKIFF_edit4_analog
++f6c41afed95415b8 LARGE_SKIFF_edit_analog
+ 8dc35e86a7e38d56 LARGE_SKIFF_edit_dxkit
+-1d674844286bdde8 LARGE_SKIFF_edit_flt
++d7ef996ade89b732 LARGE_SKIFF_edit_flt
+ dfd88dca8e354f11 LARGE_SKIFF_edit_fm6
+ b417d1e1d45b5333 LARGE_SKIFF_edit_grain
+ 0a984035ebbb774d LARGE_SKIFF_edit_harm
+@@ -3164,8 +3164,8 @@ eb85260a46ec00f5 LARGE_SKIFF_env3
+ 05deb76c819ad235 LARGE_SKIFF_env_2
+ 2e6881cccfb7c116 LARGE_SKIFF_env_curve
+ 95fc5b228728ac1a LARGE_SKIFF_feel_range
+-c962e9977716cf74 LARGE_SKIFF_filter
+-ceea8d2fb4872fa8 LARGE_SKIFF_filter_2
++ef4440f9cbc09630 LARGE_SKIFF_filter
++2033a49efb0d7587 LARGE_SKIFF_filter_2
+ 3784f3c82f2e2763 LARGE_SKIFF_fm6_alg_01
+ 52f78140f9048e47 LARGE_SKIFF_fm6_alg_05
+ df130c9d59845d8b LARGE_SKIFF_fm6_alg_22
+@@ -3293,7 +3293,7 @@ f299f75eb2dfd5cb LARGE_SKIFF_mod_fx
+ 76c6c91a084644fc LARGE_SKIFF_mod_grid
+ d0e372376269d0ea LARGE_SKIFF_mod_mac
+ 8ea3ff3ad45fe723 LARGE_SKIFF_mod_slot6
+-2d23d9b25a525efe LARGE_SKIFF_momentary
++3f2eccd3422d7448 LARGE_SKIFF_momentary
+ 6b8b3a64a1fb1780 LARGE_SKIFF_motion
+ 4610e9723aa16368 LARGE_SKIFF_motion_card
+ d2f3909b51ff2cbf LARGE_SKIFF_motion_locks
+@@ -3396,11 +3396,11 @@ d513e9248a1f2dbf LARGE_SKIFF_step_tiles_drum
+ 2181e36091a311d4 LARGE_SKIFF_undo_box
+ 521acc0c0d84a4a6 LARGE_SKIFF_user
+ fed8ac467c6c1e53 LARGE_SKIFF_user_foot
+-bb3d0f3671b2a7cb LARGE_SKIFF_voice
+-3adb29f9f7cb1af0 LARGE_SKIFF_voice_2
+-3adb29f9f7cb1af0 LARGE_SKIFF_voice_2_uni
+-ddadd6c5ed05ef93 LARGE_SKIFF_voice_cap
+-ff6df9c60288c75a LARGE_SKIFF_voice_glide
++7114726dc2d66a3e LARGE_SKIFF_voice
++ceca1f6d9034db34 LARGE_SKIFF_voice_2
++ceca1f6d9034db34 LARGE_SKIFF_voice_2_uni
++96526bf705a4dd46 LARGE_SKIFF_voice_cap
++0feeaa6b9098d62f LARGE_SKIFF_voice_glide
+ 7ab1421c8f779ff5 LARGE_SKIFF_voice_t5
+ 0088e23bc2fca7af NEON_about
+ 44b63cb640de26d8 NEON_about_credits
+@@ -3483,10 +3483,10 @@ c23b2446d94bb0e8 NEON_drum_cym
+ 705d86bbf93de1ee NEON_dx_sound_3
+ c1869b9d684d7364 NEON_edit3_analog
+ 6dc73da2bf32d5a3 NEON_edit3_west
+-d9a21c32fb0200d5 NEON_edit4_analog
++6ffd97b4df5f7d83 NEON_edit4_analog
+ 0db6b759bec6a94e NEON_edit_analog
+ c1248a68571df6a5 NEON_edit_dxkit
+-03e813abde4f2f71 NEON_edit_flt
++066077290c2934f1 NEON_edit_flt
+ 8da30286cb7ace62 NEON_edit_fm6
+ d44b20fcf54f3b5b NEON_edit_grain
+ e309f8e55c454332 NEON_edit_harm
+@@ -3635,7 +3635,7 @@ c6651373ad24917b NEON_mod_fx
+ 285f39c50046a585 NEON_mod_grid
+ f77c1aaab3d99a5b NEON_mod_mac
+ ad6b3f0014f4d34b NEON_mod_slot6
+-0d984b83c346bb52 NEON_momentary
++993783bd4a164046 NEON_momentary
+ 50d4fb241bde50d7 NEON_motion
+ 281cf739abe70f71 NEON_motion_card
+ 1000352108fad031 NEON_motion_locks
+@@ -3823,10 +3823,10 @@ efb015c1306326c4 PAPER_drum_locks
+ 00db091c03dab45a PAPER_dx_sound_3
+ 113d074ec2e4cdcc PAPER_edit3_analog
+ 8dc02cbb86da6f8c PAPER_edit3_west
+-354649c0e39dfae7 PAPER_edit4_analog
++02cd73f94fc49cd0 PAPER_edit4_analog
+ d8e15626d23e6931 PAPER_edit_analog
+ 3674d72c91184588 PAPER_edit_dxkit
+-d3f871e740cf1f44 PAPER_edit_flt
++b145e5ab87ca0394 PAPER_edit_flt
+ d71da961b300af7b PAPER_edit_fm6
+ 3365e9ebb787fee2 PAPER_edit_grain
+ 8b8adfcf5cd52e10 PAPER_edit_harm
+@@ -3975,7 +3975,7 @@ af7578480603faed PAPER_mock_seq
+ be428ce6ee535a95 PAPER_mod_grid
+ 4c205671dd122fba PAPER_mod_mac
+ 1ddfee8215c0106e PAPER_mod_slot6
+-f32abf884a92bcee PAPER_momentary
++5c41dcc53ec66431 PAPER_momentary
+ 216c1ab07d6dc265 PAPER_motion
+ 54abb057d4586805 PAPER_motion_card
+ e2244b232179f820 PAPER_motion_locks
+@@ -4171,10 +4171,10 @@ a31de1f79f53789f QUARK_drum_kit_usr
+ e6b0a2aadad1eee0 QUARK_dx_sound_3
+ 4982bd3104e5aaa5 QUARK_edit3_analog
+ 922cccf3c75fa78d QUARK_edit3_west
+-054d2208e3caa3a6 QUARK_edit4_analog
++a0b976f3836f18a2 QUARK_edit4_analog
+ 38938a7c5925e2c4 QUARK_edit_analog
+ 3afca017af157143 QUARK_edit_dxkit
+-42b182afe855d33e QUARK_edit_flt
++bd659c9579039a7e QUARK_edit_flt
+ 80b46fdca363ca2e QUARK_edit_fm6
+ 89def22c7e862cf4 QUARK_edit_grain
+ 68ddc1a6ef5873d1 QUARK_edit_harm
+@@ -4323,7 +4323,7 @@ e2587ede1bfbc951 QUARK_mod_fx
+ b72e7d434b2bd270 QUARK_mod_grid
+ c5681486ec2e0d76 QUARK_mod_mac
+ 42b1d51edac03687 QUARK_mod_slot6
+-7c9515677f670018 QUARK_momentary
++5ba18d4a9237a78a QUARK_momentary
+ 1fbc923f9a3de1c3 QUARK_motion
+ 041e28d24d9dce44 QUARK_motion_card
+ 8a50ea985c62f5f6 QUARK_motion_locks
+@@ -4513,10 +4513,10 @@ d7184526b0af4c2e SKIFF_drum_locks
+ a98b4522235e370b SKIFF_dx_sound_3
+ 34c307f1d841d159 SKIFF_edit3_analog
+ 056131542d1da939 SKIFF_edit3_west
+-a962ab01a91929c0 SKIFF_edit4_analog
++916d2c759b222bf3 SKIFF_edit4_analog
+ 415ac1962258ad4d SKIFF_edit_analog
+ 2484aab278380987 SKIFF_edit_dxkit
+-09660910784d1570 SKIFF_edit_flt
++994aeed6b284b820 SKIFF_edit_flt
+ be73ef80584579cc SKIFF_edit_fm6
+ 3457a9da2b247390 SKIFF_edit_grain
+ 534392316b8b24d9 SKIFF_edit_harm
+@@ -4665,7 +4665,7 @@ cecbeb7576a83130 SKIFF_mod_env
+ 862b40b134578ba0 SKIFF_mod_grid
+ ffe489ebef33e181 SKIFF_mod_mac
+ 12b953cabe927ad3 SKIFF_mod_slot6
+-50e485cbe8fcb3e9 SKIFF_momentary
++bd65275a2bd21c67 SKIFF_momentary
+ 2c5191ccf65cd065 SKIFF_motion
+ eed8f7576d480b9d SKIFF_motion_card
+ 58fda8c1300f14fe SKIFF_motion_locks
+-- 
+2.43.0
+
