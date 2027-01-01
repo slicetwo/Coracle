@@ -74,6 +74,11 @@
                                                     * retired as DIGITAL is: its sounds load as DRUM-X's (project.c
                                                     * proj_nodrum), T4 T6 DRUM-X. DRUM-X stays */
 #endif
+#ifndef SKIFF_TABLE
+#define SKIFF_TABLE (!FELUCCA_FLASH)               /* ((Coracle 1.8) the TABLE engine (its wavetables: ~29 KB): 0 on the unit,
+                                                    * retired as DRUM is: its sounds load as ANALOG's (project.c
+                                                    * proj_notable), its user sounds not offered (upreset.c) */
+#endif
 #ifndef SKIFF_USMP
 #define SKIFF_USMP SKIFF_EDITOR                 /* ((mutable-seq) the user sample slots USR1..3: only the editor fills them */
 #endif

@@ -109,7 +109,8 @@ static int up_valid(const up_rec_t *r)
 {
     if (!(r->used == UP_USED && r->ver >= (FELUCCA_LEGACY ? 1u : 4u) && r->engine < NENGINES &&
           (FELUCCA_LEGACY || FELUCCA_FM4 || r->engine != ENGI_DIGITAL) &&
-          (SKIFF_DRUM || r->engine != ENGI_DRUM) && r->np >= 8u &&   /* ((ms13) a DRUM sound: none without DRUM) */
+          (SKIFF_DRUM || r->engine != ENGI_DRUM) && (SKIFF_TABLE || r->engine != ENGI_TABLE) && r->np >= 8u &&
+          /* ((ms13) a DRUM sound: none without DRUM; (1.8) a TABLE one without TABLE) */
           r->np <= (r->ver >= UP_VER_MAP7 ? UP_SIDS - UP_MB(r) : r->ver >= UP_VER_SID ? UP_SIDS : r->ver >= 4u ? UP_PMAX * 2u
                                                                                                           : UP_PMAX) &&
           r->ver <= UP_VER_MAP && r->name[0])) return 0;

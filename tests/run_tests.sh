@@ -279,8 +279,8 @@ if [ -f build/gen/felucca_tables.h ]; then
     run "TRACKS: 4-track pattern, live recording (lengths, swing), voice budget, engine switch, cost" env TRACKS=build/tracks_demo "$OUT/hostsim" 0 0 1 "$OUT/tracks.wav"
     $CC -w -Ibuild/gen -Ifirmware/src -o "$OUT/project_test" tests/project_test.c -lm
     run "project formats, the converter's build (FUN1..FUN5 -> FUN6, the grid and song chain; DIGITAL -> FM6, SAMPLE PERC -> DRUM)" "$OUT/project_test"
-    $CC -w -Ibuild/gen -Ifirmware/src -DSKIFF_DRUM=0 -DFELUCCA_SLICE=0 -o "$OUT/nodrum_test" tests/nodrum_test.c -lm
-    run "(ms13) no DRUM, no SLICE: a DRUM track loads as DRUM-X, neither engine offered" "$OUT/nodrum_test"
+    $CC -w -Ibuild/gen -Ifirmware/src -DSKIFF_DRUM=0 -DFELUCCA_SLICE=0 -DSKIFF_TABLE=0 -o "$OUT/nodrum_test" tests/nodrum_test.c -lm
+    run "(ms13) no DRUM, no SLICE, ((1.8) no TABLE): a DRUM track loads as DRUM-X, a TABLE one as ANALOG, none offered" "$OUT/nodrum_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/ms14_engines_test" tests/ms14_engines_test.c -lm
     run "(ms14) TABLE and WEST: every preset sounds, a pure sine, low aliasing, no clicks across WAVE, the LPG" "$OUT/ms14_engines_test"
     $CC -O1 -w -Ibuild/gen -Ifirmware/src -o "$OUT/vfilter_test" tests/vfilter_test.c -lm

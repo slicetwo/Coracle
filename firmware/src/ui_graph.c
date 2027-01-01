@@ -2135,7 +2135,7 @@ static int analog_page(const page_t *pg, const track_t *t)
 }
 static int table_tone_page(const page_t *pg, const track_t *t)
 {
-    return pg->scope == SC_ENGINE && pg->id[0] == P_E4 && ENGINES[t->eng_req % NENGINES] == &ENG_TABLE;
+    return SKIFF_TABLE && pg->scope == SC_ENGINE && pg->id[0] == P_E4 && t->eng_req % NENGINES == ENGI_TABLE;
 }
 static int vfilt_page(const page_t *pg) { return pg->id[0] == P_VFMODE || pg->id[0] == P_VFENV; }
 

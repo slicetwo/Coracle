@@ -23,7 +23,9 @@ static void *eng_part(const track_t *t);
 #include "eng_noise.c"
 #endif
 #include "eng_fm6.c"            /* FM6: 6-operator FM, msfa ported (fm6_core.c, Apache-2.0) */
+#if SKIFF_TABLE
 #include "eng_table.c"          /* ((mutable-seq, ms14) TABLE: wavetables */
+#endif
 #include "eng_west.c"           /* ((ms14) WEST: a west-coast complex oscillator */
 #include "eng_logic.c"          /* ((Coracle 1.4.8) LOGIC, after Ravel's (De-Pattern, GPL-3.0-only) */
 #include "eng_harm.c"           /* ((Coracle 1.4.8) HARMONIC, after Ravel's */
@@ -116,7 +118,11 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_FM4_GONE,               /* 13: reserved (FELUCCA_SLICE=0 builds without SLICE: never offered, eng_ok) */
 #endif
     &ENG_DRUMX,                  /* 14 (ENGI_DRUMX, Skiff) */
+#if SKIFF_TABLE
     &ENG_TABLE,                  /* 15 (ENGI_TABLE, (mutable-seq, ms14)) */
+#else
+    &ENG_FM4_GONE,               /* 15: reserved ((Coracle 1.8) TABLE retired: its sounds load as ANALOG's) */
+#endif
     &ENG_WEST,                   /* 16 (ENGI_WEST) */
     &ENG_LOGIC,                  /* 17 (ENGI_LOGIC, (Coracle 1.4.8)) */
     &ENG_HARM,                   /* 18 (ENGI_HARM, (Coracle 1.4.8)) */
@@ -168,7 +174,10 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     10,                          /* DRUM */
 #endif
     14,                          /* DRUM-X */
-    15, 16,                      /* TABLE WEST */
+#if SKIFF_TABLE
+    15,                          /* TABLE */
+#endif
+    16,                          /* WEST */
     17, 18,                      /* ((Coracle 1.4.8) LOGIC HARMONIC. (The EDIT layer's keys hold 14: those past it are on
                                   * the ENGINE knob alone) */
 };
@@ -178,7 +187,7 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
 static int eng_ok(uint32_t e)
 {
     return e < NENGINES && (FELUCCA_FM4 || e != ENGI_DIGITAL) && (FELUCCA_SLICE || e != ENGI_SLICE) &&
-           (SKIFF_DRUM || e != ENGI_DRUM) && !CUT_NOISE(e);
+           (SKIFF_DRUM || e != ENGI_DRUM) && (SKIFF_TABLE || e != ENGI_TABLE) && !CUT_NOISE(e);
 }
 static uint32_t eng_vis(uint32_t n) { return ENGINE_ORDER[n % NENG_SHOWN]; }
 static uint32_t eng_rank(uint32_t e)

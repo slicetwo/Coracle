@@ -265,11 +265,11 @@ unchanged; ui_render 0 lint findings and its pictures match 0004's fingerprints 
   them otherwise), and LOGIC / SHAPE if the editor shows them.
 - Flash: about 2 KB more; needs 23 (TABLE out) first.
 
-## 23. TABLE out of the unit (asked 2027-01-01, for the next build)
+## 23. TABLE out of the unit (asked 2027-01-01, for the next build) — done in 1.8.0
 
 "We can ditch TABLE again completely": the engine (eng_table.c, 4.5 KB) and its wavetables (WT_I 24.7 KB, WT_G): about
 29 KB freed. As DRUM was (ms13): a SKIFF_TABLE switch, 0 on the unit (felucca.c), the engine number 15 kept (numbers
-stay put, eng_ok false), its 28 factory sounds gone (164 -> 136).
+stay put, eng_ok false), its 12 factory sounds gone (164 -> 152).
 - A project or user sound on TABLE loads as ANALOG (its first preset's values, as proj_nodrum does DRUM to DRUM-X),
   the track's locks and automation on engine values dropped; favorites (favorites.c's TABLE slot) and the engine
   lists (EDIT, the web editor, README's count: 15 -> 14 engines) follow.

@@ -74,11 +74,14 @@ _Static_assert(NTRK <= 8 && NPART < VOICES_1CORE && VOICES_2CORE <= NVOICE * NPA
                                  /* (Skiff) DRUM-X (14) after SLICE (13): the other engines keep their numbers; ((ms14) TABLE 15, WEST 16) */
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
 #define ENGI_SLICE 13u           /* reserved without FELUCCA_SLICE, as DIGITAL is without FELUCCA_FM4 */
+#ifndef SKIFF_TABLE
+#define SKIFF_TABLE 1                           /* ((Coracle 1.8) felucca.c: 0 on the unit; a test built without it: 1) */
+#endif
 #ifndef SKIFF_DRUM
 #define SKIFF_DRUM 1                            /* ((mutable-seq, ms13) felucca.c: the DRUM engine */
 #endif
 #define IS_DRUM(e) (SKIFF_DRUM && (e) == ENGI_DRUM)   /* (none without it: the compiler drops what only DRUM runs) */
-#define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - !FELUCCA_SLICE - !SKIFF_DRUM - CORACLE_NO_NOISE)   /* the engines one can pick: PRESETS, the EDIT layer,
+#define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - !FELUCCA_SLICE - !SKIFF_DRUM - !SKIFF_TABLE - CORACLE_NO_NOISE)   /* the engines one can pick: PRESETS, the EDIT layer,
                                                 * the editor, in the display order of engines.c ENGINE_ORDER */
 #define UP_SLOTS 32u             /* user presets (upreset.c) */
 #define NELEM(a) (sizeof(a) / sizeof((a)[0]))

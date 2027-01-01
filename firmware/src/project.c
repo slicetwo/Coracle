@@ -502,6 +502,33 @@ static void proj_nodrum(project_t *q)
     (void)q;
 #endif
 }
+/* ((Coracle 1.8) without the TABLE engine (SKIFF_TABLE 0, the unit): a TABLE track -> ANALOG, its first sound's values
+ * (EDIT 1 2 from it, EDIT 3 4 ANALOG's at rest, LOGIC RING and SHAPE 0), as proj_nodrum does DRUM */
+static void proj_notable(project_t *q)
+{
+#if !SKIFF_TABLE
+    uint32_t k, i, hit = 0;
+    for (k = 0; k < NTRK; k++) {
+        proj_trk_t *d = &q->t[k];
+        if (d->engine != ENGI_TABLE)
+            continue;
+        d->engine = 0;                                  /* (ANALOG) */
+        for (i = 0; i < 8u; i++) {
+            d->p[P_E0 + i] = ENGINES[0]->presets[0].e[i];
+            d->p[P_X0 + i] = (int16_t)ENGINES[0]->edit2[i].def;
+        }
+        d->p[P_LDECAY0] = d->p[P_LDECAY1] = 0;
+        if (d->preset < PROJ_DEF_KEEP)
+            d->preset = 0;
+        d->user = 0;
+        hit = 1;
+    }
+    if (hit)
+        q->sum = proj_sum(q);
+#else
+    (void)q;
+#endif
+}
 
 #if FELUCCA_LEGACY
 
@@ -718,6 +745,7 @@ static int proj_import(project_t *q, const void *b, int n)
     proj_perc(q);
 #endif
     proj_nodrum(q);                                     /* ((ms13) after proj_perc: a PERC track's DRUM too) */
+    proj_notable(q);                                    /* ((1.8) TABLE ones) */
     for (k = NHEAVY; k < NTRK; k++)                /* (Skiff phase 6) a light track holding PHYS or GRAIN (no firmware */
         if (!eng_allowed(k, q->t[k].engine)) {     /* writes one): as at power-on, its list kept */
             proj_power_on_trk(q, k);
@@ -1658,6 +1686,7 @@ static int project_restore_runtime(const project_t *input)
     proj_fm4(p);                                        /* .. that had DIGITAL tracks */
     proj_perc(p);                                       /* .. or SAMPLE PERC tracks */
     proj_nodrum(p);                                     /* ((ms13) .. DRUM ones) */
+    proj_notable(p);                                    /* ((1.8) .. TABLE ones) */
 #endif
     transport_req = 2;
     panic_req = (1u << NTRK) - 1u;

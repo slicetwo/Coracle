@@ -29,7 +29,7 @@ What changed in each version: [docs/releases](docs/releases) (the latest: [1.8.0
   synced one's speed from half to double), ENV 2 and ENV 3 with CURVES, an 8-slot matrix with 99 destinations, and
   8 MACROs.
 - **Sound:** a FILTER after any engine (seven types, per note or on the track); EDIT 3 and EDIT 4, more knobs on twelve
-  engines; FM6 edited on the unit; new engines TABLE, WEST, LOGIC and HARMONIC.
+  engines; FM6 edited on the unit; new engines WEST, LOGIC and HARMONIC.
 - **Effects:** the delay in six MODEs (MONO, STEREO, PING, TAPE, REVERSE, MULTI) with a filter, drift, ducking, sends
   into the reverb and chorus and (1.8) PAN and a stereo OFFSET; the reverb as ROOM, SPRING, HALL or PLATE; the FX
   values on the matrix; LEVEL, PAN, the sends and sound changes without clicks.
@@ -41,7 +41,7 @@ What changed in each version: [docs/releases](docs/releases) (the latest: [1.8.0
 | | |
 | --- | --- |
 | **Tracks** | 6, each with its own engine, sound, sequence and mix; up to 16 voices a track (T5 and T6: 8), 16 shared on two cores |
-| **Engines** | 15: ANALOG, FM6, PHASE, LOFI, SAMPLE, VOICE, TRIO, WHEEL, GRAIN, PHYS, DRUM-X, TABLE, WEST, LOGIC, HARMONIC; 164 factory sounds, listed by type (BASS, LEAD, PAD, KEYS, PLUCK, DRUM, FX) |
+| **Engines** | 14: ANALOG, FM6, PHASE, LOFI, SAMPLE, VOICE, TRIO, WHEEL, GRAIN, PHYS, DRUM-X, WEST, LOGIC, HARMONIC; 152 factory sounds, listed by type (BASS, LEAD, PAD, KEYS, PLUCK, DRUM, FX) |
 | **Sequencer** | 64 steps a track, five MODEs (above); 1/1 to 1/32, triplets, 2 and 4 bars a step; swing, gate, ten play directions |
 | **Recording** | live with overdub, count-in and click; step recording; TAKE keeps the last loop played; FREE TAKE finds the tempo of what you played stopped |
 | **Automation** | knob moves and parameter locks, listed and edited on SEQ › AUTOMATION |
@@ -194,7 +194,7 @@ Skiff stands on Felucca. If it is useful to you, support Felucca's author:
 
 - **[Skiff](https://github.com/illuminus5/skiff)** by **illuminus5**: the firmware Coracle is built on (2.7.2), with
   everything credited below.
-- **Ideas, no code:** Mutable Instruments' Marbles (BOXIES), Tides (LFO 2 to 4) and Plaits (TABLE's antialiasing) by
+- **Ideas, no code:** Mutable Instruments' Marbles (BOXIES), Tides (LFO 2 to 4) and Plaits (TABLE's antialiasing, TABLE since retired) by
   Emilie Gillet; monome's Kria (the lanes); the Buchla 259 and 292 and Make Noise's DPO and Optomix (WEST). The GRILL
   generator uses Grids' drum maps (Emilie Gillet, GPL-3.0-or-later).
 - **[Felucca](https://github.com/hugelton/Felucca)** by **[Hügelton Instruments](https://hugelton.com)** (Leo
